@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Bayes' Theorem Works</title>
+<style>
+:root{
+  --bg:#fbfaf6; --card:#ffffff; --stage:#f6f4ee; --ink:#1f2328; --muted:#5b6069; --line:#dedad0;
+  --accent:#c2562f; --accent-ink:#9a3f1f; --focus:#2f6fb5;
+  --yellow:#FCD561; --green:#78AD6C; --blue:#5EAAD4; --red:#D45E5E; --grey:#b9b4a8; --stroke:#555555;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
+header,main>section,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:40px}
+h1{font:700 clamp(28px,5vw,42px)/1.15 var(--sans);letter-spacing:-.01em;margin:0 0 12px}
+h2{font:700 24px/1.25 var(--sans);margin:48px 0 8px}
+.lede{font-size:20px;color:var(--muted);margin:0 0 8px}
+.key{border-left:4px solid var(--accent);background:#fff7f2;padding:10px 14px;margin:20px 0;font-size:18px}
+.key b{color:var(--accent-ink)}
+p{margin:0 0 14px}
+.fig{max-width:980px;margin:18px auto 6px;padding:0;position:relative}
+main>section .fig{margin-left:calc(min(0px, (760px - 980px)/2));margin-right:calc(min(0px, (760px - 980px)/2))}
+@media (max-width:1012px){main>section .fig{margin-left:0;margin-right:0}}
+.stage{position:relative;width:100%;aspect-ratio:var(--ar,16 / 9);background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.stage canvas.grab{cursor:grab;touch-action:none}
+.stage canvas.grab:active{cursor:grabbing}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px/1 var(--sans);color:#fff;background:rgba(31,35,40,.72);padding:7px 12px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.hint.gone{opacity:0}
+.bar,.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:14px/1.3 var(--sans);margin-top:8px}
+.ctrls{margin-top:6px}
+.btn{font:600 14px/1 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px}
+.btn:hover{border-color:#bdb6a6}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn.play{min-width:84px}
+.btn.rec{color:var(--accent-ink)}
+.scrub{flex:1 1 160px;min-width:120px}
+.bar select{font:14px var(--sans);padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:36px}
+.ctl{display:flex;align-items:center;gap:8px;flex:1 1 230px}
+.ctl .lab{font-weight:600;white-space:nowrap}
+.ctl input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.ctl output{min-width:4.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ctl.tog{flex:0 1 auto;cursor:pointer}
+.ctl.tog input{width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{font:600 14px/1 var(--sans);border:0;background:none;padding:9px 11px;cursor:pointer;color:var(--ink);min-height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range].scrub{accent-color:var(--ink)}
+.notes{font-size:16.5px;line-height:1.55;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0 8px}
+.notes p{margin:0 0 6px}.notes p:last-child{margin:0}
+.notes .tag{font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-right:6px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent-ink)}
+.clip{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.clip>div{background:var(--card);border-radius:12px;padding:14px;max-width:min(92vw,760px);font:15px/1.4 var(--sans)}
+.clip video{width:100%;border-radius:8px;background:var(--stage);display:block;margin-bottom:10px}
+.clip a{color:var(--accent-ink);font-weight:700}
+footer{color:var(--muted);font-size:15px;padding-top:30px;padding-bottom:60px}
+.brk{display:none}
+@media (max-width:560px){body{font-size:17px}.ctl{flex-basis:100%}.notes{font-size:16px}
+  .stage{aspect-ratio:var(--ar-s,1 / 1)}.brk{display:block;flex-basis:100%;height:0}.scrub{flex:1 1 50px;min-width:50px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>How Bayes' theorem works</h1>
+  <p class="lede">Why a positive test for something rare usually means you <b>don't</b> have it, shown by counting people.</p>
+  <p class="key"><b>The key:</b> a positive test puts you in the group of <b>everyone who tested positive</b>. If the condition is rare, most of that group are healthy people the test flagged by mistake, because there are so many more healthy people for it to make mistakes on.</p>
+</header>
+<main>
+<section>
+  <h2>1 · Test 1,000 people</h2>
+  <p>Picture 1,000 people. A condition affects 1% of them. The test catches 90% of people who have it, and it wrongly flags 9% of people who don't. Watch the test sweep across the crowd.</p>
+  <div class="fig" id="crowd"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the dark rings appear. Of the <span class="num" data-read="crowd.sick">10</span> red (sick) people, the test rings <span class="num" data-read="crowd.tp">9</span>. Of the 990 grey (healthy) people it also rings <span class="num" data-read="crowd.fp">89</span>.</p>
+    <p><span class="tag">Try</span>drag <b>How common</b> down to 0.1%, then up to 20%. Watch the balance of red rings against grey rings.</p>
+    <p><span class="tag">Why</span>9% of a <b>big</b> group (990 healthy people) is far more people than 90% of a <b>tiny</b> group (10 sick people).</p>
+  </div>
+
+  <h2>2 · Keep only the positives</h2>
+  <p>You took the test and it came back positive. All you know now is that you are one of the ringed people. So forget everyone else and look only at them. First, <b>guess</b>: what share of the ringed people are actually sick?</p>
+  <div class="fig" id="positives"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>everyone who tested negative fades out. The ringed people walk into the box, sick ones first. The answer appears once they've all arrived.</p>
+    <p><span class="tag">Try</span>pick a guess before the reveal. Most people (doctors too, in studies) guess about 90%, because the test is "90% accurate".</p>
+    <p><span class="tag">Why</span>the answer is <span class="num" data-read="positives.tp">9</span> out of <span class="num" data-read="positives.m">98</span>, about <span class="num" data-read="positives.share">9%</span>. "Catches 90% of the sick" answers a <b>different question</b>: it starts from the sick people, while you start from the positives.</p>
+  </div>
+
+  <h2>3 · The formula is the same counting</h2>
+  <p>Bayes' theorem is that box, written as areas. The square is everyone. The thin left strip is the sick people, the wide right part the healthy. The darker top of each part is the people who test positive.</p>
+  <div class="fig" id="areas"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the two dark pieces lift out and join into one bar. That bar is "everyone who tested positive", and the red share of it is your answer: <span class="num" data-read="areas.share">9.2%</span>.</p>
+    <p><span class="tag">Try</span>drag the square's edges directly: the <b>divider</b> between sick and healthy, or the top edge of either dark piece. The formula's numbers follow your hand.</p>
+    <p><span class="tag">Why</span>P(sick | positive) = sick-and-positive ÷ all-positive. The top of the fraction is the red piece; the bottom is both pieces together. How common the condition is (the strip's width) matters as much as how good the test is.</p>
+  </div>
+
+  <h2>4 · Run it for real: random patients</h2>
+  <p>Figures 1–3 used exact counts. Real patients arrive at random. Here each one is randomly sick or healthy, then randomly tested. The chart tracks the share of positives who are really sick.</p>
+  <div class="fig" id="sim"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the black line on the chart wobble at first, then settle onto the dashed line the formula predicts (<span class="num" data-read="sim.f1">9.2%</span>).</p>
+    <p><span class="tag">Try</span>tick <b>Retest the positives</b>. Two positive tests in a row push the share up to <span class="num" data-read="sim.f2">50%</span>: each test moves you on from where the last one left you. Then try the presets.</p>
+    <p><span class="tag">Why</span>that is the whole theorem: start from how common something is, then let each piece of evidence update it. A single positive on a rare condition is a reason to retest, not a verdict.</p>
+  </div>
+  <p style="font-size:15px;color:var(--muted)">The numbers in the presets are textbook examples chosen to show the effect, not figures for any real test.</p>
+</section>
+</main>
+<footer>Made with the show-how skill. ● Save clip records a figure as a video.</footer>
+
+<script>
+/* ===================== SHOW ENGINE (shared; don't fork per page) =====================
+ Show.figure('#id', {
+   aspect:'16 / 9', aspectPhone:'1 / 1', duration:6, loop:true, autoplay:true, hint:'Drag to rotate',
+   camera:{yaw,pitch,dist,span,spanPhone,target}, // enables 3D orbit-on-drag (s.cam); span = world units across
+   controls:[{type:'slider',key,label,min,max,step,value,fmt},
+             {type:'toggle',key,label,value},
+             {type:'choice',key,label,options:[[value,label],...],value},
+             {type:'button',label,action(s)}],
+   readouts:{name: s => '1.23'},               // fills <span data-read="id.name">
+   advance(s, dt){},                           // called with SIGNED dt on play/step/scrub: integrate angles here
+   step(s, h){},                               // fixed-step simulation (no scrubber, adds Reset)
+   reset(s){},                                 // initial state for sims
+   draw(ctx, s){},                             // pure: s.t, s.p (0..1), s.w, s.h, s.params, s.cam
+   drag:{down(x,y,s)->bool, move(x,y,s), up(s)},
+   clipName:'gears', transport:false (hide play/scrub bar for static charts),
+   set s.again = true inside draw() to request another frame while paused (camera easing)
+ })
+ Helpers: Show.gear2D, Show.label, Show.arrow, Show.C (palette), Show.mesh.*, Show.render3D, Show.shade
+ ======================================================================================*/
+const Show = (() => {
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {}; ['bg','stage','ink','muted','line','accent','yellow','green','blue','red','grey','stroke'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+  const figs = [];
+  // Inside a claude.ai artifact, files can only be handed over through the `downloads` capability
+  // (publish with capabilities: {downloads: true}). On file:// or a plain server, a normal download link works.
+  let DL = null;
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => DL = d).catch(() => { }); } catch (_) { }
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const TAU = Math.PI * 2;
+
+  /* ---------- colour ---------- */
+  function rgb(hex) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function shade(hex, k, a = 1) { const [r, g, b] = rgb(hex); const f = v => Math.round(clamp(k <= 1 ? v * k : v + (255 - v) * (k - 1), 0, 255)); return a < 1 ? `rgba(${f(r)},${f(g)},${f(b)},${a})` : `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+  /* ---------- 3D camera ---------- */
+  function Camera(o = {}) {
+    this.yaw = o.yaw ?? 0.6; this.pitch = o.pitch ?? 0.35; this.dist = o.dist ?? 12; this.span = o.span ?? 8; this.spanPhone = o.spanPhone ?? null;
+    this.target = o.target || [0, 0, 0]; this.s = null;
+  }
+  Camera.prototype.view = function (p) { // world (y up) -> view (x right, y up, z away from eye)
+    const x = p[0] - this.target[0], y = p[1] - this.target[1], z = p[2] - this.target[2];
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    return [x1, y * cp + z1 * sp, -y * sp + z1 * cp + this.dist];
+  };
+  Camera.prototype.toScreen = function (v) {
+    const s = this.s, span = s.w < 560 ? (this.spanPhone || this.span) : this.span, f = (Math.min(s.w, s.h) / span) * this.dist / Math.max(0.05, v[2]);
+    return [s.w / 2 + v[0] * f, s.h / 2 - v[1] * f];
+  };
+  Camera.prototype.project = function (p) { return this.toScreen(this.view(p)); };
+
+  /* ---------- tiny vector + mesh kit (painter's algorithm, flat shading) ---------- */
+  const V = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    rotX: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; },
+    rotY: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; },
+    rotZ: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; },
+  };
+  // A local frame whose z axis is `axis`; local points are spun about z by `spin`, then placed at `origin`, then `post` (world->world).
+  function frame(origin, axis, spin = 0, post = null) {
+    const w = V.norm(axis); const up = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = V.norm(V.cross(up, w)), v = V.cross(w, u); const cs = Math.cos(spin), sn = Math.sin(spin);
+    return l => { const x = l[0] * cs - l[1] * sn, y = l[0] * sn + l[1] * cs; let p = [origin[0] + u[0] * x + v[0] * y + w[0] * l[2], origin[1] + u[1] * x + v[1] * y + w[1] * l[2], origin[2] + u[2] * x + v[2] * y + w[2] * l[2]]; return post ? post(p) : p; };
+  }
+  function gearOutline(N, r, opt = {}) { // 2D tooth outline; one point list
+    const m = 2 * r / N, ro = r + m * (opt.addendum ?? 0.9), ri = r - m * (opt.dedendum ?? 1.1), pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, q = TAU / N;
+      [[0, ri], [0.12, ri], [0.25, ro], [0.47, ro], [0.6, ri]].forEach(([f, rr]) => pts.push([Math.cos(a + f * q) * rr, Math.sin(a + f * q) * rr]));
+    }
+    return pts;
+  }
+  const mesh = {
+    // Bevel gear: pitch radius r at distance a from the cone apex (local origin), teeth spanning a±hw along local z.
+    // Set taper:false for a straight (spur) gear centred on z=a.
+    gear({ N, r, a = 0, hw = 0.3, xf, color, mark = C.red, bore = 0, taper = true, alpha = 1 }) {
+      const out = gearOutline(N, r), d0 = a - hw, d1 = a + hw, k0 = taper && a ? d0 / a : 1, k1 = taper && a ? d1 / a : 1;
+      const P0 = out.map(p => xf([p[0] * k0, p[1] * k0, d0])), P1 = out.map(p => xf([p[0] * k1, p[1] * k1, d1])), F = [], n = out.length;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push({ pts: [P0[i], P0[j], P1[j], P1[i]], color, alpha }); }
+      const hole = bore ? k => Array.from({ length: 24 }, (_, i) => [Math.cos(i / 24 * TAU) * bore * k, Math.sin(i / 24 * TAU) * bore * k]) : null;
+      F.push({ pts: P1, hole: hole ? hole(k1).map(p => xf([p[0], p[1], d1])) : null, color, alpha, edge: true });
+      F.push({ pts: P0, hole: hole ? hole(k0).map(p => xf([p[0], p[1], d0])) : null, color, alpha, edge: true });
+      if (bore) { const h0 = hole(k0), h1 = hole(k1); for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; F.push({ pts: [xf([...h0[i], d0]), xf([...h0[j], d0]), xf([...h1[j], d1]), xf([...h1[i], d1])], color, alpha }); } }
+      if (mark) { const q = TAU / N, rr = r * k1, z = d1 + 0.002; // marked tooth face, outer cap
+        F.push({ pts: [[0, rr * 0.55], [0.12, rr + 0.04], [0.47, rr + 0.04], [0.6, rr * 0.55]].map(([f, R]) => xf([Math.cos(f * q) * R, Math.sin(f * q) * R, z])), color: mark, bias: -0.05, alpha }); }
+      return F;
+    },
+    // Cylinder along local z from z0 to z1. `colors` alternate around the side and as sectors on the caps, so spin is visible.
+    cylinder({ r, z0, z1, xf, color, colors = null, segs = 24, caps = true, sectors = 0, alpha = 1 }) {
+      const F = [], ring = z => Array.from({ length: segs }, (_, i) => xf([Math.cos(i / segs * TAU) * r, Math.sin(i / segs * TAU) * r, z]));
+      const A = ring(z0), B = ring(z1), cz0 = xf([0, 0, z0]), cz1 = xf([0, 0, z1]);
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [A[i], A[j], B[j], B[i]], color: colors ? colors[i % colors.length] : color, alpha }); }
+      if (caps) for (const [R, c] of [[A, cz0], [B, cz1]]) {
+        if (sectors) for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [c, R[i], R[j]], color: Math.floor(i / (segs / sectors)) % 2 ? color : (colors ? colors[1] : shade(color, 0.7)), alpha, group: c }); }
+        else F.push({ pts: R, color, alpha, edge: true });
+      }
+      return F;
+    },
+    box({ size: [sx, sy, sz], xf, color, alpha = 1 }) {
+      const c = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => xf([x * sx / 2, y * sy / 2, z * sz / 2]));
+      return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]].map(f => ({ pts: f.map(i => c[i]), color, alpha, edge: true }));
+    },
+  };
+  const LIGHT = V.norm([-0.45, 0.8, -0.55]);
+  function render3D(ctx, s, faces, opt = {}) {
+    const cam = s.cam, L = opt.light || LIGHT, list = [];
+    for (const f of faces) {
+      const vp = f.pts.map(p => cam.view(p)); let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0;
+      for (let i = 0; i < vp.length; i++) { const a = vp[i], b = vp[(i + 1) % vp.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); cx += a[0]; cy += a[1]; cz += a[2]; }
+      cx /= vp.length; cy /= vp.length; cz /= vp.length; let n = V.norm([nx, ny, nz]);
+      if (n[0] * cx + n[1] * cy + n[2] * cz > 0) n = [-n[0], -n[1], -n[2]]; // face the eye
+      const lam = Math.max(0, V.dot(n, L)), spec = Math.pow(Math.max(0, V.dot(n, V.norm(V.add(L, [0, 0, -1])))), 24);
+      list.push({ vp, hv: f.hole ? f.hole.map(p => cam.view(p)) : null, z: cz + (f.bias || 0), k: 0.55 + 0.5 * lam + 0.25 * spec, f });
+    }
+    list.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const it of list) {
+      ctx.beginPath(); it.vp.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+      if (it.hv) { it.hv.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+      const fill = shade(it.f.color, it.k, it.f.alpha ?? 1); ctx.fillStyle = fill; ctx.fill('evenodd');
+      ctx.strokeStyle = it.f.edge ? shade(it.f.color, 0.55, it.f.alpha ?? 1) : fill; ctx.lineWidth = it.f.edge ? 1 : 0.7; ctx.stroke();
+    }
+  }
+
+  /* ---------- 2D helpers ---------- */
+  function gear2D(ctx, cx, cy, N, r, angle, fill, opt = {}) {
+    const pts = gearOutline(N, r, opt); ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = opt.stroke || C.stroke; ctx.lineWidth = opt.lw || 1.5; ctx.stroke();
+    if (opt.mark !== false) { const q = TAU / N, m = 2 * r / N, ro = r + m * 0.9; ctx.beginPath(); ctx.moveTo(Math.cos(0.12 * q) * r * 0.8, Math.sin(0.12 * q) * r * 0.8); [[0.25, ro], [0.47, ro], [0.6, r * 0.8]].forEach(([f, R]) => ctx.lineTo(Math.cos(f * q) * R, Math.sin(f * q) * R)); ctx.closePath(); ctx.fillStyle = opt.markColor || C.red; ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(3, r * 0.12), 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function label(ctx, text, x, y, o = {}) {
+    ctx.save(); ctx.font = `${o.weight || 600} ${o.size || 13}px ${css.getPropertyValue('--sans')}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+    if (o.bg !== false) { const w = ctx.measureText(text).width + 10, hh = (o.size || 13) + 8; const x0 = o.align === 'left' ? x - 5 : o.align === 'right' ? x - w + 5 : x - w / 2; ctx.fillStyle = o.bg || 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - hh / 2, w, hh, 5) : ctx.rect(x0, y - hh / 2, w, hh); ctx.fill(); }
+    ctx.fillStyle = o.color || C.ink; ctx.fillText(text, x, y); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, color = C.ink, w = 2) {
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = 6 + w * 2; ctx.save(); ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hl * 0.6, y2 - Math.sin(a) * hl * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.4) * hl, y2 - Math.sin(a - 0.4) * hl); ctx.lineTo(x2 - Math.cos(a + 0.4) * hl, y2 - Math.sin(a + 0.4) * hl); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  /* ---------- figure ---------- */
+  function figure(sel, o) {
+    const host = typeof sel === 'string' ? document.querySelector(sel) : sel; host.classList.add('fig');
+    const id = host.id || 'fig' + figs.length;
+    const stage = el('div', 'stage'); stage.style.setProperty('--ar', o.aspect || '16 / 9'); if (o.aspectPhone) stage.style.setProperty('--ar-s', o.aspectPhone);
+    const cv = el('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.alt || 'animated figure'); stage.appendChild(cv); host.appendChild(stage);
+    const ctx = cv.getContext('2d');
+    const s = { t: 0, p: 0, dur: o.duration || 6, speed: 1, playing: false, params: {}, w: 1, h: 1, cam: o.camera ? new Camera(o.camera) : null, id };
+    if (s.cam) s.cam.s = s;
+    let hint = null; if (o.hint) { hint = el('div', 'hint', o.hint); stage.appendChild(hint); }
+    if (s.cam || o.drag) cv.classList.add('grab');
+    let dirty = true, visible = true, acc = 0, scrubbing = false;
+
+    // transport bar
+    const bar = el('div', 'bar'); host.appendChild(bar); if (o.transport === false) bar.style.display = 'none';
+    const play = el('button', 'btn play'); play.type = 'button'; bar.appendChild(play);
+    const setPlay = v => { s.playing = v; play.textContent = v ? '❚❚ Pause' : '▶ Play'; play.setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+    play.onclick = () => setPlay(!s.playing);
+    let scrub = null;
+    const stepBy = dt => { if (o.step) { for (let i = 0; i < 6; i++) { o.step(s, Math.abs(dt) / 6); s.t += Math.abs(dt) / 6; } } else moveTime(dt); dirty = true; };
+    if (!o.step) {
+      const b1 = el('button', 'btn', '‹'); b1.title = 'Step back'; b1.setAttribute('aria-label', 'Step back'); b1.onclick = () => { setPlay(false); stepBy(-s.dur / 60); };
+      scrub = el('input', 'scrub'); scrub.type = 'range'; scrub.min = 0; scrub.max = 1000; scrub.value = 0; scrub.setAttribute('aria-label', 'Scrub through time');
+      scrub.addEventListener('input', () => { scrubbing = true; setPlay(false); const nt = scrub.value / 1000 * s.dur; moveTime(nt - s.t); dirty = true; });
+      scrub.addEventListener('change', () => scrubbing = false);
+      const b2 = el('button', 'btn', '›'); b2.title = 'Step forward'; b2.setAttribute('aria-label', 'Step forward'); b2.onclick = () => { setPlay(false); stepBy(s.dur / 60); };
+      bar.append(b1, scrub, b2);
+    } else {
+      const r = el('button', 'btn', '↺ Reset'); r.type = 'button'; r.onclick = () => { s.t = 0; o.reset && o.reset(s); dirty = true; }; bar.appendChild(r);
+    }
+    bar.appendChild(el('span', 'brk'));
+    const sp = el('select'); sp.setAttribute('aria-label', 'Speed'); [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']].forEach(([v, t]) => { const op = el('option', null, t); op.value = v; if (v === 1) op.selected = true; sp.appendChild(op); });
+    sp.onchange = () => s.speed = +sp.value; bar.appendChild(sp);
+    const rec = el('button', 'btn rec', '● Save clip'); rec.type = 'button'; rec.title = 'Record one cycle as a video you can keep'; rec.onclick = () => record(); bar.appendChild(rec);
+
+    function moveTime(dt) {
+      if (!dt) return; let nt = s.t + dt;
+      if (o.loop !== false) { nt = ((nt % s.dur) + s.dur) % s.dur; } else nt = clamp(nt, 0, s.dur);
+      o.advance && o.advance(s, dt); s.t = nt; s.p = s.t / s.dur;
+    }
+
+    // controls
+    const ctrls = el('div', 'ctrls'); host.appendChild(ctrls);
+    const changed = () => { dirty = true; o.onChange && o.onChange(s); };
+    (o.controls || []).forEach(c => {
+      if (c.type === 'slider') {
+        const w = el('label', 'ctl'), lab = el('span', 'lab', c.label), inp = el('input'), out = el('output');
+        Object.assign(inp, { type: 'range', min: c.min, max: c.max, step: c.step ?? 'any', value: c.value }); s.params[c.key] = +c.value;
+        const fmt = c.fmt || (v => (+v).toFixed(c.step && c.step >= 1 ? 0 : 2)); out.textContent = fmt(c.value);
+        inp.addEventListener('input', () => { s.params[c.key] = +inp.value; out.textContent = fmt(+inp.value); changed(); });
+        w.append(lab, inp, out); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'toggle') {
+        const w = el('label', 'ctl tog'), inp = el('input'); inp.type = 'checkbox'; inp.checked = !!c.value; s.params[c.key] = !!c.value;
+        inp.onchange = () => { s.params[c.key] = inp.checked; changed(); }; w.append(inp, el('span', 'lab', c.label)); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'choice') {
+        const w = el('div', 'ctl'); if (c.label) w.appendChild(el('span', 'lab', c.label)); const seg = el('div', 'seg'); seg.setAttribute('role', 'group');
+        s.params[c.key] = c.value ?? c.options[0][0];
+        c.options.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', v === s.params[c.key]); b.onclick = () => { s.params[c.key] = v; [...seg.children].forEach(x => x.setAttribute('aria-pressed', x === b)); changed(); }; seg.appendChild(b); });
+        w.appendChild(seg); ctrls.appendChild(w);
+      } else if (c.type === 'button') {
+        const b = el('button', 'btn', c.label); b.type = 'button'; b.onclick = () => { c.action(s); changed(); }; ctrls.appendChild(b);
+      }
+    });
+
+    // pointer
+    let drag = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener('pointerdown', e => {
+      const p = pos(e); let mode = null;
+      if (o.drag && o.drag.down && o.drag.down(p.x, p.y, s)) mode = 'drag'; else if (s.cam) mode = 'orbit';
+      if (!mode) return; cv.setPointerCapture(e.pointerId); drag = { mode, x: p.x, y: p.y }; if (hint) hint.classList.add('gone'); e.preventDefault(); dirty = true;
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return; const p = pos(e);
+      if (drag.mode === 'orbit') { s.cam.yaw -= (p.x - drag.x) * 0.008; s.cam.pitch = clamp(s.cam.pitch + (p.y - drag.y) * 0.008, -1.45, 1.45); }
+      else o.drag.move(p.x, p.y, s);
+      drag.x = p.x; drag.y = p.y; dirty = true;
+    });
+    const end = () => { if (drag && drag.mode === 'drag' && o.drag.up) o.drag.up(s); drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+    // size + visibility
+    new ResizeObserver(() => { s.w = stage.clientWidth; s.h = stage.clientHeight; cv.width = Math.round(s.w * DPR); cv.height = Math.round(s.h * DPR); dirty = true; render(); }).observe(stage);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => visible = en.isIntersecting), { rootMargin: '100px' }).observe(stage);
+
+    function render() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = C.stage; ctx.fillRect(0, 0, s.w, s.h);
+      o.draw(ctx, s);
+      if (s.again) { s.again = false; dirty = true; } else dirty = false;
+      if (o.readouts) for (const [k, fn] of Object.entries(o.readouts)) document.querySelectorAll(`[data-read="${id}.${k}"]`).forEach(n => { const v = String(fn(s)); if (n.textContent !== v) n.textContent = v; });
+      if (scrub && !scrubbing) scrub.value = Math.round(s.t / s.dur * 1000);
+    }
+    function tick(dt) {
+      if (!visible && !recording) return;
+      if (s.playing) {
+        const d = dt * s.speed;
+        if (o.step) { acc += d; const hstep = o.h || 1 / 120; while (acc >= hstep) { o.step(s, hstep); s.t += hstep; acc -= hstep; } s.p = (s.t % s.dur) / s.dur; }
+        else { moveTime(d); if (o.loop === false && s.t >= s.dur) setPlay(false); }
+        dirty = true;
+      }
+      if (dirty) render();
+    }
+    let recording = false;
+    async function record() {
+      if (!cv.captureStream || !window.MediaRecorder) { alert('This browser cannot record the canvas. Try Chrome or Edge.'); return; }
+      const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+      const stream = cv.captureStream(60), mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      const secs = o.clipSeconds || (s.dur / s.speed);
+      mr.onstop = () => {
+        recording = false; rec.disabled = false; rec.textContent = '● Save clip';
+        const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
+        const name = (o.clipName || id) + '.' + ext, m = el('div', 'clip'), box = el('div'), v = el('video'); Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, controls: true, playsInline: true });
+        const a = el('a', null, 'Download ' + name); a.href = url; a.download = name; const close = el('button', 'btn', 'Close'); close.style.float = 'right';
+        close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+        const tip = el('p', null, ''); tip.append(a, document.createTextNode(' — or right-click the video and choose “Save video as…”. Loops seamlessly; convert to GIF anywhere if you need one.'));
+        if (DL) a.onclick = e => { e.preventDefault(); DL.save({ filename: name, data: blob }).then(() => a.textContent = 'Saved ' + name).catch(err => { a.textContent = err && err.code === 'declined' ? 'Download ' + name : 'Saving isn’t available here — right-click the video instead'; }); };
+        box.append(close, v, tip); m.appendChild(box); document.body.appendChild(m);
+        if (!DL && !window.claude) { try { a.click(); } catch (_) { } }
+      };
+      recording = true; rec.disabled = true; setPlay(true); if (!o.step) { moveTime(-s.t); } mr.start(100);
+      let left = Math.ceil(secs); rec.textContent = `● Recording ${left}s`; const iv = setInterval(() => { left--; rec.textContent = `● Recording ${Math.max(0, left)}s`; }, 1000);
+      setTimeout(() => { clearInterval(iv); mr.stop(); }, secs * 1000 + 120);
+    }
+    o.reset && o.reset(s); setPlay(!REDUCE && o.autoplay !== false);
+    const F = { s, tick, render, setPlay, el: host, opt: o, mark: () => dirty = true }; figs.push(F); return F;
+  }
+
+  /* ---------- three.js view drawn into a figure (needs three r128 <script> in content.html) ----------
+     const gl = Show.glView(s, {shadows:true, fov:35, near:5, far:30000}); gl.scene.add(...);
+     in draw(): gl.render(ctx). Orbit comes from s.cam (yaw/pitch/dist/target) — same drag as the canvas camera.
+     gl.project(new THREE.Vector3(x,y,z)) -> [sx, sy, depth] for 2D labels. */
+  function glView(s, o = {}) {
+    const T3 = window.THREE, r = new T3.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(DPR); r.outputEncoding = T3.sRGBEncoding; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = T3.PCFSoftShadowMap;
+    const scene = new T3.Scene(); scene.background = new T3.Color(o.background || C.stage);
+    const camera = new T3.PerspectiveCamera(o.fov || 35, 1, o.near || 0.05, o.far || 500);
+    const v = {
+      renderer: r, scene, camera, THREE: T3,
+      render(ctx) {
+        if (r.__w !== s.w || r.__h !== s.h) { r.setSize(s.w, s.h, false); r.__w = s.w; r.__h = s.h; camera.aspect = s.w / Math.max(1, s.h); camera.updateProjectionMatrix(); }
+        if (s.cam) { const c = s.cam, cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), d = s.w < 560 && c.distPhone ? c.distPhone : c.dist;
+          camera.position.set(c.target[0] - d * cp * sy, c.target[1] + d * sp, c.target[2] - d * cp * cy); camera.lookAt(c.target[0], c.target[1], c.target[2]); }
+        r.render(scene, camera); ctx.drawImage(r.domElement, 0, 0, s.w, s.h);
+      },
+      project(p) { const q = p.clone().project(camera); return [(q.x + 1) / 2 * s.w, (1 - q.y) / 2 * s.h, q.z]; },
+    };
+    return v;
+  }
+  // Ease the orbit camera toward a preset; call every draw. Returns true while still moving.
+  function camTo(s, goal, k = 0.18) {
+    if (!goal) return false; const c = s.cam; let moving = false;
+    for (const key of ['yaw', 'pitch', 'dist']) { const d = goal[key] - c[key]; if (Math.abs(d) > 1e-3 * (key === 'dist' ? goal.dist : 1)) { c[key] += d * k; moving = true; } else c[key] = goal[key]; }
+    for (let i = 0; i < 3; i++) { const d = goal.target[i] - c.target[i]; if (Math.abs(d) > 0.5) { c.target[i] += d * k; moving = true; } else c.target[i] = goal.target[i]; }
+    if (moving) s.again = true; return moving;
+  }
+  // Camera preset from an eye point looking at a target.
+  function look(eye, target) { const d = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]], dist = Math.hypot(...d), pitch = Math.asin(d[1] / dist); return { yaw: Math.atan2(-d[0], -d[2]), pitch, dist, target: target.slice() }; }
+
+  // Angle for a gear of N2 teeth placed directly to the +x side of a gear of N1 teeth turned to a1, so teeth interleave.
+  // (The outline's tooth centre sits at 0.36 of a pitch; the gap opposite must face it.) For other placements add the
+  // placement angle β: a2 = meshAngle(a1 - β, N1, N2) + β.
+  const meshAngle = (a1, N1, N2) => Math.PI - 0.22 * TAU / N2 - a1 * N1 / N2;
+
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (const F of figs) F.tick(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  return { figure, figs, glView, camTo, look, meshAngle, C, V, mesh, frame, render3D, shade, gear2D, label, arrow, Camera, TAU, clamp, REDUCE };
+})();
+</script>
+
+<script>
+const { TAU, C, label, clamp } = Show;
+const N = 1000, COLS = 40, ROWS = 25;
+const SICK = C.red, HEALTHY = '#b8c4cf', HEALTHY_POS = '#7f8d9b', RING = '#1f2328', SICK_INK = '#a33b3b', HEALTHY_INK = '#4f5d6b';
+const SANS = getComputedStyle(document.documentElement).getPropertyValue('--sans');
+
+/* ---------- numbers ---------- */
+const pct = v => { const x = v * 100; return (x < 1 ? x.toFixed(1) : x < 10 ? String(Math.round(x * 10) / 10) : String(Math.round(x))) + '%'; };
+const ease = x => { x = clamp(x, 0, 1); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const P = s => ({ prev: Math.pow(10, s.params.lp), sens: s.params.sens, fpr: s.params.fpr });
+const bayes = (prev, sens, fpr) => prev * sens / (prev * sens + (1 - prev) * fpr || 1);
+
+// Fixed seeded orderings, so moving a slider adds or removes people instead of reshuffling the crowd.
+function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R1 = rng(7), R2 = rng(42);
+const ORDER = [...Array(N).keys()].map(i => [R1(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const KEY2 = Array.from({ length: N }, () => R2());
+const popCache = new Map();
+function population(prev, sens, fpr) {
+  const k = prev.toFixed(5) + '|' + sens + '|' + fpr; if (popCache.has(k)) return popCache.get(k);
+  const nSick = Math.round(N * prev), sick = new Uint8Array(N), pos = new Uint8Array(N);
+  for (let j = 0; j < nSick; j++) sick[ORDER[j]] = 1;
+  const sickIdx = ORDER.slice(0, nSick).sort((a, b) => KEY2[a] - KEY2[b]);
+  const healthyIdx = ORDER.slice(nSick).sort((a, b) => KEY2[a] - KEY2[b]);
+  const nTP = Math.round(nSick * sens), nFP = Math.round((N - nSick) * fpr);
+  for (let j = 0; j < nTP; j++) pos[sickIdx[j]] = 1;
+  for (let j = 0; j < nFP; j++) pos[healthyIdx[j]] = 1;
+  const posList = [];                                   // sick positives first, then healthy, each in grid order
+  for (let i = 0; i < N; i++) if (pos[i] && sick[i]) posList.push(i);
+  for (let i = 0; i < N; i++) if (pos[i] && !sick[i]) posList.push(i);
+  const v = { sick, pos, nSick, nTP, nFP, posList };
+  if (popCache.size > 40) popCache.clear(); popCache.set(k, v); return v;
+}
+function grid(x, y, w, h) {
+  const cell = Math.max(0.5, Math.min(w / COLS, h / ROWS)), gx = x + (w - cell * COLS) / 2, gy = y + (h - cell * ROWS) / 2;
+  return { cell, r: cell * 0.36, gx, gy, w: cell * COLS, h: cell * ROWS, at: i => [gx + (i % COLS + 0.5) * cell, gy + (Math.floor(i / COLS) + 0.5) * cell] };
+}
+function dot(ctx, x, y, r, fill, ring, alpha = 1) {
+  if (!(r > 0.3)) r = 0.3;
+  ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fill; ctx.fill();
+  if (ring) { ctx.lineWidth = Math.max(1.4, r * 0.42); ctx.strokeStyle = RING; ctx.beginPath(); ctx.arc(x, y, r + ctx.lineWidth * 0.7, 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function legend(ctx, x, y, small, items) {
+  ctx.save(); ctx.font = `600 ${small ? 11 : 13}px ${SANS}`; ctx.textBaseline = 'middle';
+  for (const [fill, ring, text] of items) { dot(ctx, x + 6, y, 5, fill, ring); ctx.fillStyle = C.ink; ctx.fillText(text, x + 18, y); x += 26 + ctx.measureText(text).width + (small ? 6 : 14); }
+  ctx.restore();
+}
+const prevCtl = (v = -2) => ({ type: 'slider', key: 'lp', label: 'How common', min: -3, max: Math.log10(0.6), step: 0.01, value: v, fmt: v => pct(Math.pow(10, v)) });
+const sensCtl = (v = 0.9) => ({ type: 'slider', key: 'sens', label: 'Catches the sick', min: 0.5, max: 1, step: 0.01, value: v, fmt: pct });
+const fprCtl = (v = 0.09) => ({ type: 'slider', key: 'fpr', label: 'False alarms', min: 0, max: 0.3, step: 0.005, value: v, fmt: pct });
+function setCtl(controls, key, value) { const c = controls.find(c => c.key === key); if (c && c.el) { c.el.value = value; c.el.dispatchEvent(new Event('input')); } }
+
+/* ---------- 1 · test 1,000 people ---------- */
+Show.figure('#crowd', {
+  aspect: '16 / 9', aspectPhone: '1 / 1.05', duration: 9, clipName: 'bayes-test-1000',
+  alt: '1,000 dots; a test sweeps across and rings the positives',
+  controls: [prevCtl(), sensCtl(), fprCtl()],
+  readouts: {
+    sick: s => { const { prev, sens, fpr } = P(s); return population(prev, sens, fpr).nSick; },
+    tp: s => { const { prev, sens, fpr } = P(s); return population(prev, sens, fpr).nTP; },
+    fp: s => { const { prev, sens, fpr } = P(s); return population(prev, sens, fpr).nFP; },
+  },
+  draw(ctx, s) {
+    const { prev, sens, fpr } = P(s), pop = population(prev, sens, fpr), small = s.w < 560;
+    const g = grid(12, 40, s.w - 24, s.h - 84), u = clamp(s.p / 0.7, 0, 1), sweep = g.gx + u * g.w;
+    let tp = 0, fp = 0;
+    for (let i = 0; i < N; i++) {
+      const [x, y] = g.at(i), seen = x < sweep, ring = pop.pos[i] && seen;
+      if (ring) pop.sick[i] ? tp++ : fp++;
+      dot(ctx, x, y, g.r, pop.sick[i] ? SICK : HEALTHY, ring);
+    }
+    if (u < 1) {
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sweep, g.gy - 6); ctx.lineTo(sweep, g.gy + g.h + 6); ctx.stroke();
+      label(ctx, 'test', sweep, g.gy - 14, { size: 12, color: C.accent });
+    }
+    label(ctx, `Tested positive so far: ${tp} sick + ${fp} healthy = ${tp + fp}`, s.w / 2, 18, { size: small ? 12 : 14 });
+    legend(ctx, 14, s.h - 20, small, [[SICK, false, `sick (${pop.nSick})`], [HEALTHY, false, `healthy (${N - pop.nSick})`], ['#ffffff', true, 'tested positive']]);
+  }
+});
+
+/* ---------- 2 · keep only the positives ---------- */
+Show.figure('#positives', {
+  aspect: '16 / 9', aspectPhone: '1 / 1.45', duration: 12, clipName: 'bayes-keep-the-positives',
+  alt: 'Negatives fade, positives walk into a box, then the share of them who are sick is revealed',
+  controls: [{ type: 'choice', key: 'guess', label: 'Your guess', options: [[0.9, 'About 90%'], [0.5, 'About 50%'], [0.1, 'About 10%']], value: 0.9 },
+             prevCtl(), sensCtl(), fprCtl()],
+  readouts: {
+    tp: s => { const { prev, sens, fpr } = P(s); return population(prev, sens, fpr).nTP; },
+    m: s => { const { prev, sens, fpr } = P(s); const p = population(prev, sens, fpr); return p.nTP + p.nFP; },
+    share: s => { const { prev, sens, fpr } = P(s); const p = population(prev, sens, fpr); return pct(p.nTP / Math.max(1, p.nTP + p.nFP)); },
+  },
+  draw(ctx, s) {
+    const { prev, sens, fpr } = P(s), pop = population(prev, sens, fpr), small = s.w < 560, M = pop.nTP + pop.nFP;
+    const g = small ? grid(10, 30, s.w - 20, s.h * 0.36) : grid(12, 34, s.w * 0.54, s.h - 60);
+    const box = small ? { x: 14, y: s.h * 0.36 + 64, w: s.w - 28, h: s.h * 0.64 - 150 } : { x: s.w * 0.6, y: 44, w: s.w * 0.37, h: s.h - 150 };
+    box.w = Math.max(20, box.w); box.h = Math.max(20, box.h);
+    // box layout for the positives
+    const cols = Math.max(1, Math.ceil(Math.sqrt(M * box.w / box.h))), rows = Math.max(1, Math.ceil(M / cols));
+    const c2 = Math.min(box.w / cols, box.h / rows, g.cell * 1.7), bx0 = box.x + (box.w - c2 * cols) / 2, by0 = box.y + (box.h - c2 * rows) / 2;
+    const slot = k => [bx0 + (k % cols + 0.5) * c2, by0 + (Math.floor(k / cols) + 0.5) * c2];
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(box.x - 8, box.y - 8, box.w + 16, box.h + 16, 10) : ctx.rect(box.x - 8, box.y - 8, box.w + 16, box.h + 16); ctx.fill(); ctx.stroke();
+    label(ctx, `Everyone who tested positive: ${M}`, box.x + box.w / 2, box.y - 22, { size: small ? 12 : 14 });
+    const fade = 1 - 0.85 * ease((s.p - 0.15) / 0.15);
+    for (let i = 0; i < N; i++) if (!pop.pos[i]) { const [x, y] = g.at(i); dot(ctx, x, y, g.r, pop.sick[i] ? SICK : HEALTHY, false, fade); }
+    pop.posList.forEach((i, k) => {
+      const start = 0.3 + 0.3 * k / Math.max(1, M), t = ease((s.p - start) / 0.15), [x0, y0] = g.at(i), [x1, y1] = slot(k);
+      dot(ctx, lerp(x0, x1, t), lerp(y0, y1, t), lerp(g.r, c2 * 0.36, t), pop.sick[i] ? SICK : HEALTHY_POS, true);
+    });
+    // predict, then reveal
+    const guess = s.params.guess, yy = box.y + box.h + (small ? 34 : 40), share = pop.nTP / Math.max(1, M);
+    label(ctx, `Your guess: ${pct(guess)} of them are sick`, box.x + box.w / 2, yy, { size: small ? 13 : 15, color: C.muted });
+    if (s.p > 0.75) {
+      const a = ease((s.p - 0.75) / 0.06);
+      ctx.globalAlpha = a;
+      label(ctx, `Actually: ${pop.nTP} of ${M} are sick = ${pct(share)}`, box.x + box.w / 2, yy + (small ? 28 : 34), { size: small ? 15 : 19, weight: 800, color: SICK_INK });
+      ctx.globalAlpha = 1;
+    } else label(ctx, 'Answer once everyone has arrived…', box.x + box.w / 2, yy + (small ? 28 : 34), { size: small ? 12 : 14, color: C.muted, bg: false });
+  }
+});
+
+/* ---------- 3 · areas: the formula is the same counting ---------- */
+const areaCtls = [prevCtl(), sensCtl(), fprCtl()];
+function areaLayout(s) {
+  const small = s.w < 560;
+  if (small) { const S = Math.min(s.w * 0.7, s.h * 0.46); return { small, x0: (s.w - S) / 2, y0: 30, S, bx: 20, by: 30 + S + 72, bw: s.w - 40, bh: 34, fx: 20, fy: 30 + S + 150 }; }
+  const S = Math.min(s.h * 0.74, s.w * 0.4), x0 = 40, y0 = (s.h - S) / 2 + 6, bx = x0 + S + 60;
+  return { small, x0, y0, S, bx, by: y0 + S * 0.62, bw: s.w - bx - 30, bh: 40, fx: bx, fy: y0 + 24 };
+}
+let areaDrag = null;
+Show.figure('#areas', {
+  aspect: '16 / 9', aspectPhone: '1 / 1.7', duration: 10, clipName: 'bayes-areas', hint: 'Drag the edges of the square',
+  alt: 'Area diagram of Bayes theorem; the positive areas join into one bar',
+  controls: areaCtls,
+  readouts: { share: s => { const { prev, sens, fpr } = P(s); return pct(bayes(prev, sens, fpr)); } },
+  drag: {
+    down(x, y, s) {
+      const L = areaLayout(s), { prev, sens, fpr } = P(s), ws = prev * L.S, dx = Math.abs(x - (L.x0 + ws));
+      if (y < L.y0 - 12 || y > L.y0 + L.S + 12 || x < L.x0 - 14 || x > L.x0 + L.S + 14) return false;
+      const cand = [['prev', dx < 12 ? dx : 99]];
+      if (x <= L.x0 + ws + 14) cand.push(['sens', Math.abs(y - (L.y0 + sens * L.S)) < 12 ? Math.abs(y - (L.y0 + sens * L.S)) : 99]);
+      if (x >= L.x0 + ws - 4) cand.push(['fpr', Math.abs(y - (L.y0 + fpr * L.S)) < 12 ? Math.abs(y - (L.y0 + fpr * L.S)) : 99]);
+      cand.sort((a, b) => a[1] - b[1]); if (cand[0][1] >= 99) return false;
+      areaDrag = cand[0][0]; Show.figs[2].setPlay(false); s.t = 0; s.p = 0; return true;
+    },
+    move(x, y, s) {
+      const L = areaLayout(s);
+      if (areaDrag === 'prev') setCtl(areaCtls, 'lp', Math.log10(clamp((x - L.x0) / L.S, 0.001, 0.6)));
+      if (areaDrag === 'sens') setCtl(areaCtls, 'sens', clamp((y - L.y0) / L.S, 0.5, 1));
+      if (areaDrag === 'fpr') setCtl(areaCtls, 'fpr', clamp((y - L.y0) / L.S, 0, 0.3));
+    },
+    up() { areaDrag = null; },
+  },
+  draw(ctx, s) {
+    const L = areaLayout(s), { prev, sens, fpr } = P(s), { x0, y0, S } = L, ws = prev * S, small = L.small;
+    const aTP = prev * sens, aFP = (1 - prev) * fpr, frac = aTP / (aTP + aFP || 1);
+    const p = s.p, m = p < 0.35 ? 0 : p < 0.6 ? ease((p - 0.35) / 0.25) : p < 0.85 ? 1 : 1 - ease((p - 0.85) / 0.15);
+    // the square: everyone
+    ctx.fillStyle = '#f3d4d0'; ctx.fillRect(x0, y0, ws, S);
+    ctx.fillStyle = '#e2e7ec'; ctx.fillRect(x0 + ws, y0, S - ws, S);
+    ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.2; ctx.strokeRect(x0, y0, S, S);
+    // ghosts where the pieces came from
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = RING; ctx.lineWidth = 1;
+    ctx.strokeRect(x0, y0, ws, sens * S); ctx.strokeRect(x0 + ws, y0, S - ws, fpr * S); ctx.setLineDash([]);
+    // the positive pieces, morphing into one bar
+    const tpFrom = [x0, y0, ws, sens * S], fpFrom = [x0 + ws, y0, S - ws, fpr * S];
+    const tpTo = [L.bx, L.by, L.bw * frac, L.bh], fpTo = [L.bx + L.bw * frac, L.by, L.bw * (1 - frac), L.bh];
+    const R = (a, b) => a.map((v, i) => lerp(v, b[i], m));
+    for (const [r, col] of [[R(fpFrom, fpTo), HEALTHY_POS], [R(tpFrom, tpTo), SICK]]) { ctx.fillStyle = col; ctx.fillRect(...r); ctx.strokeStyle = RING; ctx.lineWidth = 1.5; ctx.strokeRect(...r); }
+    // handles
+    ctx.fillStyle = C.accent;
+    ctx.beginPath(); ctx.arc(x0 + ws, y0 + S + 10, 7, 0, TAU); ctx.fill();
+    ctx.fillRect(x0 + Math.max(0, ws / 2 - 10), y0 + sens * S - 2, Math.min(20, Math.max(6, ws)), 4);
+    ctx.fillRect(x0 + ws + (S - ws) / 2 - 12, y0 + fpr * S - 2, 24, 4);
+    // labels
+    const fs = small ? 11 : 13;
+    label(ctx, `sick ${pct(prev)}`, x0 + ws / 2, y0 + S + 28, { size: fs, color: SICK_INK, align: ws < 60 ? 'left' : 'center' });
+    label(ctx, `healthy ${pct(1 - prev)}`, x0 + ws + (S - ws) / 2, y0 + S + 28, { size: fs, color: HEALTHY_INK });
+    if (m < 0.05) {
+      label(ctx, `tests positive: ${pct(fpr)}`, x0 + ws + (S - ws) / 2, y0 + fpr * S / 2 + 2, { size: fs });
+      label(ctx, `catches ${pct(sens)}`, x0 + ws + 6, y0 + sens * S / 2, { size: fs, align: 'left', color: SICK_INK });
+    }
+    label(ctx, 'Everyone who tested positive', L.bx + L.bw / 2, L.by - 16, { size: fs + 1 });
+    if (m > 0.95) {
+      label(ctx, `sick ${pct(frac)}`, L.bx + 4, L.by + L.bh + 18, { size: fs, align: 'left', color: SICK_INK, bg: false });
+      label(ctx, `healthy ${pct(1 - frac)}`, L.bx + L.bw - 4, L.by + L.bh + 18, { size: fs, align: 'right', color: HEALTHY_INK, bg: false });
+    }
+    // the formula, coloured like the pieces
+    ctx.save(); ctx.textBaseline = 'middle'; const big = small ? 13 : 16;
+    ctx.font = `700 ${big}px ${SANS}`; ctx.fillStyle = C.ink;
+    let x = L.fx, y = L.fy; ctx.fillText('P(sick | positive) =', x, y);
+    const num = `${pct(prev)} × ${pct(sens)}`, den1 = num, den2 = `${pct(1 - prev)} × ${pct(fpr)}`;
+    ctx.font = `600 ${big}px ${SANS}`;
+    const w1 = ctx.measureText(den1 + '  +  ').width + ctx.measureText(den2).width, yN = y + big * 1.9, yD = y + big * 3.7;
+    ctx.fillStyle = SICK_INK; ctx.fillText(num, x + (w1 - ctx.measureText(num).width) / 2, yN);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, (yN + yD) / 2); ctx.lineTo(x + w1, (yN + yD) / 2); ctx.stroke();
+    ctx.fillText(den1, x, yD); let xx = x + ctx.measureText(den1).width; ctx.fillStyle = C.ink; ctx.fillText('  +  ', xx, yD); xx += ctx.measureText('  +  ').width;
+    ctx.fillStyle = HEALTHY_INK; ctx.fillText(den2, xx, yD);
+    ctx.font = `800 ${big + 2}px ${SANS}`; ctx.fillStyle = C.ink;
+    const res = `= ${pct(aTP)} ÷ ${pct(aTP + aFP)} = ${pct(frac)}`;
+    if (small) ctx.fillText(res, x, yD + big * 1.9); else ctx.fillText(res, x + w1 + 16, (yN + yD) / 2);
+    ctx.restore();
+  }
+});
+
+/* ---------- 4 · sandbox: random patients ---------- */
+const simCtls = [prevCtl(), sensCtl(), fprCtl(),
+  { type: 'slider', key: 'rate', label: 'Patients per second', min: 5, max: 500, step: 5, value: 60, fmt: v => String(v) },
+  { type: 'toggle', key: 'retest', label: 'Retest the positives', value: false },
+  { type: 'button', label: 'Rare: 0.1% · 99% · 1%', action: () => preset(-3, 0.99, 0.01) },
+  { type: 'button', label: 'Screening: 1% · 90% · 9%', action: () => preset(-2, 0.9, 0.09) },
+  { type: 'button', label: 'Common: 20% · 90% · 9%', action: () => preset(Math.log10(0.2), 0.9, 0.09) }];
+function preset(lp, sens, fpr) { setCtl(simCtls, 'lp', lp); setCtl(simCtls, 'sens', sens); setCtl(simCtls, 'fpr', fpr); }
+function freshSim(s) { s.sim = { acc: 0, vacc: 0, n: 0, sp: 0, sn: 0, hp: 0, hn: 0, s2: 0, h2: 0, parts: [], clock: 0, lastH: 0, dtH: 0.1, hist: [] }; }
+function simLayout(s) {
+  const small = s.w < 560;
+  return small ? { small, a: { x: 10, y: 10, w: s.w - 20, h: s.h * 0.52 }, c: { x: 46, y: s.h * 0.52 + 44, w: s.w - 64, h: s.h * 0.48 - 80 } }
+    : { small, a: { x: 14, y: 12, w: s.w * 0.52, h: s.h - 24 }, c: { x: s.w * 0.6 + 30, y: 52, w: s.w * 0.4 - 60, h: s.h - 110 } };
+}
+Show.figure('#sim', {
+  aspect: '16 / 9', aspectPhone: '1 / 1.5', duration: 10, clipSeconds: 10, clipName: 'bayes-random-patients',
+  alt: 'Random patients fall through a sorter into four bins; a chart converges on the formula',
+  controls: simCtls,
+  readouts: {
+    f1: s => { const { prev, sens, fpr } = P(s); return pct(bayes(prev, sens, fpr)); },
+    f2: s => { const { prev, sens, fpr } = P(s); return pct(bayes(prev, sens * sens, fpr * fpr)); },
+  },
+  reset: freshSim,
+  onChange: freshSim,
+  step(s, h) {
+    const S = s.sim, { prev, sens, fpr } = P(s), retest = s.params.retest;
+    S.acc += s.params.rate * h; S.vacc = Math.min(2, S.vacc + Math.min(s.params.rate, 30) * h);
+    while (S.acc >= 1) {
+      S.acc--; S.n++;
+      const sick = Math.random() < prev, pos = Math.random() < (sick ? sens : fpr);
+      if (sick) pos ? S.sp++ : S.sn++; else pos ? S.hp++ : S.hn++;
+      if (pos && retest && Math.random() < (sick ? sens : fpr)) sick ? S.s2++ : S.h2++;
+      if (S.vacc >= 1 && S.parts.length < 250) { S.vacc--; S.parts.push({ u: 0, sick, pos, jx: Math.random() - 0.5 }); }
+    }
+    for (const q of S.parts) q.u += h / 1.8;
+    S.parts = S.parts.filter(q => q.u < 1);
+    S.clock += h;
+    if (S.clock - S.lastH >= S.dtH) {
+      S.lastH = S.clock;
+      S.hist.push([S.sp + S.hp ? S.sp / (S.sp + S.hp) : null, S.s2 + S.h2 ? S.s2 / (S.s2 + S.h2) : null]);
+      if (S.hist.length > 400) { S.hist = S.hist.filter((_, i) => i % 2 === 0); S.dtH *= 2; }
+    }
+  },
+  draw(ctx, s) {
+    const S = s.sim, L = simLayout(s), { a, c } = L, small = L.small, { prev, sens, fpr } = P(s), fs = small ? 11 : 13;
+    // sorter geometry
+    const E = [a.x + a.w / 2, a.y + 16], y1 = a.y + a.h * 0.26, y2 = a.y + a.h * 0.52, y3 = a.y + a.h * 0.72;
+    const laneX = sick => a.x + a.w * (sick ? 0.27 : 0.73);
+    const binX = (sick, pos) => a.x + a.w * (sick ? (pos ? 0.14 : 0.39) : (pos ? 0.61 : 0.86));
+    ctx.strokeStyle = C.line; ctx.lineWidth = 2;
+    for (const sk of [true, false]) {
+      ctx.beginPath(); ctx.moveTo(E[0], E[1]); ctx.lineTo(laneX(sk), y1); ctx.lineTo(laneX(sk), y2); ctx.stroke();
+      for (const ps of [true, false]) { ctx.beginPath(); ctx.moveTo(laneX(sk), y2); ctx.lineTo(binX(sk, ps), y3); ctx.stroke(); }
+    }
+    label(ctx, `Patients so far: ${S.n.toLocaleString()}`, E[0], E[1], { size: fs });
+    label(ctx, 'sick', laneX(true), y1 - 2, { size: fs, color: SICK_INK }); label(ctx, 'healthy', laneX(false), y1 - 2, { size: fs, color: HEALTHY_INK });
+    for (const sk of [true, false]) { ctx.fillStyle = C.ink; ctx.fillRect(laneX(sk) - a.w * 0.12, y2 - 3, a.w * 0.24, 6); label(ctx, 'TEST', laneX(sk), y2 - 14, { size: small ? 10 : 11, bg: false }); }
+    // bins
+    const bw = a.w * 0.21, bh = a.y + a.h - y3 - 4;
+    for (const [sk, ps, n] of [[true, true, S.sp], [true, false, S.sn], [false, true, S.hp], [false, false, S.hn]]) {
+      const x = binX(sk, ps) - bw / 2;
+      ctx.fillStyle = ps ? '#fff6dc' : '#ffffff'; ctx.fillRect(x, y3, bw, bh);
+      ctx.strokeStyle = ps ? RING : C.line; ctx.lineWidth = ps ? 2.5 : 1.2; ctx.strokeRect(x, y3, bw, bh);
+      label(ctx, n.toLocaleString(), x + bw / 2, y3 + bh * 0.42, { size: small ? 13 : 17, weight: 800, color: sk ? SICK_INK : HEALTHY_INK, bg: false });
+      label(ctx, `${sk ? 'sick' : 'healthy'} ${ps ? '+' : '−'}`, x + bw / 2, y3 + bh * 0.42 + (small ? 16 : 20), { size: small ? 10 : 12, bg: false, color: C.muted });
+    }
+    // particles
+    for (const q of S.parts) {
+      let x, y; const lx = laneX(q.sick) + q.jx * 10;
+      if (q.u < 0.3) { const t = q.u / 0.3; x = lerp(E[0], lx, t); y = lerp(E[1] + 10, y1, t); }
+      else if (q.u < 0.6) { const t = (q.u - 0.3) / 0.3; x = lx; y = lerp(y1, y2, t); }
+      else { const t = (q.u - 0.6) / 0.4; x = lerp(lx, binX(q.sick, q.pos) + q.jx * 14, t); y = lerp(y2, y3 + 8, t); }
+      dot(ctx, x, y, small ? 3 : 4, q.sick ? SICK : HEALTHY_POS, q.u > 0.6 && q.pos);
+    }
+    // chart
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(c.x, c.y, c.w, c.h); ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(c.x, c.y, c.w, c.h);
+    label(ctx, 'Of those who tested positive: share really sick', c.x + c.w / 2, c.y - 20, { size: fs });
+    const Y = v => c.y + c.h - v * c.h;
+    ctx.font = `${small ? 10 : 11}px ${SANS}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) { ctx.fillText(Math.round(v * 100) + '%', c.x - 6, Y(v)); ctx.strokeStyle = '#efece4'; ctx.beginPath(); ctx.moveTo(c.x, Y(v)); ctx.lineTo(c.x + c.w, Y(v)); ctx.stroke(); }
+    ctx.textAlign = 'left';
+    const f1 = bayes(prev, sens, fpr), f2 = bayes(prev, sens * sens, fpr * fpr), lines = [[0, f1, C.ink, SICK_INK, 'formula']];
+    if (s.params.retest) lines.push([1, f2, C.accent, C.accent, 'after a 2nd positive']);
+    for (const [k, f, col, fcol, name] of lines) {
+      ctx.setLineDash([6, 5]); ctx.strokeStyle = fcol; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c.x, Y(f)); ctx.lineTo(c.x + c.w, Y(f)); ctx.stroke(); ctx.setLineDash([]);
+      label(ctx, `${name}: ${pct(f)}`, c.x + c.w - 4, Y(f) + (f > 0.85 ? 14 : -12), { size: small ? 10 : 12, align: 'right', color: fcol });
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); let started = false;
+      S.hist.forEach((h, i) => { const v = h[k]; if (v == null) return; const x = c.x + (S.hist.length > 1 ? i / (S.hist.length - 1) : 0) * c.w; started ? ctx.lineTo(x, Y(v)) : ctx.moveTo(x, Y(v)); started = true; });
+      ctx.stroke();
+    }
+    const est = S.sp + S.hp ? S.sp / (S.sp + S.hp) : null;
+    label(ctx, est == null ? 'No positives yet' : `So far: ${S.sp} of ${S.sp + S.hp} positives are sick = ${pct(est)}`, c.x + c.w / 2, c.y + c.h + 22, { size: fs });
+  }
+});
+</script>
+</body>
+</html>

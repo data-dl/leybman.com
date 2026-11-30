@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a Differential Works</title>
+<style>
+:root{
+  --bg:#fbfaf6; --card:#ffffff; --stage:#f6f4ee; --ink:#1f2328; --muted:#5b6069; --line:#dedad0;
+  --accent:#c2562f; --accent-ink:#9a3f1f; --focus:#2f6fb5;
+  --yellow:#FCD561; --green:#78AD6C; --blue:#5EAAD4; --red:#D45E5E; --grey:#b9b4a8; --stroke:#555555;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
+header,main>section,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:40px}
+h1{font:700 clamp(28px,5vw,42px)/1.15 var(--sans);letter-spacing:-.01em;margin:0 0 12px}
+h2{font:700 24px/1.25 var(--sans);margin:48px 0 8px}
+.lede{font-size:20px;color:var(--muted);margin:0 0 8px}
+.key{border-left:4px solid var(--accent);background:#fff7f2;padding:10px 14px;margin:20px 0;font-size:18px}
+.key b{color:var(--accent-ink)}
+p{margin:0 0 14px}
+.fig{max-width:980px;margin:18px auto 6px;padding:0;position:relative}
+main>section .fig{margin-left:calc(min(0px, (760px - 980px)/2));margin-right:calc(min(0px, (760px - 980px)/2))}
+@media (max-width:1012px){main>section .fig{margin-left:0;margin-right:0}}
+.stage{position:relative;width:100%;aspect-ratio:var(--ar,16 / 9);background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.stage canvas.grab{cursor:grab;touch-action:none}
+.stage canvas.grab:active{cursor:grabbing}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px/1 var(--sans);color:#fff;background:rgba(31,35,40,.72);padding:7px 12px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.hint.gone{opacity:0}
+.bar,.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:14px/1.3 var(--sans);margin-top:8px}
+.ctrls{margin-top:6px}
+.btn{font:600 14px/1 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px}
+.btn:hover{border-color:#bdb6a6}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn.play{min-width:84px}
+.btn.rec{color:var(--accent-ink)}
+.scrub{flex:1 1 160px;min-width:120px}
+.bar select{font:14px var(--sans);padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:36px}
+.ctl{display:flex;align-items:center;gap:8px;flex:1 1 230px}
+.ctl .lab{font-weight:600;white-space:nowrap}
+.ctl input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.ctl output{min-width:4.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ctl.tog{flex:0 1 auto;cursor:pointer}
+.ctl.tog input{width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{font:600 14px/1 var(--sans);border:0;background:none;padding:9px 11px;cursor:pointer;color:var(--ink);min-height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range].scrub{accent-color:var(--ink)}
+.notes{font-size:16.5px;line-height:1.55;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0 8px}
+.notes p{margin:0 0 6px}.notes p:last-child{margin:0}
+.notes .tag{font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-right:6px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent-ink)}
+.clip{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.clip>div{background:var(--card);border-radius:12px;padding:14px;max-width:min(92vw,760px);font:15px/1.4 var(--sans)}
+.clip video{width:100%;border-radius:8px;background:var(--stage);display:block;margin-bottom:10px}
+.clip a{color:var(--accent-ink);font-weight:700}
+footer{color:var(--muted);font-size:15px;padding-top:30px;padding-bottom:60px}
+.brk{display:none}
+@media (max-width:560px){body{font-size:17px}.ctl{flex-basis:100%}.notes{font-size:16px}
+  .stage{aspect-ratio:var(--ar-s,1 / 1)}.brk{display:block;flex-basis:100%;height:0}.scrub{flex:1 1 50px;min-width:50px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>How a differential works</h1>
+  <p class="lede">Why both of your car's driven wheels can be pushed by the same engine and still turn at different speeds in a corner.</p>
+  <p class="key"><b>The key:</b> the little <b>spider gears</b> only spin on their own pin when the two wheels need different speeds. Driving straight, the whole box turns as one solid lump.</p>
+</header>
+<main>
+<section>
+  <h2>1 · The problem: a corner</h2>
+  <p>In a turn, the wheel on the inside of the curve travels a shorter path than the one on the outside. Both are bolted to the same car, so they have to cover their paths in the same time.</p>
+  <div class="fig" id="corner"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the two coloured trails. In one lap the inside wheel rolls <span class="num" data-read="corner.inner">–</span> m and the outside wheel <span class="num" data-read="corner.outer">–</span> m, <span class="num" data-read="corner.pct">–</span> farther.</p>
+    <p><span class="tag">Try</span>make the turn tighter, then tick <b>Force both wheels to the same speed</b>. That's a solid axle: one wheel has to skid.</p>
+    <p><span class="tag">Why</span>a path is 2π × its radius, and the two wheels sit about 1.55 m apart, so the outside path is always 2π × 1.55 ≈ 9.7 m longer per lap. The tighter the turn, the bigger that is as a share.</p>
+  </div>
+
+  <h2>2 · Inside the box, driving straight</h2>
+  <p>The engine turns the grey <b>pinion</b>, which turns the big red <b>ring gear</b>. The ring gear is bolted to a red cage, the <b>carrier</b>. Inside the cage, on a cross-pin, sit two yellow <b>spider gears</b>, meshed with a blue and a green <b>side gear</b>, one for each axle.</p>
+  <div class="fig" id="straight"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the red marked tooth on each spider gear. Driving straight it never moves relative to the cage: the spiders get carried round like passengers, and they push both side gears equally.</p>
+    <p><span class="tag">Try</span>tick <b>Ride along with the carrier</b>. Now the camera spins with the cage, and you'll see that <b>nothing inside moves at all</b>. Drag the picture to look around.</p>
+    <p><span class="tag">Why</span>if both wheels want the same speed, the spider gears have no reason to turn. They act as a solid key locking both side gears to the cage.</p>
+  </div>
+
+  <h2>3 · Turning</h2>
+  <p>Now steer. The inside wheel has to slow down and the outside wheel has to speed up, and the spider gears let that happen.</p>
+  <div class="fig" id="turning"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the bars, top left. The carrier always turns at exactly the <b>average</b> of the two wheels. Whatever one wheel loses, the other gains.</p>
+    <p><span class="tag">Try</span>slide <b>Steering</b> left and right with <b>Ride along</b> ticked. From the cage's point of view, the two side gears now turn in <b>opposite directions</b>, and the spider gears roll between them like a coin between two hands.</p>
+    <p><span class="tag">Why</span>a spider gear meshes with both side gears. Turning on its pin, it pushes one side gear forward and the other backward by the same amount. Carrier speed = (left + right) ÷ 2, always.</p>
+  </div>
+
+  <h2>4 · Break it: one wheel on ice</h2>
+  <p>The same trick has a famous weakness. An open differential always pushes both wheels with the <b>same force</b>. If one wheel is on ice, it can only take a tiny push, so the other wheel gets the same tiny push.</p>
+  <div class="fig" id="sandbox"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>in <b>Right wheel on ice</b>, the left wheel stops dead and the right wheel spins at <b>twice</b> the carrier's speed. The average rule still holds: (0 + 2) ÷ 2 = 1. The car goes nowhere.</p>
+    <p><span class="tag">Try</span><b>Locked</b> welds the spider gears still. Ice is no longer a problem, but steer and watch the warning: in a corner, one tyre now has to scrub along the road, like figure 1.</p>
+    <p><span class="tag">Why</span>that trade-off is why limited-slip and locking differentials exist: they let the wheels differ in a corner but resist one wheel running away on ice.</p>
+  </div>
+  <p>In a front-wheel-drive car like a Camry, this box sits inside the transaxle between the two front wheels, built into the gearbox. In a rear-wheel-drive car it's the bulge in the middle of the rear axle.</p>
+</section>
+</main>
+<footer>Made with the show-how skill. Drag any 3D picture to look around it; ● Save clip records a figure as a video.</footer>
+
+<script>
+/* ===================== SHOW ENGINE (shared; don't fork per page) =====================
+ Show.figure('#id', {
+   aspect:'16 / 9', aspectPhone:'1 / 1', duration:6, loop:true, autoplay:true, hint:'Drag to rotate',
+   camera:{yaw,pitch,dist,span,spanPhone,target}, // enables 3D orbit-on-drag (s.cam); span = world units across
+   controls:[{type:'slider',key,label,min,max,step,value,fmt},
+             {type:'toggle',key,label,value},
+             {type:'choice',key,label,options:[[value,label],...],value},
+             {type:'button',label,action(s)}],
+   readouts:{name: s => '1.23'},               // fills <span data-read="id.name">
+   advance(s, dt){},                           // called with SIGNED dt on play/step/scrub: integrate angles here
+   step(s, h){},                               // fixed-step simulation (no scrubber, adds Reset)
+   reset(s){},                                 // initial state for sims
+   draw(ctx, s){},                             // pure: s.t, s.p (0..1), s.w, s.h, s.params, s.cam
+   drag:{down(x,y,s)->bool, move(x,y,s), up(s)},
+   clipName:'gears'
+ })
+ Helpers: Show.gear2D, Show.label, Show.arrow, Show.C (palette), Show.mesh.*, Show.render3D, Show.shade
+ ======================================================================================*/
+const Show = (() => {
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {}; ['bg','stage','ink','muted','line','accent','yellow','green','blue','red','grey','stroke'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+  const figs = [];
+  // Inside a claude.ai artifact, files can only be handed over through the `downloads` capability
+  // (publish with capabilities: {downloads: true}). On file:// or a plain server, a normal download link works.
+  let DL = null;
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => DL = d).catch(() => { }); } catch (_) { }
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const TAU = Math.PI * 2;
+
+  /* ---------- colour ---------- */
+  function rgb(hex) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function shade(hex, k, a = 1) { const [r, g, b] = rgb(hex); const f = v => Math.round(clamp(k <= 1 ? v * k : v + (255 - v) * (k - 1), 0, 255)); return a < 1 ? `rgba(${f(r)},${f(g)},${f(b)},${a})` : `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+  /* ---------- 3D camera ---------- */
+  function Camera(o = {}) {
+    this.yaw = o.yaw ?? 0.6; this.pitch = o.pitch ?? 0.35; this.dist = o.dist ?? 12; this.span = o.span ?? 8; this.spanPhone = o.spanPhone ?? null;
+    this.target = o.target || [0, 0, 0]; this.s = null;
+  }
+  Camera.prototype.view = function (p) { // world (y up) -> view (x right, y up, z away from eye)
+    const x = p[0] - this.target[0], y = p[1] - this.target[1], z = p[2] - this.target[2];
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    return [x1, y * cp + z1 * sp, -y * sp + z1 * cp + this.dist];
+  };
+  Camera.prototype.toScreen = function (v) {
+    const s = this.s, span = s.w < 560 ? (this.spanPhone || this.span) : this.span, f = (Math.min(s.w, s.h) / span) * this.dist / Math.max(0.05, v[2]);
+    return [s.w / 2 + v[0] * f, s.h / 2 - v[1] * f];
+  };
+  Camera.prototype.project = function (p) { return this.toScreen(this.view(p)); };
+
+  /* ---------- tiny vector + mesh kit (painter's algorithm, flat shading) ---------- */
+  const V = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    rotX: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; },
+    rotY: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; },
+    rotZ: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; },
+  };
+  // A local frame whose z axis is `axis`; local points are spun about z by `spin`, then placed at `origin`, then `post` (world->world).
+  function frame(origin, axis, spin = 0, post = null) {
+    const w = V.norm(axis); const up = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = V.norm(V.cross(up, w)), v = V.cross(w, u); const cs = Math.cos(spin), sn = Math.sin(spin);
+    return l => { const x = l[0] * cs - l[1] * sn, y = l[0] * sn + l[1] * cs; let p = [origin[0] + u[0] * x + v[0] * y + w[0] * l[2], origin[1] + u[1] * x + v[1] * y + w[1] * l[2], origin[2] + u[2] * x + v[2] * y + w[2] * l[2]]; return post ? post(p) : p; };
+  }
+  function gearOutline(N, r, opt = {}) { // 2D tooth outline; one point list
+    const m = 2 * r / N, ro = r + m * (opt.addendum ?? 0.9), ri = r - m * (opt.dedendum ?? 1.1), pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, q = TAU / N;
+      [[0, ri], [0.12, ri], [0.25, ro], [0.47, ro], [0.6, ri]].forEach(([f, rr]) => pts.push([Math.cos(a + f * q) * rr, Math.sin(a + f * q) * rr]));
+    }
+    return pts;
+  }
+  const mesh = {
+    // Bevel gear: pitch radius r at distance a from the cone apex (local origin), teeth spanning a±hw along local z.
+    // Set taper:false for a straight (spur) gear centred on z=a.
+    gear({ N, r, a = 0, hw = 0.3, xf, color, mark = C.red, bore = 0, taper = true, alpha = 1 }) {
+      const out = gearOutline(N, r), d0 = a - hw, d1 = a + hw, k0 = taper && a ? d0 / a : 1, k1 = taper && a ? d1 / a : 1;
+      const P0 = out.map(p => xf([p[0] * k0, p[1] * k0, d0])), P1 = out.map(p => xf([p[0] * k1, p[1] * k1, d1])), F = [], n = out.length;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push({ pts: [P0[i], P0[j], P1[j], P1[i]], color, alpha }); }
+      const hole = bore ? k => Array.from({ length: 24 }, (_, i) => [Math.cos(i / 24 * TAU) * bore * k, Math.sin(i / 24 * TAU) * bore * k]) : null;
+      F.push({ pts: P1, hole: hole ? hole(k1).map(p => xf([p[0], p[1], d1])) : null, color, alpha, edge: true });
+      F.push({ pts: P0, hole: hole ? hole(k0).map(p => xf([p[0], p[1], d0])) : null, color, alpha, edge: true });
+      if (bore) { const h0 = hole(k0), h1 = hole(k1); for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; F.push({ pts: [xf([...h0[i], d0]), xf([...h0[j], d0]), xf([...h1[j], d1]), xf([...h1[i], d1])], color, alpha }); } }
+      if (mark) { const q = TAU / N, rr = r * k1, z = d1 + 0.002; // marked tooth face, outer cap
+        F.push({ pts: [[0, rr * 0.55], [0.12, rr + 0.04], [0.47, rr + 0.04], [0.6, rr * 0.55]].map(([f, R]) => xf([Math.cos(f * q) * R, Math.sin(f * q) * R, z])), color: mark, bias: -0.05, alpha }); }
+      return F;
+    },
+    // Cylinder along local z from z0 to z1. `colors` alternate around the side and as sectors on the caps, so spin is visible.
+    cylinder({ r, z0, z1, xf, color, colors = null, segs = 24, caps = true, sectors = 0, alpha = 1 }) {
+      const F = [], ring = z => Array.from({ length: segs }, (_, i) => xf([Math.cos(i / segs * TAU) * r, Math.sin(i / segs * TAU) * r, z]));
+      const A = ring(z0), B = ring(z1), cz0 = xf([0, 0, z0]), cz1 = xf([0, 0, z1]);
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [A[i], A[j], B[j], B[i]], color: colors ? colors[i % colors.length] : color, alpha }); }
+      if (caps) for (const [R, c] of [[A, cz0], [B, cz1]]) {
+        if (sectors) for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [c, R[i], R[j]], color: Math.floor(i / (segs / sectors)) % 2 ? color : (colors ? colors[1] : shade(color, 0.7)), alpha, group: c }); }
+        else F.push({ pts: R, color, alpha, edge: true });
+      }
+      return F;
+    },
+    box({ size: [sx, sy, sz], xf, color, alpha = 1 }) {
+      const c = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => xf([x * sx / 2, y * sy / 2, z * sz / 2]));
+      return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]].map(f => ({ pts: f.map(i => c[i]), color, alpha, edge: true }));
+    },
+  };
+  const LIGHT = V.norm([-0.45, 0.8, -0.55]);
+  function render3D(ctx, s, faces, opt = {}) {
+    const cam = s.cam, L = opt.light || LIGHT, list = [];
+    for (const f of faces) {
+      const vp = f.pts.map(p => cam.view(p)); let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0;
+      for (let i = 0; i < vp.length; i++) { const a = vp[i], b = vp[(i + 1) % vp.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); cx += a[0]; cy += a[1]; cz += a[2]; }
+      cx /= vp.length; cy /= vp.length; cz /= vp.length; let n = V.norm([nx, ny, nz]);
+      if (n[0] * cx + n[1] * cy + n[2] * cz > 0) n = [-n[0], -n[1], -n[2]]; // face the eye
+      const lam = Math.max(0, V.dot(n, L)), spec = Math.pow(Math.max(0, V.dot(n, V.norm(V.add(L, [0, 0, -1])))), 24);
+      list.push({ vp, hv: f.hole ? f.hole.map(p => cam.view(p)) : null, z: cz + (f.bias || 0), k: 0.55 + 0.5 * lam + 0.25 * spec, f });
+    }
+    list.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const it of list) {
+      ctx.beginPath(); it.vp.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+      if (it.hv) { it.hv.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+      const fill = shade(it.f.color, it.k, it.f.alpha ?? 1); ctx.fillStyle = fill; ctx.fill('evenodd');
+      ctx.strokeStyle = it.f.edge ? shade(it.f.color, 0.55, it.f.alpha ?? 1) : fill; ctx.lineWidth = it.f.edge ? 1 : 0.7; ctx.stroke();
+    }
+  }
+
+  /* ---------- 2D helpers ---------- */
+  function gear2D(ctx, cx, cy, N, r, angle, fill, opt = {}) {
+    const pts = gearOutline(N, r, opt); ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = opt.stroke || C.stroke; ctx.lineWidth = opt.lw || 1.5; ctx.stroke();
+    if (opt.mark !== false) { const q = TAU / N, m = 2 * r / N, ro = r + m * 0.9; ctx.beginPath(); ctx.moveTo(Math.cos(0.12 * q) * r * 0.8, Math.sin(0.12 * q) * r * 0.8); [[0.25, ro], [0.47, ro], [0.6, r * 0.8]].forEach(([f, R]) => ctx.lineTo(Math.cos(f * q) * R, Math.sin(f * q) * R)); ctx.closePath(); ctx.fillStyle = opt.markColor || C.red; ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(3, r * 0.12), 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function label(ctx, text, x, y, o = {}) {
+    ctx.save(); ctx.font = `${o.weight || 600} ${o.size || 13}px ${css.getPropertyValue('--sans')}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+    if (o.bg !== false) { const w = ctx.measureText(text).width + 10, hh = (o.size || 13) + 8; const x0 = o.align === 'left' ? x - 5 : o.align === 'right' ? x - w + 5 : x - w / 2; ctx.fillStyle = o.bg || 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - hh / 2, w, hh, 5) : ctx.rect(x0, y - hh / 2, w, hh); ctx.fill(); }
+    ctx.fillStyle = o.color || C.ink; ctx.fillText(text, x, y); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, color = C.ink, w = 2) {
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = 6 + w * 2; ctx.save(); ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hl * 0.6, y2 - Math.sin(a) * hl * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.4) * hl, y2 - Math.sin(a - 0.4) * hl); ctx.lineTo(x2 - Math.cos(a + 0.4) * hl, y2 - Math.sin(a + 0.4) * hl); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  /* ---------- figure ---------- */
+  function figure(sel, o) {
+    const host = typeof sel === 'string' ? document.querySelector(sel) : sel; host.classList.add('fig');
+    const id = host.id || 'fig' + figs.length;
+    const stage = el('div', 'stage'); stage.style.setProperty('--ar', o.aspect || '16 / 9'); if (o.aspectPhone) stage.style.setProperty('--ar-s', o.aspectPhone);
+    const cv = el('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.alt || 'animated figure'); stage.appendChild(cv); host.appendChild(stage);
+    const ctx = cv.getContext('2d');
+    const s = { t: 0, p: 0, dur: o.duration || 6, speed: 1, playing: false, params: {}, w: 1, h: 1, cam: o.camera ? new Camera(o.camera) : null, id };
+    if (s.cam) s.cam.s = s;
+    let hint = null; if (o.hint) { hint = el('div', 'hint', o.hint); stage.appendChild(hint); }
+    if (s.cam || o.drag) cv.classList.add('grab');
+    let dirty = true, visible = true, acc = 0, scrubbing = false;
+
+    // transport bar
+    const bar = el('div', 'bar'); host.appendChild(bar);
+    const play = el('button', 'btn play'); play.type = 'button'; bar.appendChild(play);
+    const setPlay = v => { s.playing = v; play.textContent = v ? '❚❚ Pause' : '▶ Play'; play.setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+    play.onclick = () => setPlay(!s.playing);
+    let scrub = null;
+    const stepBy = dt => { if (o.step) { for (let i = 0; i < 6; i++) { o.step(s, Math.abs(dt) / 6); s.t += Math.abs(dt) / 6; } } else moveTime(dt); dirty = true; };
+    if (!o.step) {
+      const b1 = el('button', 'btn', '‹'); b1.title = 'Step back'; b1.setAttribute('aria-label', 'Step back'); b1.onclick = () => { setPlay(false); stepBy(-s.dur / 60); };
+      scrub = el('input', 'scrub'); scrub.type = 'range'; scrub.min = 0; scrub.max = 1000; scrub.value = 0; scrub.setAttribute('aria-label', 'Scrub through time');
+      scrub.addEventListener('input', () => { scrubbing = true; setPlay(false); const nt = scrub.value / 1000 * s.dur; moveTime(nt - s.t); dirty = true; });
+      scrub.addEventListener('change', () => scrubbing = false);
+      const b2 = el('button', 'btn', '›'); b2.title = 'Step forward'; b2.setAttribute('aria-label', 'Step forward'); b2.onclick = () => { setPlay(false); stepBy(s.dur / 60); };
+      bar.append(b1, scrub, b2);
+    } else {
+      const r = el('button', 'btn', '↺ Reset'); r.type = 'button'; r.onclick = () => { s.t = 0; o.reset && o.reset(s); dirty = true; }; bar.appendChild(r);
+    }
+    bar.appendChild(el('span', 'brk'));
+    const sp = el('select'); sp.setAttribute('aria-label', 'Speed'); [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']].forEach(([v, t]) => { const op = el('option', null, t); op.value = v; if (v === 1) op.selected = true; sp.appendChild(op); });
+    sp.onchange = () => s.speed = +sp.value; bar.appendChild(sp);
+    const rec = el('button', 'btn rec', '● Save clip'); rec.type = 'button'; rec.title = 'Record one cycle as a video you can keep'; rec.onclick = () => record(); bar.appendChild(rec);
+
+    function moveTime(dt) {
+      if (!dt) return; let nt = s.t + dt;
+      if (o.loop !== false) { nt = ((nt % s.dur) + s.dur) % s.dur; } else nt = clamp(nt, 0, s.dur);
+      o.advance && o.advance(s, dt); s.t = nt; s.p = s.t / s.dur;
+    }
+
+    // controls
+    const ctrls = el('div', 'ctrls'); host.appendChild(ctrls);
+    const changed = () => { dirty = true; o.onChange && o.onChange(s); };
+    (o.controls || []).forEach(c => {
+      if (c.type === 'slider') {
+        const w = el('label', 'ctl'), lab = el('span', 'lab', c.label), inp = el('input'), out = el('output');
+        Object.assign(inp, { type: 'range', min: c.min, max: c.max, step: c.step ?? 'any', value: c.value }); s.params[c.key] = +c.value;
+        const fmt = c.fmt || (v => (+v).toFixed(c.step && c.step >= 1 ? 0 : 2)); out.textContent = fmt(c.value);
+        inp.addEventListener('input', () => { s.params[c.key] = +inp.value; out.textContent = fmt(+inp.value); changed(); });
+        w.append(lab, inp, out); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'toggle') {
+        const w = el('label', 'ctl tog'), inp = el('input'); inp.type = 'checkbox'; inp.checked = !!c.value; s.params[c.key] = !!c.value;
+        inp.onchange = () => { s.params[c.key] = inp.checked; changed(); }; w.append(inp, el('span', 'lab', c.label)); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'choice') {
+        const w = el('div', 'ctl'); if (c.label) w.appendChild(el('span', 'lab', c.label)); const seg = el('div', 'seg'); seg.setAttribute('role', 'group');
+        s.params[c.key] = c.value ?? c.options[0][0];
+        c.options.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', v === s.params[c.key]); b.onclick = () => { s.params[c.key] = v; [...seg.children].forEach(x => x.setAttribute('aria-pressed', x === b)); changed(); }; seg.appendChild(b); });
+        w.appendChild(seg); ctrls.appendChild(w);
+      } else if (c.type === 'button') {
+        const b = el('button', 'btn', c.label); b.type = 'button'; b.onclick = () => { c.action(s); changed(); }; ctrls.appendChild(b);
+      }
+    });
+
+    // pointer
+    let drag = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener('pointerdown', e => {
+      const p = pos(e); let mode = null;
+      if (o.drag && o.drag.down && o.drag.down(p.x, p.y, s)) mode = 'drag'; else if (s.cam) mode = 'orbit';
+      if (!mode) return; cv.setPointerCapture(e.pointerId); drag = { mode, x: p.x, y: p.y }; if (hint) hint.classList.add('gone'); e.preventDefault(); dirty = true;
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return; const p = pos(e);
+      if (drag.mode === 'orbit') { s.cam.yaw -= (p.x - drag.x) * 0.008; s.cam.pitch = clamp(s.cam.pitch + (p.y - drag.y) * 0.008, -1.45, 1.45); }
+      else o.drag.move(p.x, p.y, s);
+      drag.x = p.x; drag.y = p.y; dirty = true;
+    });
+    const end = () => { if (drag && drag.mode === 'drag' && o.drag.up) o.drag.up(s); drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+    // size + visibility
+    new ResizeObserver(() => { s.w = stage.clientWidth; s.h = stage.clientHeight; cv.width = Math.round(s.w * DPR); cv.height = Math.round(s.h * DPR); dirty = true; render(); }).observe(stage);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => visible = en.isIntersecting), { rootMargin: '100px' }).observe(stage);
+
+    function render() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = C.stage; ctx.fillRect(0, 0, s.w, s.h);
+      o.draw(ctx, s);
+      if (o.readouts) for (const [k, fn] of Object.entries(o.readouts)) document.querySelectorAll(`[data-read="${id}.${k}"]`).forEach(n => { const v = String(fn(s)); if (n.textContent !== v) n.textContent = v; });
+      if (scrub && !scrubbing) scrub.value = Math.round(s.t / s.dur * 1000);
+      dirty = false;
+    }
+    function tick(dt) {
+      if (!visible && !recording) return;
+      if (s.playing) {
+        const d = dt * s.speed;
+        if (o.step) { acc += d; const hstep = o.h || 1 / 120; while (acc >= hstep) { o.step(s, hstep); s.t += hstep; acc -= hstep; } s.p = (s.t % s.dur) / s.dur; }
+        else { moveTime(d); if (o.loop === false && s.t >= s.dur) setPlay(false); }
+        dirty = true;
+      }
+      if (dirty) render();
+    }
+    let recording = false;
+    async function record() {
+      if (!cv.captureStream || !window.MediaRecorder) { alert('This browser cannot record the canvas. Try Chrome or Edge.'); return; }
+      const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+      const stream = cv.captureStream(60), mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      const secs = o.clipSeconds || (s.dur / s.speed);
+      mr.onstop = () => {
+        recording = false; rec.disabled = false; rec.textContent = '● Save clip';
+        const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
+        const name = (o.clipName || id) + '.' + ext, m = el('div', 'clip'), box = el('div'), v = el('video'); Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, controls: true, playsInline: true });
+        const a = el('a', null, 'Download ' + name); a.href = url; a.download = name; const close = el('button', 'btn', 'Close'); close.style.float = 'right';
+        close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+        const tip = el('p', null, ''); tip.append(a, document.createTextNode(' — or right-click the video and choose “Save video as…”. Loops seamlessly; convert to GIF anywhere if you need one.'));
+        if (DL) a.onclick = e => { e.preventDefault(); DL.save({ filename: name, data: blob }).then(() => a.textContent = 'Saved ' + name).catch(err => { a.textContent = err && err.code === 'declined' ? 'Download ' + name : 'Saving isn’t available here — right-click the video instead'; }); };
+        box.append(close, v, tip); m.appendChild(box); document.body.appendChild(m);
+        if (!DL && !window.claude) { try { a.click(); } catch (_) { } }
+      };
+      recording = true; rec.disabled = true; setPlay(true); if (!o.step) { moveTime(-s.t); } mr.start(100);
+      let left = Math.ceil(secs); rec.textContent = `● Recording ${left}s`; const iv = setInterval(() => { left--; rec.textContent = `● Recording ${Math.max(0, left)}s`; }, 1000);
+      setTimeout(() => { clearInterval(iv); mr.stop(); }, secs * 1000 + 120);
+    }
+    o.reset && o.reset(s); setPlay(!REDUCE && o.autoplay !== false);
+    const F = { s, tick, render, setPlay, el: host, opt: o, mark: () => dirty = true }; figs.push(F); return F;
+  }
+
+  // Angle for a gear of N2 teeth placed directly to the +x side of a gear of N1 teeth turned to a1, so teeth interleave.
+  // (The outline's tooth centre sits at 0.36 of a pitch; the gap opposite must face it.) For other placements add the
+  // placement angle β: a2 = meshAngle(a1 - β, N1, N2) + β.
+  const meshAngle = (a1, N1, N2) => Math.PI - 0.22 * TAU / N2 - a1 * N1 / N2;
+
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (const F of figs) F.tick(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  return { figure, figs, meshAngle, C, V, mesh, frame, render3D, shade, gear2D, label, arrow, Camera, TAU, clamp, REDUCE };
+})();
+</script>
+
+<script>
+const { TAU, V, C, mesh, frame, render3D, shade, label } = Show;
+const TRACK = 1.55;                       // metres between the driven wheels (mid-size sedan)
+
+/* ---------- 1 · the corner (2D, top-down) ---------- */
+Show.figure('#corner', {
+  aspect: '16 / 10', duration: 12, clipName: 'differential-corner',
+  alt: 'A car driving in a circle; the inner and outer wheel paths are traced',
+  controls: [
+    { type: 'slider', key: 'R', label: 'Turn radius', min: 3, max: 25, step: 0.5, value: 6, fmt: v => v + ' m' },
+    { type: 'toggle', key: 'solid', label: 'Force both wheels to the same speed', value: false },
+  ],
+  readouts: {
+    inner: s => (TAU * (s.params.R - TRACK / 2)).toFixed(1),
+    outer: s => (TAU * (s.params.R + TRACK / 2)).toFixed(1),
+    pct: s => ((s.params.R + TRACK / 2) / (s.params.R - TRACK / 2) * 100 - 100).toFixed(0) + '%',
+  },
+  draw(ctx, s) {
+    const R = s.params.R, small = s.w < 560, sc = Math.min(s.w * 0.62, s.h) * 0.43 / (R + TRACK / 2 + 1.2);
+    const cx = s.w * (small ? 0.5 : 0.58), cy = s.h / 2, a = -s.p * TAU;     // counter-clockwise on screen = turning left
+    const rin = (R - TRACK / 2) * sc, rout = (R + TRACK / 2) * sc;
+    // full paths, faint
+    ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5;
+    ctx.strokeStyle = shade(C.blue, 1, 0.55); ctx.beginPath(); ctx.arc(cx, cy, rin, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = shade(C.green, 1, 0.55); ctx.beginPath(); ctx.arc(cx, cy, rout, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+    // trails so far
+    ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.strokeStyle = C.blue; ctx.beginPath(); ctx.arc(cx, cy, rin, 0, a, true); ctx.stroke();
+    ctx.strokeStyle = C.green; ctx.beginPath(); ctx.arc(cx, cy, rout, 0, a, true); ctx.stroke();
+    if (s.params.solid) {      // scrub marks on the inner path
+      ctx.strokeStyle = C.red; ctx.lineWidth = 2;
+      for (let t = 0; t > a; t -= 9 / Math.max(rin, 1)) { const x = cx + Math.cos(t) * rin, y = cy + Math.sin(t) * rin; ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.stroke(); }
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, 3, 0, TAU); ctx.fillStyle = C.muted; ctx.fill();
+    if (!small) label(ctx, 'centre of the turn', cx, cy + 16, { size: 12, color: C.muted, bg: false });
+    // the car: rear (driven) axle on the circle, heading tangent
+    const px = cx + Math.cos(a) * R * sc, py = cy + Math.sin(a) * R * sc, hx = Math.sin(a), hy = -Math.cos(a);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(hy, hx)); ctx.scale(sc, sc);
+    const WB = 2.7, steer = Math.atan(WB / R);
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.5 / sc;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-0.9, -0.9, 4.6, 1.8, 0.45) : ctx.rect(-0.9, -0.9, 4.6, 1.8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#dfe7ee'; ctx.fillRect(2.2, -0.7, 0.7, 1.4);                     // windscreen
+    const wheel = (x, y, ang, col) => { ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = col; ctx.fillRect(-0.33, -0.12, 0.66, 0.24); ctx.restore(); };
+    wheel(0, -TRACK / 2, 0, C.blue); wheel(0, TRACK / 2, 0, C.green);               // driven pair (left = inner)
+    wheel(WB, -TRACK / 2, -steer, '#6b7079'); wheel(WB, TRACK / 2, -steer, '#6b7079');
+    ctx.restore();
+    // wheel dials: how fast each driven wheel spins
+    const wr = 0.33, rotIn = -a * (R - TRACK / 2) / wr, rotOut = -a * (R + TRACK / 2) / wr, rotSolid = -a * R / wr;
+    const dial = (x, y, rot, col, name, turns) => {
+      const r = small ? 20 : 26; ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = '#4a4f57'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.rotate(rot);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { ctx.rotate(TAU / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 0.6, 0); ctx.stroke(); }
+      ctx.restore(); label(ctx, `${name}: ${turns.toFixed(1)} turns per lap`, x + r + 8, y, { align: 'left', size: small ? 11 : 13 });
+    };
+    const dx = 18 + (small ? 20 : 26), dy = s.h - (small ? 76 : 92);
+    if (s.params.solid) {
+      dial(dx, dy, rotSolid, C.blue, 'Inside wheel', R / wr); dial(dx, dy + (small ? 46 : 56), rotSolid, C.green, 'Outside wheel', R / wr);
+      label(ctx, 'Same speed, different distance: a tyre has to skid', s.w / 2, 22, { color: '#9a2a2a', size: small ? 12 : 14 });
+    } else {
+      dial(dx, dy, rotIn, C.blue, 'Inside wheel', (R - TRACK / 2) / wr); dial(dx, dy + (small ? 46 : 56), rotOut, C.green, 'Outside wheel', (R + TRACK / 2) / wr);
+    }
+  }
+});
+
+/* ---------- 2–4 · the differential (3D) ---------- */
+const G = { as: 1.0, ap: 1.5, Ns: 18, Np: 12, rs: 1.5, rp: 1.0, Nr: 39, rr: 2.6, ar: 1.6, Npin: 24, rpin: 1.6, apin: 2.6 };
+const q = n => TAU / n;
+const COL = { left: C.blue, right: C.green, spider: C.yellow, carrier: C.red, pinion: '#a8a39a', tyre: '#4a4f57', tread: '#6a7079' };
+
+function speeds(s) {                       // radians per second
+  const P = s.params, w = Math.PI * 0.5 * (P.engine ?? 1), k = P.turn ?? 0, mode = P.mode ?? 'open';
+  if (mode === 'ice') return { wc: w, wl: 0, wr: 2 * w, k: 0, mode };
+  if (mode === 'locked') return { wc: w, wl: w, wr: w, k, mode };
+  return { wc: w, wl: w * (1 - k), wr: w * (1 + k), k, mode };
+}
+function diffFaces(s) {
+  const d = s.d, ride = !!s.params.ride, back = ride ? (p => V.rotX(p, -d.tc)) : null;
+  const withCarrier = p => { const r = V.rotX(p, d.tc); return back ? back(r) : r; };
+  const spider = G.ap / G.as * (d.tl - d.tc);                     // spider spin relative to the cage
+  const F = [];
+  // side gears (bevel), axles, wheels — left along -x, right along +x
+  F.push(...mesh.gear({ N: G.Ns, r: G.rs, a: G.as, hw: 0.28, color: COL.left, xf: frame([0, 0, 0], [-1, 0, 0], Math.PI / 2 - 0.36 * q(G.Ns) - d.tl, back) }));
+  F.push(...mesh.gear({ N: G.Ns, r: G.rs, a: G.as, hw: 0.28, color: COL.right, xf: frame([0, 0, 0], [1, 0, 0], Math.PI / 2 - 0.36 * q(G.Ns) + d.tr, back) }));
+  for (const [ax, th, col] of [[-1, -d.tl, COL.left], [1, d.tr, COL.right]]) {
+    const xf = frame([0, 0, 0], [ax, 0, 0], th, back);
+    F.push(...mesh.cylinder({ r: 0.13, z0: 1.28, z1: 4.1, xf, color: col, colors: [col, shade(col, 0.72)], segs: 10, caps: false }));
+    F.push(...mesh.cylinder({ r: 1.15, z0: 4.1, z1: 4.75, xf, color: col, colors: [COL.tyre, COL.tread], segs: 28, sectors: 6 }));
+  }
+  // spider gears on the cross-pin, carried by the cage
+  const sp0 = -Math.PI / 2 - 0.86 * q(G.Np) + spider;
+  F.push(...mesh.gear({ N: G.Np, r: G.rp, a: G.ap, hw: 0.28, color: COL.spider, xf: frame([0, 0, 0], [0, 1, 0], sp0, withCarrier) }));
+  F.push(...mesh.gear({ N: G.Np, r: G.rp, a: G.ap, hw: 0.28, color: COL.spider, xf: frame([0, 0, 0], [0, -1, 0], sp0, withCarrier) }));
+  // the cage (carrier): cross-pin, two beams, an end post pair, bolted to the ring gear
+  F.push(...mesh.cylinder({ r: 0.12, z0: -2.0, z1: 2.0, xf: frame([0, 0, 0], [0, 1, 0], 0, withCarrier), color: COL.carrier, segs: 10 }));
+  for (const y of [-2.08, 2.08]) {
+    F.push(...mesh.box({ size: [3.3, 0.24, 0.3], color: COL.carrier, xf: p => withCarrier([p[0] + 0.0, p[1] + y, p[2]]) }));
+    F.push(...mesh.box({ size: [0.24, 1.75, 0.3], color: COL.carrier, xf: p => withCarrier([p[0] - 1.55, p[1] + y * 0.6, p[2]]) }));
+  }
+  F.push(...mesh.gear({ N: G.Nr, r: G.rr, a: G.ar, hw: 0.22, bore: 1.95, color: COL.carrier, mark: '#7a2626', xf: frame([0, 0, 0], [1, 0, 0], Math.PI - 0.36 * q(G.Nr) + d.tc, back) }));
+  // pinion + drive shaft from the engine (fixed to the car, so hidden when riding along)
+  if (!ride) {
+    const xf = frame([0, 0, 0], [0, 0, 1], -0.86 * q(G.Npin) - (G.Nr / G.Npin) * d.tc, null);
+    F.push(...mesh.gear({ N: G.Npin, r: G.rpin, a: G.apin, hw: 0.22, color: COL.pinion, mark: '#6b6760', xf }));
+    F.push(...mesh.cylinder({ r: 0.2, z0: 2.82, z1: 5.4, xf, color: COL.pinion, colors: [COL.pinion, shade(COL.pinion, 0.75)], segs: 10 }));
+  }
+  return F;
+}
+function hud(ctx, s, v) {
+  const small = s.w < 560, x = 14, w = small ? 56 : 150, fs = small ? 11 : 13, row = small ? 19 : 26; let y = small ? 16 : 18;
+  const rows = [[small ? 'Left' : 'Left wheel', v.wl, COL.left], ['Carrier', v.wc, COL.carrier], [small ? 'Right' : 'Right wheel', v.wr, COL.right]];
+  ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.strokeStyle = C.line; ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(6, 6, w + (small ? 120 : 160), row * 3 + (small ? 34 : 40), 8) : ctx.rect(6, 6, w + 160, row * 3 + 40); ctx.fill(); ctx.stroke();
+  ctx.font = `600 ${fs}px ${getComputedStyle(document.body).getPropertyValue('--sans')}`; ctx.textBaseline = 'middle';
+  rows.forEach(([name, val, col], i) => {
+    const yy = y + i * row, pct = v.wc ? val / v.wc * 100 : 0, bx = x + (small ? 68 : 82);
+    ctx.fillStyle = C.ink; ctx.fillText(name, x, yy + 6);
+    ctx.fillStyle = '#ece8df'; ctx.fillRect(bx, yy, w, 12); ctx.fillStyle = col; ctx.fillRect(bx, yy, w * Math.min(1, pct / 200), 12);
+    ctx.fillStyle = C.ink; ctx.fillText(pct.toFixed(0) + '%', bx + w + 6, yy + 6);
+  });
+  const bx = x + (small ? 68 : 82) + w * 0.5; ctx.strokeStyle = C.ink; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(bx, y - 4); ctx.lineTo(bx, y + row * 3 - 8); ctx.stroke(); ctx.setLineDash([]);
+  const spin = Math.abs(v.wl - v.wr) > 1e-6;
+  ctx.fillStyle = spin ? '#8a5a00' : C.muted; ctx.fillText(spin ? 'Spider gears spinning on their pin' : 'Spider gears not spinning', x, y + row * 3 + 4);
+  ctx.restore();
+  const warn = v.mode === 'locked' && Math.abs(v.k) > 0.01 ? '⚠ Locked in a corner: a tyre is scrubbing'
+    : v.mode === 'ice' ? 'Car stuck: the spinning wheel gets all the motion' : null;
+  if (warn) label(ctx, warn, s.w / 2, s.h - 52, { color: '#9a2a2a', size: small ? 12 : 14 });
+}
+function labels3D(ctx, s) {
+  if (!s.params.labels) return;
+  const d = s.d, cam = s.cam, ride = !!s.params.ride, back = ride ? (p => V.rotX(p, -d.tc)) : (p => p), withC = p => back(V.rotX(p, d.tc)), small = s.w < 560;
+  const put = (txt, p) => { const [x, y] = cam.project(p); label(ctx, txt, x, y, { size: small ? 11 : 12 }); };
+  put('Left wheel', [-4.4, 1.55, 0]); put('Right wheel', [4.4, 1.55, 0]);
+  put('Spider gear', withC([0, 2.75, 0])); put('Side gear', [-1.3, -2.15, -0.4]); put('Side gear', [1.25, -2.15, -0.4]);
+  put('Ring gear', [1.75, -3.0, 0]); put('Carrier (cage)', withC([-1.55, 1.2, -0.3]));
+  if (!ride) put('Pinion, from the engine', [0, 0.55, 5.4]);
+}
+function diffFigure(sel, o) {
+  return Show.figure(sel, Object.assign({
+    aspect: '16 / 10', duration: 8, hint: 'Drag to look around',
+    camera: { yaw: -0.35, pitch: 0.24, dist: 18, span: 8.8, spanPhone: 11.5, target: [0, -0.1, 0] },
+    reset(s) { s.d = { tc: 0, tl: 0, tr: 0 }; },
+    advance(s, dt) { const v = speeds(s); s.d.tc += v.wc * dt; s.d.tl += v.wl * dt; s.d.tr += v.wr * dt; },
+    draw(ctx, s) { render3D(ctx, s, diffFaces(s)); labels3D(ctx, s); if (o.hud) hud(ctx, s, speeds(s)); },
+  }, o));
+}
+const fmtTurn = v => Math.abs(v) < 0.005 ? 'straight' : `${v > 0 ? 'left' : 'right'}, ${(TRACK / (2 * Math.abs(v))).toFixed(1)} m radius`;
+
+diffFigure('#straight', {
+  clipName: 'differential-straight', alt: 'A 3D differential turning as one piece while driving straight',
+  controls: [{ type: 'toggle', key: 'ride', label: 'Ride along with the carrier', value: false },
+             { type: 'toggle', key: 'labels', label: 'Labels', value: true }],
+});
+diffFigure('#turning', {
+  clipName: 'differential-turning', hud: true, alt: 'A 3D differential with the wheels turning at different speeds',
+  controls: [{ type: 'slider', key: 'turn', label: 'Steering', min: -0.3, max: 0.3, step: 0.01, value: 0.2, fmt: fmtTurn },
+             { type: 'toggle', key: 'ride', label: 'Ride along with the carrier', value: false },
+             { type: 'toggle', key: 'labels', label: 'Labels', value: false }],
+});
+diffFigure('#sandbox', {
+  clipName: 'differential-ice', hud: true, alt: 'Differential sandbox: open, ice and locked modes',
+  controls: [{ type: 'choice', key: 'mode', label: 'Type', options: [['open', 'Open'], ['ice', 'Right wheel on ice'], ['locked', 'Locked']], value: 'ice' },
+             { type: 'slider', key: 'turn', label: 'Steering', min: -0.3, max: 0.3, step: 0.01, value: 0, fmt: fmtTurn },
+             { type: 'slider', key: 'engine', label: 'Engine', min: 0.2, max: 2, step: 0.05, value: 1, fmt: v => v.toFixed(2) + '×' },
+             { type: 'toggle', key: 'ride', label: 'Ride along', value: false },
+             { type: 'toggle', key: 'labels', label: 'Labels', value: false }],
+});
+</script>
+</body>
+</html>

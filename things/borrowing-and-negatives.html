@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrowing and Negatives</title>
+<style>
+:root{
+  --bg:#fbfaf6; --card:#ffffff; --stage:#f6f4ee; --ink:#1f2328; --muted:#5b6069; --line:#dedad0;
+  --accent:#c2562f; --accent-ink:#9a3f1f; --focus:#2f6fb5;
+  --yellow:#FCD561; --green:#78AD6C; --blue:#5EAAD4; --red:#D45E5E; --grey:#b9b4a8; --stroke:#555555;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
+header,main>section,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:40px}
+h1{font:700 clamp(28px,5vw,42px)/1.15 var(--sans);letter-spacing:-.01em;margin:0 0 12px}
+h2{font:700 24px/1.25 var(--sans);margin:48px 0 8px}
+.lede{font-size:20px;color:var(--muted);margin:0 0 8px}
+.key{border-left:4px solid var(--accent);background:#fff7f2;padding:10px 14px;margin:20px 0;font-size:18px}
+.key b{color:var(--accent-ink)}
+p{margin:0 0 14px}
+.fig{max-width:980px;margin:18px auto 6px;padding:0;position:relative}
+main>section .fig{margin-left:calc(min(0px, (760px - 980px)/2));margin-right:calc(min(0px, (760px - 980px)/2))}
+@media (max-width:1012px){main>section .fig{margin-left:0;margin-right:0}}
+.stage{position:relative;width:100%;aspect-ratio:var(--ar,16 / 9);background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.stage canvas.grab{cursor:grab;touch-action:none}
+.stage canvas.grab:active{cursor:grabbing}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px/1 var(--sans);color:#fff;background:rgba(31,35,40,.72);padding:7px 12px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.hint.gone{opacity:0}
+.bar,.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:14px/1.3 var(--sans);margin-top:8px}
+.ctrls{margin-top:6px}
+.btn{font:600 14px/1 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px}
+.btn:hover{border-color:#bdb6a6}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn.play{min-width:84px}
+.btn.rec{color:var(--accent-ink)}
+.scrub{flex:1 1 160px;min-width:120px}
+.bar select{font:14px var(--sans);padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:36px}
+.ctl{display:flex;align-items:center;gap:8px;flex:1 1 230px}
+.ctl .lab{font-weight:600;white-space:nowrap}
+.ctl input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.ctl output{min-width:4.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ctl.tog{flex:0 1 auto;cursor:pointer}
+.ctl.tog input{width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{font:600 14px/1 var(--sans);border:0;background:none;padding:9px 11px;cursor:pointer;color:var(--ink);min-height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range].scrub{accent-color:var(--ink)}
+.notes{font-size:16.5px;line-height:1.55;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0 8px}
+.notes p{margin:0 0 6px}.notes p:last-child{margin:0}
+.notes .tag{font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-right:6px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent-ink)}
+.clip{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.clip>div{background:var(--card);border-radius:12px;padding:14px;max-width:min(92vw,760px);font:15px/1.4 var(--sans)}
+.clip video{width:100%;border-radius:8px;background:var(--stage);display:block;margin-bottom:10px}
+.clip a{color:var(--accent-ink);font-weight:700}
+footer{color:var(--muted);font-size:15px;padding-top:30px;padding-bottom:60px}
+.brk{display:none}
+@media (max-width:560px){body{font-size:17px}.ctl{flex-basis:100%}.notes{font-size:16px}
+  .stage{aspect-ratio:var(--ar-s,1 / 1)}.brk{display:block;flex-basis:100%;height:0}.scrub{flex:1 1 50px;min-width:50px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Borrowing, and why minus times minus is plus</h1>
+  <p class="lede">Two things school drilled as rules without ever showing you the machine underneath. Here is the machine, moving.</p>
+  <p class="key"><b>Borrowing:</b> nothing is borrowed and nothing is lost. You <b>unglue</b> one ten into ten ones. The pile is exactly the same amount, just written differently (52 = 4 tens + 12 ones), and now every column has enough to take away on its own.</p>
+  <p class="key"><b>Minus × minus:</b> multiplying by a negative number means <b>stretch, then turn around</b>. Turn around twice and you're facing forward again. That's all "negative times negative is positive" says.</p>
+</header>
+<main>
+<section>
+  <h2>Part one · Borrowing</h2>
+  <h2>1 · Take 27 away from 52, with real blocks</h2>
+  <p>A small yellow cube is <b>one</b>. A green rod is <b>ten</b> cubes glued in a line. So 52 is five rods and two cubes. On the right is the same problem in pencil, the way school wrote it. Both are driven by the same clock, so every mark on the paper lines up with something the blocks do.</p>
+  <div class="fig" id="two"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the ones column. You need to take away 7 cubes but there are only 2. So one green rod flies over and <b>falls apart</b> into its ten cubes (orange outline, so you can follow them). Now there are 12. On paper, that's the 5 being crossed out to a 4, and the 2 becoming 12.</p>
+    <p><span class="tag">Try</span>set the numbers to <b>58 − 23</b>: no borrow at all, because 8 ≥ 3. Then <b>50 − 1</b>. Watch the line under the blocks: it keeps saying the pile is still worth the same number while the rod comes apart.</p>
+    <p><span class="tag">Why</span>borrowing is just <b>making change</b>. If you owe someone $7 and have a $10 bill and two $1s, you break the ten into singles. You aren't richer or poorer, you're holding the same $12 in a shape you can pay from.</p>
+  </div>
+
+  <h2>2 · The same number, spelled many ways</h2>
+  <p>This is the whole secret, slowed down. Below, the rods come apart one by one, then glue themselves back together. The scale under the blocks weighs the pile.</p>
+  <div class="fig" id="spell"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the scale. It reads <span class="num" data-read="spell.n">52</span> the whole time, while the label at the top changes: 5 tens + 2 ones, 4 tens + 12 ones, 3 tens + 22 ones…</p>
+    <p><span class="tag">Try</span>drag the scrubber back and forth. Going one way is <b>borrowing</b> (unglue a ten). Going the other way is <b>carrying</b> from addition (glue ten ones into a ten). They are the same move, run in reverse.</p>
+    <p><span class="tag">Why</span>written numbers insist on one digit per column, so they only show one of these spellings. Subtraction sometimes needs a different one. Borrowing is switching spellings <b>before</b> you subtract.</p>
+  </div>
+
+  <h2>3 · The odometer does it by itself</h2>
+  <p>An old car odometer is a pair of drums with the digits 0–9 painted around them. Wind it backwards and it subtracts, one click at a time. Watch what the ones drum does when it has to go below zero.</p>
+  <div class="fig" id="odo"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the ones drum roll down 2, 1, 0… and then it can't show −1, so it rolls round to <b>9</b>, and in the same click the little gear knocks the tens drum down by one. That click <b>is</b> the borrow. The dot on the number line shows it's just stepping back across 50.</p>
+    <p><span class="tag">Try</span><b>61 − 9</b> (one borrow) and <b>64 − 3</b> (none). The tens drum only moves on its own when you are subtracting tens.</p>
+    <p><span class="tag">Why</span>each drum only holds 0–9. Going below 0 in the ones means you've used up this ten, so the next column down has to give one up. Paper borrowing is a record of exactly these clicks.</p>
+  </div>
+
+  <h2>4 · The one that trips everybody: borrowing across a zero</h2>
+  <p>403 − 158. The ones need to borrow, but the tens column is <b>empty</b>. Nothing to unglue there, so you have to go one more door down. Hundreds are flat squares: ten rods glued side by side.</p>
+  <div class="fig" id="three"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>a blue hundred-flat breaks into ten rods. <b>Then</b> one of those rods breaks into ten cubes. On paper: 4 → 3, the 0 → 10 → 9, the 3 → 13. That strange "0 becomes 9" is just: ten rods arrived, one of them got broken again.</p>
+    <p><span class="tag">Try</span>the presets, then any numbers you like. <b>300 − 1</b> shows the chain at its longest. The value line under the blocks never changes until something is actually taken away.</p>
+    <p><span class="tag">Why</span>you can only unglue a piece into the next size down: hundred → tens → ones. If the column next door is empty, you first refill it from the column beyond. Each crossed-out digit on paper is one piece being broken.</p>
+  </div>
+
+  <h2>Part two · Why minus times minus is plus</h2>
+  <p>First, the thing that makes it feel arbitrary: in school, "negative times negative is positive" arrives as a rule to memorise. It isn't a rule anyone chose. Below are three different pictures of multiplication, and in every one of them the answer is forced. Then a fourth figure shows why no other answer is even allowed.</p>
+
+  <h2>5 · Multiplying by a negative means turning around</h2>
+  <p>Picture a number as an arrow from zero. Multiplying by 3 <b>stretches</b> the arrow 3×. Multiplying by −3 stretches it 3× and then <b>turns it around</b> to face the other way. That's the only thing the minus sign does.</p>
+  <div class="fig" id="turn"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>(−3) × (−2): the arrow stretches to 3 and swings over the top to face left (that's −3). Then it stretches 2× more and swings again, under the bottom, all the way round to face <b>right</b>. Two half-turns make a whole turn.</p>
+    <p><span class="tag">Try</span>change the signs and count turns on the dial: 0 or 2 turns end facing right (positive), 1 or 3 turns end facing left (negative). Add <b>minus signs in front</b>: each one is just one more turn, so −(−6) is 6 again.</p>
+    <p><span class="tag">Why</span>"negative" means "pointing the other way". Turning around from "the other way" points you back the original way. This is also the picture that later makes sense of imaginary numbers (a quarter turn), which is why mathematicians like it.</p>
+  </div>
+
+  <h2>6 · The pattern can't suddenly break</h2>
+  <p>Take −3 × 3, −3 × 2, −3 × 1 and keep going down. You already believe the first few (three debts of $3 is −$9). Watch what happens to the answers as the second number walks down past zero.</p>
+  <div class="fig" id="pattern"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>each step down, the answer goes <b>up</b> by 3: −9, −6, −3, 0… The dots on the graph sit on one straight line. Past zero the line just keeps climbing: 3, 6, 9.</p>
+    <p><span class="tag">Try</span>drag the first number to +3. Now each step goes down by 3 and the line slopes the other way. Any first number gives a straight line through zero; a negative one slopes up to the left.</p>
+    <p><span class="tag">Why</span>multiplying by one less always removes one copy of the first number. Removing a copy of −3 means adding 3. The pattern doesn't know or care that you crossed zero, so (−3) × (−1) has to be <b>+3</b>.</p>
+  </div>
+
+  <h2>7 · Hot and cold cubes</h2>
+  <p>A pot holds hot cubes (+1 each) and cold cubes (−1 each). The thermometer reads hot minus cold. Now multiplication is a story: the <b>first</b> number (<b>Scoops</b>) says how many scoops, and whether you put them <b>in</b> (+) or take them <b>out</b> (−). The <b>second</b> number (<b>Cubes each</b>) says how many cubes in each scoop, and whether they're hot (+) or cold (−).</p>
+  <div class="fig" id="pot"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>(−2) × (−3): take out 2 scoops of 3 cold cubes. The pot <b>warms up</b> by 6°. Removing cold is warming. That's negative × negative = positive, with nothing to memorise.</p>
+    <p><span class="tag">Try</span>all four sign combinations. The table under the pot lights up the one you're running. Note that "take out cold" is also what "minus a negative" means: 5 − (−3) is removing three cold cubes, so it's 8.</p>
+    <p><span class="tag">Why</span>the signs mean two different things: the first one is a <b>direction of action</b> (add or remove), the second is a <b>kind of thing</b> (hot or cold). Reversing the action on a reversed thing gives the original effect.</p>
+  </div>
+
+  <h2>8 · Why no other answer is allowed</h2>
+  <p>The pictures show it; this shows it has to be so. You already believe two things: that 2 + (−2) = 0, and that (−3) × 2 = −6. You also believe that multiplying spreads over adding: 3 × 12 = 3 × 10 + 3 × 2. Put those together in one rectangle.</p>
+  <div class="fig" id="proof"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the rectangle is (−3) × (2 + (−2)). Its width adds up to zero, so the whole thing is <b>0</b> (the padlock). The left half is (−3) × 2 = −6. Then the right half <b>must</b> be +6, or the total wouldn't be zero.</p>
+    <p><span class="tag">Try</span>other sizes. Whatever you choose, the left half is negative and the right half is forced to be its exact opposite: positive.</p>
+    <p><span class="tag">Why</span>if minus × minus were negative, the right half would be −6 too, the total would be −12, and (−3) × 0 would not be 0. Arithmetic would contradict itself. Positive is the only answer that keeps all the ordinary rules true at once.</p>
+  </div>
+
+  <h2>The two ideas in one line each</h2>
+  <p><b>Borrowing</b> = making change. Break one of the next bigger pieces into ten smaller ones; the amount doesn't change, only how it's written.</p>
+  <p><b>Minus × minus</b> = turning around twice. Or: taking away a debt. Or: removing cold. All three say the same thing, and the rectangle shows it couldn't be any other way.</p>
+</section>
+</main>
+<footer>Made with the show-how skill. ● Save clip records a figure as a video.</footer>
+
+<script>
+/* ===================== SHOW ENGINE (shared; don't fork per page) =====================
+ Show.figure('#id', {
+   aspect:'16 / 9', aspectPhone:'1 / 1', duration:6, loop:true, autoplay:true, hint:'Drag to rotate',
+   camera:{yaw,pitch,dist,span,spanPhone,target}, // enables 3D orbit-on-drag (s.cam); span = world units across
+   controls:[{type:'slider',key,label,min,max,step,value,fmt},
+             {type:'toggle',key,label,value},
+             {type:'choice',key,label,options:[[value,label],...],value},
+             {type:'button',label,action(s)}],
+   readouts:{name: s => '1.23'},               // fills <span data-read="id.name">
+   advance(s, dt){},                           // called with SIGNED dt on play/step/scrub: integrate angles here
+   step(s, h){},                               // fixed-step simulation (no scrubber, adds Reset)
+   reset(s){},                                 // initial state for sims
+   draw(ctx, s){},                             // pure: s.t, s.p (0..1), s.w, s.h, s.params, s.cam
+   drag:{down(x,y,s)->bool, move(x,y,s), up(s)},
+   clipName:'gears', transport:false (hide play/scrub bar for static charts),
+   set s.again = true inside draw() to request another frame while paused (camera easing)
+ })
+ Helpers: Show.gear2D, Show.label, Show.arrow, Show.C (palette), Show.mesh.*, Show.render3D, Show.shade
+ ======================================================================================*/
+const Show = (() => {
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {}; ['bg','stage','ink','muted','line','accent','yellow','green','blue','red','grey','stroke'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+  const figs = [];
+  // Inside a claude.ai artifact, files can only be handed over through the `downloads` capability
+  // (publish with capabilities: {downloads: true}). On file:// or a plain server, a normal download link works.
+  let DL = null;
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => DL = d).catch(() => { }); } catch (_) { }
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const TAU = Math.PI * 2;
+
+  /* ---------- colour ---------- */
+  function rgb(hex) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function shade(hex, k, a = 1) { const [r, g, b] = rgb(hex); const f = v => Math.round(clamp(k <= 1 ? v * k : v + (255 - v) * (k - 1), 0, 255)); return a < 1 ? `rgba(${f(r)},${f(g)},${f(b)},${a})` : `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+  /* ---------- 3D camera ---------- */
+  function Camera(o = {}) {
+    this.yaw = o.yaw ?? 0.6; this.pitch = o.pitch ?? 0.35; this.dist = o.dist ?? 12; this.span = o.span ?? 8; this.spanPhone = o.spanPhone ?? null;
+    this.target = o.target || [0, 0, 0]; this.s = null;
+  }
+  Camera.prototype.view = function (p) { // world (y up) -> view (x right, y up, z away from eye)
+    const x = p[0] - this.target[0], y = p[1] - this.target[1], z = p[2] - this.target[2];
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    return [x1, y * cp + z1 * sp, -y * sp + z1 * cp + this.dist];
+  };
+  Camera.prototype.toScreen = function (v) {
+    const s = this.s, span = s.w < 560 ? (this.spanPhone || this.span) : this.span, f = (Math.min(s.w, s.h) / span) * this.dist / Math.max(0.05, v[2]);
+    return [s.w / 2 + v[0] * f, s.h / 2 - v[1] * f];
+  };
+  Camera.prototype.project = function (p) { return this.toScreen(this.view(p)); };
+
+  /* ---------- tiny vector + mesh kit (painter's algorithm, flat shading) ---------- */
+  const V = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    rotX: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; },
+    rotY: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; },
+    rotZ: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; },
+  };
+  // A local frame whose z axis is `axis`; local points are spun about z by `spin`, then placed at `origin`, then `post` (world->world).
+  function frame(origin, axis, spin = 0, post = null) {
+    const w = V.norm(axis); const up = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = V.norm(V.cross(up, w)), v = V.cross(w, u); const cs = Math.cos(spin), sn = Math.sin(spin);
+    return l => { const x = l[0] * cs - l[1] * sn, y = l[0] * sn + l[1] * cs; let p = [origin[0] + u[0] * x + v[0] * y + w[0] * l[2], origin[1] + u[1] * x + v[1] * y + w[1] * l[2], origin[2] + u[2] * x + v[2] * y + w[2] * l[2]]; return post ? post(p) : p; };
+  }
+  function gearOutline(N, r, opt = {}) { // 2D tooth outline; one point list
+    const m = 2 * r / N, ro = r + m * (opt.addendum ?? 0.9), ri = r - m * (opt.dedendum ?? 1.1), pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, q = TAU / N;
+      [[0, ri], [0.12, ri], [0.25, ro], [0.47, ro], [0.6, ri]].forEach(([f, rr]) => pts.push([Math.cos(a + f * q) * rr, Math.sin(a + f * q) * rr]));
+    }
+    return pts;
+  }
+  const mesh = {
+    // Bevel gear: pitch radius r at distance a from the cone apex (local origin), teeth spanning a±hw along local z.
+    // Set taper:false for a straight (spur) gear centred on z=a.
+    gear({ N, r, a = 0, hw = 0.3, xf, color, mark = C.red, bore = 0, taper = true, alpha = 1 }) {
+      const out = gearOutline(N, r), d0 = a - hw, d1 = a + hw, k0 = taper && a ? d0 / a : 1, k1 = taper && a ? d1 / a : 1;
+      const P0 = out.map(p => xf([p[0] * k0, p[1] * k0, d0])), P1 = out.map(p => xf([p[0] * k1, p[1] * k1, d1])), F = [], n = out.length;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push({ pts: [P0[i], P0[j], P1[j], P1[i]], color, alpha }); }
+      const hole = bore ? k => Array.from({ length: 24 }, (_, i) => [Math.cos(i / 24 * TAU) * bore * k, Math.sin(i / 24 * TAU) * bore * k]) : null;
+      F.push({ pts: P1, hole: hole ? hole(k1).map(p => xf([p[0], p[1], d1])) : null, color, alpha, edge: true });
+      F.push({ pts: P0, hole: hole ? hole(k0).map(p => xf([p[0], p[1], d0])) : null, color, alpha, edge: true });
+      if (bore) { const h0 = hole(k0), h1 = hole(k1); for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; F.push({ pts: [xf([...h0[i], d0]), xf([...h0[j], d0]), xf([...h1[j], d1]), xf([...h1[i], d1])], color, alpha }); } }
+      if (mark) { const q = TAU / N, rr = r * k1, z = d1 + 0.002; // marked tooth face, outer cap
+        F.push({ pts: [[0, rr * 0.55], [0.12, rr + 0.04], [0.47, rr + 0.04], [0.6, rr * 0.55]].map(([f, R]) => xf([Math.cos(f * q) * R, Math.sin(f * q) * R, z])), color: mark, bias: -0.05, alpha }); }
+      return F;
+    },
+    // Cylinder along local z from z0 to z1. `colors` alternate around the side and as sectors on the caps, so spin is visible.
+    cylinder({ r, z0, z1, xf, color, colors = null, segs = 24, caps = true, sectors = 0, alpha = 1 }) {
+      const F = [], ring = z => Array.from({ length: segs }, (_, i) => xf([Math.cos(i / segs * TAU) * r, Math.sin(i / segs * TAU) * r, z]));
+      const A = ring(z0), B = ring(z1), cz0 = xf([0, 0, z0]), cz1 = xf([0, 0, z1]);
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [A[i], A[j], B[j], B[i]], color: colors ? colors[i % colors.length] : color, alpha }); }
+      if (caps) for (const [R, c] of [[A, cz0], [B, cz1]]) {
+        if (sectors) for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [c, R[i], R[j]], color: Math.floor(i / (segs / sectors)) % 2 ? color : (colors ? colors[1] : shade(color, 0.7)), alpha, group: c }); }
+        else F.push({ pts: R, color, alpha, edge: true });
+      }
+      return F;
+    },
+    box({ size: [sx, sy, sz], xf, color, alpha = 1 }) {
+      const c = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => xf([x * sx / 2, y * sy / 2, z * sz / 2]));
+      return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]].map(f => ({ pts: f.map(i => c[i]), color, alpha, edge: true }));
+    },
+  };
+  const LIGHT = V.norm([-0.45, 0.8, -0.55]);
+  function render3D(ctx, s, faces, opt = {}) {
+    const cam = s.cam, L = opt.light || LIGHT, list = [];
+    for (const f of faces) {
+      const vp = f.pts.map(p => cam.view(p)); let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0;
+      for (let i = 0; i < vp.length; i++) { const a = vp[i], b = vp[(i + 1) % vp.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); cx += a[0]; cy += a[1]; cz += a[2]; }
+      cx /= vp.length; cy /= vp.length; cz /= vp.length; let n = V.norm([nx, ny, nz]);
+      if (n[0] * cx + n[1] * cy + n[2] * cz > 0) n = [-n[0], -n[1], -n[2]]; // face the eye
+      const lam = Math.max(0, V.dot(n, L)), spec = Math.pow(Math.max(0, V.dot(n, V.norm(V.add(L, [0, 0, -1])))), 24);
+      list.push({ vp, hv: f.hole ? f.hole.map(p => cam.view(p)) : null, z: cz + (f.bias || 0), k: 0.55 + 0.5 * lam + 0.25 * spec, f });
+    }
+    list.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const it of list) {
+      ctx.beginPath(); it.vp.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+      if (it.hv) { it.hv.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+      const fill = shade(it.f.color, it.k, it.f.alpha ?? 1); ctx.fillStyle = fill; ctx.fill('evenodd');
+      ctx.strokeStyle = it.f.edge ? shade(it.f.color, 0.55, it.f.alpha ?? 1) : fill; ctx.lineWidth = it.f.edge ? 1 : 0.7; ctx.stroke();
+    }
+  }
+
+  /* ---------- 2D helpers ---------- */
+  function gear2D(ctx, cx, cy, N, r, angle, fill, opt = {}) {
+    const pts = gearOutline(N, r, opt); ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = opt.stroke || C.stroke; ctx.lineWidth = opt.lw || 1.5; ctx.stroke();
+    if (opt.mark !== false) { const q = TAU / N, m = 2 * r / N, ro = r + m * 0.9; ctx.beginPath(); ctx.moveTo(Math.cos(0.12 * q) * r * 0.8, Math.sin(0.12 * q) * r * 0.8); [[0.25, ro], [0.47, ro], [0.6, r * 0.8]].forEach(([f, R]) => ctx.lineTo(Math.cos(f * q) * R, Math.sin(f * q) * R)); ctx.closePath(); ctx.fillStyle = opt.markColor || C.red; ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(3, r * 0.12), 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function label(ctx, text, x, y, o = {}) {
+    ctx.save(); ctx.font = `${o.weight || 600} ${o.size || 13}px ${css.getPropertyValue('--sans')}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+    if (o.bg !== false) { const w = ctx.measureText(text).width + 10, hh = (o.size || 13) + 8; const x0 = o.align === 'left' ? x - 5 : o.align === 'right' ? x - w + 5 : x - w / 2; ctx.fillStyle = o.bg || 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - hh / 2, w, hh, 5) : ctx.rect(x0, y - hh / 2, w, hh); ctx.fill(); }
+    ctx.fillStyle = o.color || C.ink; ctx.fillText(text, x, y); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, color = C.ink, w = 2) {
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = 6 + w * 2; ctx.save(); ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hl * 0.6, y2 - Math.sin(a) * hl * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.4) * hl, y2 - Math.sin(a - 0.4) * hl); ctx.lineTo(x2 - Math.cos(a + 0.4) * hl, y2 - Math.sin(a + 0.4) * hl); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  /* ---------- figure ---------- */
+  function figure(sel, o) {
+    const host = typeof sel === 'string' ? document.querySelector(sel) : sel; host.classList.add('fig');
+    const id = host.id || 'fig' + figs.length;
+    const stage = el('div', 'stage'); stage.style.setProperty('--ar', o.aspect || '16 / 9'); if (o.aspectPhone) stage.style.setProperty('--ar-s', o.aspectPhone);
+    const cv = el('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.alt || 'animated figure'); stage.appendChild(cv); host.appendChild(stage);
+    const ctx = cv.getContext('2d');
+    const s = { t: 0, p: 0, dur: o.duration || 6, speed: 1, playing: false, params: {}, w: 1, h: 1, cam: o.camera ? new Camera(o.camera) : null, id };
+    if (s.cam) s.cam.s = s;
+    let hint = null; if (o.hint) { hint = el('div', 'hint', o.hint); stage.appendChild(hint); }
+    if (s.cam || o.drag) cv.classList.add('grab');
+    let dirty = true, visible = true, acc = 0, scrubbing = false;
+
+    // transport bar
+    const bar = el('div', 'bar'); host.appendChild(bar); if (o.transport === false) bar.style.display = 'none';
+    const play = el('button', 'btn play'); play.type = 'button'; bar.appendChild(play);
+    const setPlay = v => { s.playing = v; play.textContent = v ? '❚❚ Pause' : '▶ Play'; play.setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+    play.onclick = () => setPlay(!s.playing);
+    let scrub = null;
+    const stepBy = dt => { if (o.step) { for (let i = 0; i < 6; i++) { o.step(s, Math.abs(dt) / 6); s.t += Math.abs(dt) / 6; } } else moveTime(dt); dirty = true; };
+    if (!o.step) {
+      const b1 = el('button', 'btn', '‹'); b1.title = 'Step back'; b1.setAttribute('aria-label', 'Step back'); b1.onclick = () => { setPlay(false); stepBy(-s.dur / 60); };
+      scrub = el('input', 'scrub'); scrub.type = 'range'; scrub.min = 0; scrub.max = 1000; scrub.value = 0; scrub.setAttribute('aria-label', 'Scrub through time');
+      scrub.addEventListener('input', () => { scrubbing = true; setPlay(false); const nt = scrub.value / 1000 * s.dur; moveTime(nt - s.t); dirty = true; });
+      scrub.addEventListener('change', () => scrubbing = false);
+      const b2 = el('button', 'btn', '›'); b2.title = 'Step forward'; b2.setAttribute('aria-label', 'Step forward'); b2.onclick = () => { setPlay(false); stepBy(s.dur / 60); };
+      bar.append(b1, scrub, b2);
+    } else {
+      const r = el('button', 'btn', '↺ Reset'); r.type = 'button'; r.onclick = () => { s.t = 0; o.reset && o.reset(s); dirty = true; }; bar.appendChild(r);
+    }
+    bar.appendChild(el('span', 'brk'));
+    const sp = el('select'); sp.setAttribute('aria-label', 'Speed'); [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']].forEach(([v, t]) => { const op = el('option', null, t); op.value = v; if (v === 1) op.selected = true; sp.appendChild(op); });
+    sp.onchange = () => s.speed = +sp.value; bar.appendChild(sp);
+    const rec = el('button', 'btn rec', '● Save clip'); rec.type = 'button'; rec.title = 'Record one cycle as a video you can keep'; rec.onclick = () => record(); bar.appendChild(rec);
+
+    function moveTime(dt) {
+      if (!dt) return; let nt = s.t + dt;
+      if (o.loop !== false) { nt = ((nt % s.dur) + s.dur) % s.dur; } else nt = clamp(nt, 0, s.dur);
+      o.advance && o.advance(s, dt); s.t = nt; s.p = s.t / s.dur;
+    }
+
+    // controls
+    const ctrls = el('div', 'ctrls'); host.appendChild(ctrls);
+    const changed = () => { dirty = true; o.onChange && o.onChange(s); };
+    (o.controls || []).forEach(c => {
+      if (c.type === 'slider') {
+        const w = el('label', 'ctl'), lab = el('span', 'lab', c.label), inp = el('input'), out = el('output');
+        Object.assign(inp, { type: 'range', min: c.min, max: c.max, step: c.step ?? 'any', value: c.value }); s.params[c.key] = +c.value;
+        const fmt = c.fmt || (v => (+v).toFixed(c.step && c.step >= 1 ? 0 : 2)); out.textContent = fmt(c.value);
+        inp.addEventListener('input', () => { s.params[c.key] = +inp.value; out.textContent = fmt(+inp.value); changed(); });
+        w.append(lab, inp, out); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'toggle') {
+        const w = el('label', 'ctl tog'), inp = el('input'); inp.type = 'checkbox'; inp.checked = !!c.value; s.params[c.key] = !!c.value;
+        inp.onchange = () => { s.params[c.key] = inp.checked; changed(); }; w.append(inp, el('span', 'lab', c.label)); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'choice') {
+        const w = el('div', 'ctl'); if (c.label) w.appendChild(el('span', 'lab', c.label)); const seg = el('div', 'seg'); seg.setAttribute('role', 'group');
+        s.params[c.key] = c.value ?? c.options[0][0];
+        c.options.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', v === s.params[c.key]); b.onclick = () => { s.params[c.key] = v; [...seg.children].forEach(x => x.setAttribute('aria-pressed', x === b)); changed(); }; seg.appendChild(b); });
+        w.appendChild(seg); ctrls.appendChild(w);
+      } else if (c.type === 'button') {
+        const b = el('button', 'btn', c.label); b.type = 'button'; b.onclick = () => { c.action(s); changed(); }; ctrls.appendChild(b);
+      }
+    });
+
+    // pointer
+    let drag = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener('pointerdown', e => {
+      const p = pos(e); let mode = null;
+      if (o.drag && o.drag.down && o.drag.down(p.x, p.y, s)) mode = 'drag'; else if (s.cam) mode = 'orbit';
+      if (!mode) return; cv.setPointerCapture(e.pointerId); drag = { mode, x: p.x, y: p.y }; if (hint) hint.classList.add('gone'); e.preventDefault(); dirty = true;
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return; const p = pos(e);
+      if (drag.mode === 'orbit') { s.cam.yaw -= (p.x - drag.x) * 0.008; s.cam.pitch = clamp(s.cam.pitch + (p.y - drag.y) * 0.008, -1.45, 1.45); }
+      else o.drag.move(p.x, p.y, s);
+      drag.x = p.x; drag.y = p.y; dirty = true;
+    });
+    const end = () => { if (drag && drag.mode === 'drag' && o.drag.up) o.drag.up(s); drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+    // size + visibility
+    new ResizeObserver(() => { s.w = stage.clientWidth; s.h = stage.clientHeight; cv.width = Math.round(s.w * DPR); cv.height = Math.round(s.h * DPR); dirty = true; render(); }).observe(stage);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => visible = en.isIntersecting), { rootMargin: '100px' }).observe(stage);
+
+    function render() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = C.stage; ctx.fillRect(0, 0, s.w, s.h);
+      o.draw(ctx, s);
+      if (s.again) { s.again = false; dirty = true; } else dirty = false;
+      if (o.readouts) for (const [k, fn] of Object.entries(o.readouts)) document.querySelectorAll(`[data-read="${id}.${k}"]`).forEach(n => { const v = String(fn(s)); if (n.textContent !== v) n.textContent = v; });
+      if (scrub && !scrubbing) scrub.value = Math.round(s.t / s.dur * 1000);
+    }
+    function tick(dt) {
+      if (!visible && !recording) return;
+      if (s.playing) {
+        const d = dt * s.speed;
+        if (o.step) { acc += d; const hstep = o.h || 1 / 120; while (acc >= hstep) { o.step(s, hstep); s.t += hstep; acc -= hstep; } s.p = (s.t % s.dur) / s.dur; }
+        else { moveTime(d); if (o.loop === false && s.t >= s.dur) setPlay(false); }
+        dirty = true;
+      }
+      if (dirty) render();
+    }
+    let recording = false;
+    async function record() {
+      if (!cv.captureStream || !window.MediaRecorder) { alert('This browser cannot record the canvas. Try Chrome or Edge.'); return; }
+      const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+      const stream = cv.captureStream(60), mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      const secs = o.clipSeconds || (s.dur / s.speed);
+      mr.onstop = () => {
+        recording = false; rec.disabled = false; rec.textContent = '● Save clip';
+        const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
+        const name = (o.clipName || id) + '.' + ext, m = el('div', 'clip'), box = el('div'), v = el('video'); Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, controls: true, playsInline: true });
+        const a = el('a', null, 'Download ' + name); a.href = url; a.download = name; const close = el('button', 'btn', 'Close'); close.style.float = 'right';
+        close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+        const tip = el('p', null, ''); tip.append(a, document.createTextNode(' — or right-click the video and choose “Save video as…”. Loops seamlessly; convert to GIF anywhere if you need one.'));
+        if (DL) a.onclick = e => { e.preventDefault(); DL.save({ filename: name, data: blob }).then(() => a.textContent = 'Saved ' + name).catch(err => { a.textContent = err && err.code === 'declined' ? 'Download ' + name : 'Saving isn’t available here — right-click the video instead'; }); };
+        box.append(close, v, tip); m.appendChild(box); document.body.appendChild(m);
+        if (!DL && !window.claude) { try { a.click(); } catch (_) { } }
+      };
+      recording = true; rec.disabled = true; setPlay(true); if (!o.step) { moveTime(-s.t); } mr.start(100);
+      let left = Math.ceil(secs); rec.textContent = `● Recording ${left}s`; const iv = setInterval(() => { left--; rec.textContent = `● Recording ${Math.max(0, left)}s`; }, 1000);
+      setTimeout(() => { clearInterval(iv); mr.stop(); }, secs * 1000 + 120);
+    }
+    o.reset && o.reset(s); setPlay(!REDUCE && o.autoplay !== false);
+    const F = { s, tick, render, setPlay, el: host, opt: o, mark: () => dirty = true }; figs.push(F); return F;
+  }
+
+  /* ---------- three.js view drawn into a figure (needs three r128 <script> in content.html) ----------
+     const gl = Show.glView(s, {shadows:true, fov:35, near:5, far:30000}); gl.scene.add(...);
+     in draw(): gl.render(ctx). Orbit comes from s.cam (yaw/pitch/dist/target) — same drag as the canvas camera.
+     gl.project(new THREE.Vector3(x,y,z)) -> [sx, sy, depth] for 2D labels. */
+  function glView(s, o = {}) {
+    const T3 = window.THREE, r = new T3.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(DPR); r.outputEncoding = T3.sRGBEncoding; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = T3.PCFSoftShadowMap;
+    const scene = new T3.Scene(); scene.background = new T3.Color(o.background || C.stage).convertSRGBToLinear();
+    // NB: with sRGB output, convert every material colour too: mat.color.convertSRGBToLinear(), texture.encoding = sRGBEncoding
+    const camera = new T3.PerspectiveCamera(o.fov || 35, 1, o.near || 0.05, o.far || 500);
+    const v = {
+      renderer: r, scene, camera, THREE: T3,
+      render(ctx) {
+        if (r.__w !== s.w || r.__h !== s.h) { r.setSize(s.w, s.h, false); r.__w = s.w; r.__h = s.h; camera.aspect = s.w / Math.max(1, s.h); camera.updateProjectionMatrix(); }
+        if (s.cam) { const c = s.cam, cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), d = s.w < 560 && c.distPhone ? c.distPhone : c.dist;
+          camera.position.set(c.target[0] - d * cp * sy, c.target[1] + d * sp, c.target[2] - d * cp * cy); camera.lookAt(c.target[0], c.target[1], c.target[2]); }
+        r.render(scene, camera); ctx.drawImage(r.domElement, 0, 0, s.w, s.h);
+      },
+      project(p) { const q = p.clone().project(camera); return [(q.x + 1) / 2 * s.w, (1 - q.y) / 2 * s.h, q.z]; },
+    };
+    return v;
+  }
+  // Ease the orbit camera toward a preset; call every draw. Returns true while still moving.
+  function camTo(s, goal, k = 0.18) {
+    if (!goal) return false; const c = s.cam; let moving = false;
+    for (const key of ['yaw', 'pitch', 'dist']) { const d = goal[key] - c[key]; if (Math.abs(d) > 1e-3 * (key === 'dist' ? goal.dist : 1)) { c[key] += d * k; moving = true; } else c[key] = goal[key]; }
+    for (let i = 0; i < 3; i++) { const d = goal.target[i] - c.target[i]; if (Math.abs(d) > 0.5) { c.target[i] += d * k; moving = true; } else c.target[i] = goal.target[i]; }
+    if (moving) s.again = true; return moving;
+  }
+  // Camera preset from an eye point looking at a target.
+  function look(eye, target) { const d = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]], dist = Math.hypot(...d), pitch = Math.asin(d[1] / dist); return { yaw: Math.atan2(-d[0], -d[2]), pitch, dist, target: target.slice() }; }
+
+  // Angle for a gear of N2 teeth placed directly to the +x side of a gear of N1 teeth turned to a1, so teeth interleave.
+  // (The outline's tooth centre sits at 0.36 of a pitch; the gap opposite must face it.) For other placements add the
+  // placement angle β: a2 = meshAngle(a1 - β, N1, N2) + β.
+  const meshAngle = (a1, N1, N2) => Math.PI - 0.22 * TAU / N2 - a1 * N1 / N2;
+
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (const F of figs) F.tick(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  return { figure, figs, glView, camTo, look, meshAngle, C, V, mesh, frame, render3D, shade, gear2D, label, arrow, Camera, TAU, clamp, REDUCE };
+})();
+</script>
+
+<script>
+const { TAU, C, clamp, shade } = Show;
+const ROOT = getComputedStyle(document.documentElement);
+const SANS = ROOT.getPropertyValue('--sans').trim(), SERIF = ROOT.getPropertyValue('--serif').trim();
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = x => { x = clamp(x, 0, 1); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const ACC = '#c2562f', INK = '#1f2328', MUTED = '#5b6069';
+const PLACE = [
+  { name: 'ones', one: 'one', col: '#FCD561', L: 'O' },
+  { name: 'tens', one: 'ten', col: '#78AD6C', L: 'T' },
+  { name: 'hundreds', one: 'hundred', col: '#5EAAD4', L: 'H' },
+];
+const HOT = '#e0705f', COLD = '#5EAAD4';
+const mns = n => (n < 0 ? '−' + Math.abs(n) : String(n));
+const par = n => (n < 0 ? '(' + mns(n) + ')' : String(n));
+const sgn = n => (n > 0 ? '+' + n : mns(n));
+
+function txt(ctx, s, x, y, o = {}) {
+  ctx.save(); ctx.font = `${o.weight || 600} ${o.size || 14}px ${o.font || SANS}`; ctx.textAlign = o.align || 'center';
+  ctx.textBaseline = o.base || 'middle'; ctx.fillStyle = o.color || INK; ctx.globalAlpha = o.alpha ?? 1; ctx.fillText(s, x, y); ctx.restore();
+}
+function pill(ctx, s, x, y, o = {}) {
+  ctx.save(); const size = o.size || 14; ctx.font = `${o.weight || 700} ${size}px ${SANS}`;
+  const w = ctx.measureText(s).width + size * 1.2, h = size * 1.9; ctx.globalAlpha = o.alpha ?? 1;
+  ctx.fillStyle = o.bg || '#fff'; ctx.strokeStyle = o.stroke || '#dedad0'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = o.color || INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y + 0.5); ctx.restore();
+}
+// A block drawn with a little oblique depth: front face at (x,y,w,h), top and right faces receding up-right by d.
+function box3(ctx, x, y, w, h, d, color, o = {}) {
+  ctx.save(); ctx.globalAlpha = o.alpha ?? 1; ctx.lineJoin = 'round';
+  if (o.ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#a39d90'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); ctx.restore(); return; }
+  const st = shade(color, 0.55); ctx.strokeStyle = st; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + d, y - d); ctx.lineTo(x + w + d, y - d); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fillStyle = shade(color, 1.35); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x + w + d, y - d); ctx.lineTo(x + w + d, y + h - d); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fillStyle = shade(color, 0.8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+  if (o.nx > 1 || o.ny > 1) {
+    ctx.strokeStyle = `rgba(40,40,30,${o.crack ?? 0.25})`; ctx.lineWidth = o.crack > 0.4 ? 1.6 : 1; ctx.beginPath();
+    for (let i = 1; i < (o.nx || 1); i++) { const xx = x + i * w / o.nx; ctx.moveTo(xx, y); ctx.lineTo(xx, y + h); ctx.moveTo(xx, y); ctx.lineTo(xx + d, y - d); }
+    for (let i = 1; i < (o.ny || 1); i++) { const yy = y + i * h / o.ny; ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.moveTo(x + w, yy); ctx.lineTo(x + w + d, yy - d); }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = st; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+  if (o.edge) { ctx.strokeStyle = o.edge; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); }
+  if (o.glyph) txt(ctx, o.glyph, x + w / 2, y + h / 2 + 0.5, { size: Math.max(9, h * 0.62), weight: 800, color: o.glyphColor || '#fff' });
+  ctx.restore();
+}
+function setCtl(controls, key, value) { const c = controls.find(c => c.key === key); if (c && c.el) { c.el.value = value; c.el.dispatchEvent(new Event('input')); } }
+
+/* =====================================================================================
+   BLOCKS ENGINE: plan the column-by-column subtraction as a list of timed events,
+   then replay the events up to time t. Figures 1 and 4 both use it.
+   ===================================================================================== */
+const digitsOf = (n, nc) => Array.from({ length: nc }, (_, k) => Math.floor(n / 10 ** k) % 10);
+function plan(T, B, nc) {
+  B = Math.min(B, T);
+  const A = digitsOf(T, nc), Bd = digitsOf(B, nc), val = A.slice(), ev = [];
+  ev.push({ type: 'intro', dur: 1.8 });
+  for (let i = 0; i < nc; i++) {
+    if (i > 0 && Bd[i] === 0 && 10 ** i > B) { ev.push({ type: 'write', col: i, digit: val[i], dur: 0.9, skip: true }); continue; }
+    ev.push({ type: 'look', col: i, need: Bd[i], have: val[i], dur: 2.0 });
+    if (val[i] < Bd[i]) {
+      let j = i + 1; while (val[j] === 0) j++;
+      if (j > i + 1) ev.push({ type: 'next', col: i, from: j, dur: 2.2 });
+      for (let k = j; k > i; k--) { ev.push({ type: 'break', from: k, dur: 3.2 }); val[k]--; val[k - 1] += 10; }
+    }
+    if (Bd[i] > 0) ev.push({ type: 'take', col: i, n: Bd[i], dur: 0.9 + 0.32 * Bd[i] });
+    val[i] -= Bd[i]; ev.push({ type: 'write', col: i, digit: val[i], dur: 1.1 });
+  }
+  ev.push({ type: 'done', dur: 3.5 });
+  let t = 0; for (const e of ev) { e.t0 = t; t += e.dur; }
+  const gets = Array(nc).fill(false); ev.forEach(e => { if (e.type === 'break') gets[e.from - 1] = true; });
+  return { T, B, nc, A, Bd, ev, gets, dur: t, res: T - B };
+}
+function replay(P, t) {
+  const nc = P.nc, cols = [], paper = [];
+  for (let k = 0; k < nc; k++) { cols.push({ items: Array.from({ length: P.A[k] }, (_, j) => ({ g: 0, j, st: 'here' })), groups: 1 }); paper.push({ vers: [P.A[k]], ans: null }); }
+  let cur = null, u = 0, fly = null;
+  for (const e of P.ev) {
+    if (t < e.t0) break;
+    const uu = Math.min(1, (t - e.t0) / e.dur); if (uu < 1) { cur = e; u = uu; }
+    if (e.type === 'break') {
+      const src = cols[e.from], parent = [...src.items].reverse().find(it => it.st === 'here');
+      const dst = cols[e.from - 1], g = dst.groups;
+      if (uu >= 0.4) { paper[e.from].vers.push(paper[e.from].vers.at(-1) - 1); paper[e.from - 1].vers.push(paper[e.from - 1].vers.at(-1) + 10); }
+      if (uu < 0.58) { parent.st = 'flying'; fly = { from: e.from, parent, g, u: uu }; }
+      else {
+        parent.st = 'broken'; dst.groups++;
+        const v = uu >= 1 ? 1 : (uu - 0.58) / 0.42;
+        for (let j = 0; j < 10; j++) dst.items.push({ g, j, st: 'here', born: v, borrowed: true });
+      }
+    } else if (e.type === 'take') {
+      const col = cols[e.col], here = col.items.filter(it => it.st === 'here').sort((a, b) => a.g - b.g || b.j - a.j);
+      for (let k = 0; k < e.n; k++) {
+        const a = 0.08 + 0.72 * k / e.n, f = seg(uu, a, a + Math.min(0.35, 1.6 / e.n));
+        if (f > 0) { here[k].st = f >= 1 ? 'taken' : 'taking'; here[k].f = f; }
+      }
+    } else if (e.type === 'write') { if (uu >= 0.3) paper[e.col].ans = e.digit; }
+  }
+  const counts = cols.map(c => c.items.filter(it => it.st === 'here' || it.st === 'flying' || (it.st === 'taking' && it.f < 0.5)).length);
+  return { cols, paper, cur, u, fly, counts };
+}
+function caption(P, R) {
+  const e = R.cur; if (!e) return `${P.T} − ${P.B} = ${P.res}`;
+  const nm = k => PLACE[k].name, one = k => PLACE[k].one;
+  switch (e.type) {
+    case 'intro': return `${P.T} as blocks. We need to take away ${P.B}.`;
+    case 'look': return e.have >= e.need ? `${cap(nm(e.col))}: take away ${e.need}, you have ${e.have}. Enough ✓` : `${cap(nm(e.col))}: take away ${e.need}, you only have ${e.have}. Not enough ✗`;
+    case 'next': return `No ${nm(e.col + 1)} to unglue. Go one more column over, to the ${nm(e.from)}.`;
+    case 'break': return R.u < 0.58 ? `Move one ${one(e.from)} over…` : `…and unglue it: one ${one(e.from)} is ten ${nm(e.from - 1)}.`;
+    case 'take': return `Now take away ${e.n} ${e.n === 1 ? one(e.col) : nm(e.col)}.`;
+    case 'write': return e.skip ? `Nothing to take from the ${nm(e.col)}: ${e.digit} left.` : `${cap(nm(e.col))} left: ${e.digit}.`;
+    case 'done': return `${P.T} − ${P.B} = ${P.res}`;
+  }
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+function blocksLayout(P, x, y, w, h) {
+  // widths/heights in units of c (one cube's edge)
+  const nc = P.nc, spec = [];
+  for (let k = 0; k < nc; k++) {
+    const G = P.gets[k] && P.A[k] > 0 ? 2 : 1;
+    if (k === 0) spec.push({ w: G * 1.7, h: (P.gets[0] ? 10 : Math.max(P.A[0], 1)) * 1.08, G });
+    else if (k === 1) spec.push({ w: Math.max(P.gets[1] ? 10 : 0, P.A[1], 1) * 1.28, h: G * 10 + (G - 1) * 1.6, G });
+    else spec.push({ w: 10 + Math.max(0, P.A[2] - 1) * 2.4, h: 10, G });
+  }
+  const gap = 3.2, Wu = spec.reduce((a, s) => a + s.w, 0) + gap * (nc - 1) + 1.2, Hu = Math.max(...spec.map(s => s.h)) + 6.2;
+  const c = Math.min(w / Wu, h / Hu, 26), d = c * 0.32;
+  const totW = Wu * c; let cx = x + (w - totW) / 2;
+  const base = y + h - 2.6 * c, X = [];
+  for (let k = nc - 1; k >= 0; k--) { X[k] = cx; cx += (spec[k].w + gap) * c; }
+  const L = { c, d, base, X, spec, top: base - Math.max(...spec.map(s => s.h)) * c };
+  const off = k => (P.gets[k] && P.A[k] === 0 ? 1 : 0);
+  L.slot = (k, g, j) => {
+    g -= off(k);
+    if (k === 0) return { x: X[0] + g * 1.7 * c, y: base - (j + 1) * 1.08 * c, w: c, h: c };
+    if (k === 1) return { x: X[1] + j * 1.28 * c, y: base - (g + 1) * 10 * c - g * 1.6 * c, w: c, h: 10 * c };
+    return { x: X[2] + j * 2.4 * c, y: base - 10 * c, w: 10 * c, h: 10 * c };
+  };
+  // where a broken piece sits just before it falls apart, and where each of its ten children starts
+  L.compact = (k, g) => (g -= off(k), k === 0 ? { x: X[0] + g * 1.7 * c, y: base - 10 * c, w: c, h: 10 * c } : { x: X[1], y: base - (g + 1) * 10 * c - g * 1.6 * c, w: 10 * c, h: 10 * c });
+  L.child = (k, g, j) => { const r = L.compact(k, g); return k === 0 ? { x: r.x, y: base - (j + 1) * c, w: c, h: c } : { x: r.x + j * c, y: r.y, w: c, h: 10 * c }; };
+  return L;
+}
+const kindOpt = k => (k === 1 ? { ny: 10 } : k === 2 ? { nx: 10, ny: 10 } : {});
+function drawBlocks(ctx, P, R, L) {
+  const { c, d } = L;
+  for (let k = P.nc - 1; k >= 0; k--) {
+    const sp = L.spec[k], x0 = L.X[k], cw = sp.w * c, active = R.cur && (R.cur.col === k || R.cur.from === k);
+    ctx.save(); ctx.fillStyle = shade(PLACE[k].col, 1.0, active ? 0.2 : 0.09); ctx.beginPath();
+    ctx.roundRect(x0 - 0.6 * c, L.top - 2.2 * c, cw + 1.2 * c + d, L.base - L.top + 4.2 * c, 8); ctx.fill(); ctx.restore();
+    txt(ctx, PLACE[k].name.toUpperCase(), x0 + cw / 2, L.top - 1.25 * c, { size: clamp(c * 0.85, 10, 14), weight: 800, color: shade(PLACE[k].col, 0.45) });
+    txt(ctx, `${R.counts[k]}`, x0 + cw / 2, L.base + 1.1 * c, { size: clamp(c * 1.1, 12, 20), weight: 800, color: INK });
+    for (const it of (k === 2 ? [...R.cols[k].items].reverse() : R.cols[k].items)) {
+      if (it.st === 'broken' || it.st === 'flying') continue;
+      let r = L.slot(k, it.g, it.j), alpha = 1;
+      if (it.born != null && it.born < 1) { const a = L.child(k, it.g, it.j), v = ease(it.born); r = { x: lerp(a.x, r.x, v), y: lerp(a.y, r.y, v), w: r.w, h: r.h }; }
+      if (it.st === 'taken') { box3(ctx, r.x, r.y, r.w, r.h, d, '#fff', { ghost: true }); continue; }
+      if (it.st === 'taking') { box3(ctx, r.x, r.y, r.w, r.h, d, '#fff', { ghost: true }); const f = ease(it.f); r = { ...r, y: r.y - f * 3 * c, x: r.x + f * 0.6 * c }; alpha = 1 - f; }
+      box3(ctx, r.x, r.y, r.w, r.h, k === 2 ? d * 2.2 : d, PLACE[k].col, { ...kindOpt(k), alpha, edge: it.borrowed ? ACC : k === 2 ? shade(PLACE[2].col, 0.5) : null });
+    }
+  }
+  if (R.fly) { // a piece on its way to the next column down, cracking at the end
+    const { from, g, u, parent } = R.fly, a = L.slot(from, parent.g, parent.j), b = L.compact(from - 1, g), v = ease(seg(u, 0.05, 0.42));
+    const x = lerp(a.x, b.x, v), y = lerp(a.y, b.y, v) - Math.sin(v * Math.PI) * 4 * c, crack = seg(u, 0.42, 0.58);
+    const jig = crack > 0 ? Math.sin(u * 160) * crack * 1.2 : 0;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 10 * Math.sin(v * Math.PI); ctx.shadowOffsetY = 6;
+    box3(ctx, x + jig, y, b.w, b.h, d, PLACE[from].col, { ...kindOpt(from), crack: 0.25 + crack * 0.6, edge: ACC }); ctx.restore();
+  }
+}
+function drawPaper(ctx, P, R, x, y, w, h) {
+  const nc = P.nc, fs = Math.min(h / 5.6, w / (nc + 1.8)), dw = fs * 0.95, x0 = x + w / 2 + (nc - 1) / 2 * dw - dw * 0.15;
+  const colX = k => x0 - k * dw, yTop = y + h * 0.42, yBot = yTop + fs * 1.1, yLine = yBot + fs * 0.62, yAns = yLine + fs * 0.75;
+  ctx.save(); ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = '#e4dfd2'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(94,170,212,.18)'; ctx.lineWidth = 1; for (let yy = y + fs * 0.6; yy < y + h; yy += fs * 0.55) { ctx.beginPath(); ctx.moveTo(x + 8, yy); ctx.lineTo(x + w - 8, yy); ctx.stroke(); }
+  ctx.restore();
+  for (let k = 0; k < nc; k++) {
+    const active = R.cur && (R.cur.col === k || R.cur.from === k || (R.cur.type === 'break' && R.cur.from - 1 === k));
+    ctx.save(); ctx.fillStyle = shade(PLACE[k].col, 1.0, active ? 0.32 : 0.14); ctx.beginPath(); ctx.roundRect(colX(k) - dw * 0.46, y + 8, dw * 0.92, yAns + fs * 0.55 - y - 8, 6); ctx.fill(); ctx.restore();
+    txt(ctx, PLACE[k].L, colX(k), y + 8 + fs * 0.3, { size: fs * 0.32, weight: 800, color: shade(PLACE[k].col, 0.45) });
+    const vs = R.paper[k].vers;
+    vs.forEach((v, i) => {
+      const yy = i === 0 ? yTop : yTop - (0.62 + 0.55 * i) * fs, sz = i === 0 ? fs : fs * 0.5;
+      txt(ctx, String(v), colX(k), yy, { size: sz, weight: i === 0 ? 500 : 800, font: i === 0 ? SERIF : SANS, color: i === 0 ? INK : ACC });
+      if (i < vs.length - 1) { ctx.save(); ctx.font = `800 ${sz}px ${SANS}`; const hw = Math.max(sz * 0.38, ctx.measureText(String(v)).width / 2 + 3); ctx.strokeStyle = i === 0 ? ACC : INK; ctx.lineWidth = Math.max(1.8, sz * 0.08); ctx.beginPath(); ctx.moveTo(colX(k) - hw, yy + sz * 0.28); ctx.lineTo(colX(k) + hw, yy - sz * 0.28); ctx.stroke(); ctx.restore(); }
+    });
+    const bLen = String(P.B).length; if (k < bLen) txt(ctx, String(P.Bd[k]), colX(k), yBot, { size: fs, weight: 500, font: SERIF });
+    const rLen = String(P.res).length; if (R.paper[k].ans != null && k < rLen) txt(ctx, String(R.paper[k].ans), colX(k), yAns, { size: fs, weight: 700, font: SERIF, color: ACC });
+  }
+  txt(ctx, '−', colX(nc - 1) - dw * 0.85, yBot, { size: fs, weight: 500, font: SERIF });
+  ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(colX(nc - 1) - dw * 1.15, yLine - fs * 0.12); ctx.lineTo(colX(0) + dw * 0.5, yLine - fs * 0.12); ctx.stroke(); ctx.restore();
+}
+function blocksFigure(sel, nc, T0, B0, presets) {
+  const lo = 10 ** (nc - 1), hi = 10 ** nc - 1;
+  const controls = [
+    { type: 'slider', key: 'T', label: 'Top', min: lo, max: hi, step: 1, value: T0 },
+    { type: 'slider', key: 'B', label: 'Take away', min: 1, max: hi, step: 1, value: B0 },
+  ];
+  (presets || []).forEach(([t, b, name]) => controls.push({ type: 'button', label: name, action: () => { setCtl(controls, 'T', t); setCtl(controls, 'B', b); } }));
+  const re = s => { s.P = plan(s.params.T, s.params.B, nc); s.dur = s.P.dur; s.t = 0; s.p = 0; };
+  return Show.figure(sel, {
+    aspect: '16 / 9', aspectPhone: '3 / 4', duration: 20, loop: true, clipName: 'borrowing-' + nc, controls,
+    reset: re, onChange: re,
+    readouts: { prob: s => `${s.P.T} − ${s.P.B}` },
+    draw(ctx, s) {
+      const P = s.P, R = replay(P, s.t), phone = s.w < 560;
+      const bx = 10, by = 44, bw = phone ? s.w - 20 : s.w * 0.64, bh = phone ? s.h * 0.62 - 44 : s.h - 44 - 40;
+      const L = blocksLayout(P, bx, by, bw, bh);
+      drawBlocks(ctx, P, R, L);
+      if (phone) drawPaper(ctx, P, R, 14, s.h * 0.62 + 36, s.w - 28, s.h * 0.38 - 46);
+      else drawPaper(ctx, P, R, s.w * 0.67, 52, s.w * 0.31, s.h - 104);
+      pill(ctx, caption(P, R), phone ? s.w / 2 : bx + bw / 2, 24, { size: phone ? 12 : 15, color: INK });
+      // the value line: whatever the blocks look like, they are worth this much
+      const parts = []; for (let k = P.nc - 1; k >= 0; k--) parts.push(`${R.counts[k]} ${R.counts[k] === 1 ? PLACE[k].one : PLACE[k].name}`);
+      const worth = R.counts.reduce((a, n, k) => a + n * 10 ** k, 0);
+      txt(ctx, parts.join(' + ') + ' = ' + worth, phone ? s.w / 2 : bx + bw / 2, phone ? s.h * 0.62 + 12 : s.h - 18, { size: phone ? 12 : 15, weight: 700, color: MUTED });
+    },
+  });
+}
+
+/* ---------- 1 · two digits ---------- */
+blocksFigure('#two', 2, 52, 27, [[58, 23, '58 − 23'], [50, 1, '50 − 1'], [91, 46, '91 − 46']]);
+
+/* ---------- 2 · same number, many spellings ---------- */
+(function () {
+  const STEP = 2.6;
+  const re = s => { const n10 = Math.floor(s.params.N / 10); s.dur = Math.max(1, n10) * STEP * 2 + 2.4; };
+  Show.figure('#spell', {
+    aspect: '16 / 8', aspectPhone: '4 / 5', duration: 28, clipName: 'same-number', reset: re, onChange: re,
+    controls: [{ type: 'slider', key: 'N', label: 'Number', min: 12, max: 79, step: 1, value: 52 }],
+    readouts: { n: s => String(s.params.N) },
+    draw(ctx, s) {
+      const N = s.params.N, n10 = Math.floor(N / 10), o = N % 10, phone = s.w < 560;
+      // x = how many tens are unpacked right now (continuous): up, hold, down, hold
+      const half = n10 * STEP, tt = s.t; let x, dir;
+      if (tt < 1.2) { x = 0; dir = 0; } else if (tt < 1.2 + half) { x = (tt - 1.2) / STEP; dir = 1; } else if (tt < 2.4 + half) { x = n10; dir = 0; } else { x = Math.max(0, n10 - (tt - 2.4 - half) / STEP); dir = -1; }
+      const m = Math.min(n10 - 1, Math.floor(x)), fr = x - Math.floor(x), uMove = x >= n10 ? 1 : ease(seg(fr, 0.08, 0.5)), uSplit = x >= n10 ? 1 : ease(seg(fr, 0.55, 0.92));
+      const whole = Math.floor(x + 1e-9);
+      const top = phone ? 80 : 70, bot = s.h - (phone ? 70 : 64);
+      const Wu = n10 * 1.35 + 3 + (n10 + 1) * 1.6 + 2, Hu = 13;
+      const c = Math.min((s.w - 40) / Wu, (bot - top) / Hu, 24), d = c * 0.32;
+      const tot = Wu * c, x0 = (s.w - tot) / 2, base = bot - 10, onesX = x0 + n10 * 1.35 * c + 3 * c;
+      const rodAt = j => ({ x: x0 + j * 1.35 * c, y: base - 10 * c });
+      const subX = g => onesX + g * 1.6 * c;
+      // scale platform
+      ctx.save(); ctx.fillStyle = '#e9e5da'; ctx.strokeStyle = '#bdb6a6'; ctx.beginPath(); ctx.roundRect(x0 - 2 * c, base + 2, tot + 2 * c, 10, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d8d2c4'; ctx.fillRect(s.w / 2 - 50, base + 12, 100, 18); ctx.restore();
+      const lcdW = 130, lcdH = phone ? 34 : 40, ly = base + 30;
+      ctx.save(); ctx.fillStyle = '#2d3a2e'; ctx.beginPath(); ctx.roundRect(s.w / 2 - lcdW / 2, ly, lcdW, lcdH, 6); ctx.fill(); ctx.restore();
+      txt(ctx, `${N} cubes`, s.w / 2, ly + lcdH / 2 + 1, { size: lcdH * 0.5, weight: 800, color: '#bff0a8', font: 'ui-monospace, Consolas, monospace' });
+      // figure out which rods are packed: rods are unpacked from the right end
+      const unpacked = whole, moving = x < n10 && fr > 0 ? n10 - 1 - whole : -1;
+      for (let j = 0; j < n10; j++) {
+        if (j >= n10 - unpacked || j === moving) continue;
+        const r = rodAt(j); box3(ctx, r.x, r.y, c, 10 * c, d, PLACE[1].col, { ny: 10 });
+      }
+      // original ones
+      for (let j = 0; j < o; j++) box3(ctx, subX(0), base - (j + 1) * 1.08 * c, c, c, d, PLACE[0].col);
+      // fully unpacked tens as cube stacks
+      for (let g = 1; g <= unpacked; g++) for (let j = 0; j < 10; j++) box3(ctx, subX(g), base - (j + 1) * 1.08 * c, c, c, d, PLACE[0].col, { edge: ACC });
+      if (moving >= 0) {
+        const g = unpacked + 1, a = rodAt(moving), bx = subX(g), by = base - 10 * c;
+        if (uSplit <= 0) {
+          const xx = lerp(a.x, bx, uMove), yy = lerp(a.y, by, uMove) - Math.sin(uMove * Math.PI) * 3 * c;
+          box3(ctx, xx, yy, c, 10 * c, d, PLACE[1].col, { ny: 10, edge: ACC, crack: 0.25 + 0.5 * seg(fr, 0.4, 0.55) });
+        } else for (let j = 0; j < 10; j++) {
+          const yy = lerp(base - (j + 1) * c, base - (j + 1) * 1.08 * c, uSplit);
+          box3(ctx, bx, yy, c, c, d, uSplit < 0.5 ? PLACE[1].col : PLACE[0].col, { edge: ACC });
+        }
+      }
+      // spelling label
+      const tensNow = n10 - unpacked - (moving >= 0 && uSplit > 0.5 ? 1 : 0), onesNow = N - tensNow * 10;
+      txt(ctx, `${tensNow} ${tensNow === 1 ? 'ten' : 'tens'} + ${onesNow} ${onesNow === 1 ? 'one' : 'ones'}`, s.w / 2, 28, { size: phone ? 20 : 26, weight: 800, font: SANS });
+      const tag = dir > 0 ? 'unpacking a ten  =  borrowing' : dir < 0 ? 'packing ten ones into a ten  =  carrying' : (x >= n10 ? 'every ten unpacked: still ' + N : 'the usual way to write ' + N);
+      txt(ctx, tag, s.w / 2, 56, { size: phone ? 12 : 14, weight: 700, color: dir ? ACC : MUTED });
+    },
+  });
+})();
+
+/* ---------- 3 · the odometer ---------- */
+(function () {
+  const CLICK = 0.62;
+  const mk = s => {
+    const T = s.params.T, B = Math.min(s.params.B, T), b1 = B % 10, b10 = Math.floor(B / 10), clicks = [];
+    let v = T, t = 1.2;
+    for (let i = 0; i < b1; i++) { clicks.push({ t0: t, kind: 'one', from: v, wrap: v % 10 === 0 }); v -= 1; t += CLICK; }
+    t += b1 && b10 ? 0.9 : 0;
+    for (let i = 0; i < b10; i++) { clicks.push({ t0: t, kind: 'ten', from: v }); v -= 10; t += CLICK; }
+    s.O = { T, B, clicks, end: t }; s.dur = t + 3; s.t = 0;
+  };
+  Show.figure('#odo', {
+    aspect: '16 / 9', aspectPhone: '4 / 5', duration: 20, clipName: 'odometer', reset: mk, onChange: mk,
+    controls: [
+      { type: 'slider', key: 'T', label: 'Start at', min: 10, max: 99, step: 1, value: 52 },
+      { type: 'slider', key: 'B', label: 'Wind back', min: 1, max: 99, step: 1, value: 27 },
+    ],
+    draw(ctx, s) {
+      const O = s.O, phone = s.w < 560;
+      let ones = O.T % 10, tens = Math.floor(O.T / 10), v = O.T, gearA = 0, borrows = 0, n1 = 0, n10 = 0, flash = 0, curKind = null;
+      for (const k of O.clicks) {
+        if (s.t < k.t0) break;
+        const f = ease(seg(s.t, k.t0, k.t0 + CLICK * 0.62)), live = s.t < k.t0 + CLICK;
+        if (k.kind === 'one') { ones -= f; v -= f; if (k.wrap) { tens -= f; gearA += f * TAU / 8; if (f >= 1) borrows++; if (live) flash = 1; } if (f >= 1) n1++; }
+        else { tens -= f; v -= 10 * f; if (f >= 1) n10++; }
+        if (live) curKind = k.kind;
+      }
+      // drums
+      const dh = phone ? s.h * 0.3 : s.h * 0.46, dw = dh * 0.62, cy = (phone ? 30 : 36) + dh / 2 + 20, gap = dw * 0.55;
+      const xT = s.w / 2 - gap / 2 - dw, xO = s.w / 2 + gap / 2;
+      const drum = (x, val, col, name, live) => {
+        const rh = dh * 0.4;
+        ctx.save(); ctx.beginPath(); ctx.roundRect(x, cy - dh / 2, dw, dh, 10); ctx.fillStyle = shade(col, 1.55); ctx.fill(); ctx.clip();
+        const base = Math.floor(val);
+        for (let dd = base - 3; dd <= base + 3; dd++) {
+          const y = cy + (val - dd) * rh, lab = ((dd % 10) + 10) % 10;
+          txt(ctx, String(lab), x + dw / 2, y + 2, { size: rh * 0.82, weight: 800, font: 'ui-monospace, Consolas, monospace', color: INK });
+        }
+        const g = ctx.createLinearGradient(0, cy - dh / 2, 0, cy + dh / 2);
+        g.addColorStop(0, 'rgba(60,55,40,.55)'); g.addColorStop(0.3, 'rgba(60,55,40,0)'); g.addColorStop(0.7, 'rgba(60,55,40,0)'); g.addColorStop(1, 'rgba(60,55,40,.55)');
+        ctx.fillStyle = g; ctx.fillRect(x, cy - dh / 2, dw, dh); ctx.restore();
+        ctx.save(); ctx.strokeStyle = live ? ACC : '#8d8676'; ctx.lineWidth = live ? 3 : 1.5; ctx.beginPath(); ctx.roundRect(x, cy - dh / 2, dw, dh, 10); ctx.stroke();
+        ctx.strokeStyle = 'rgba(194,86,47,.6)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.strokeRect(x - 4, cy - rh * 0.48, dw + 8, rh * 0.96); ctx.restore();
+        txt(ctx, name, x + dw / 2, cy + dh / 2 + 16, { size: 13, weight: 800, color: shade(col, 0.45) });
+      };
+      drum(xT, tens, PLACE[1].col, 'TENS', curKind === 'ten' || flash > 0);
+      drum(xO, ones, PLACE[0].col, 'ONES', curKind === 'one');
+      Show.gear2D(ctx, s.w / 2, cy + dh * 0.34, 8, Math.min(gap * 0.36, 22), gearA, flash ? ACC : '#cfc8b8', { mark: false });
+      txt(ctx, 'carry gear', s.w / 2, cy + dh * 0.34 + Math.min(gap * 0.36, 22) + 14, { size: 11, color: MUTED });
+      if (flash) pill(ctx, 'Borrow! ones went past 0 → tens clicks down', s.w / 2, cy - dh / 2 - 4, { size: phone ? 11 : 14, bg: '#fff1ea', stroke: ACC, color: ACC });
+      else txt(ctx, `${O.T} − ${O.B}:  ones clicks ${n1}/${O.B % 10} · tens clicks ${n10}/${Math.floor(O.B / 10)} · borrows ${borrows}`, s.w / 2, cy - dh / 2 - 4, { size: phone ? 11 : 14, weight: 700, color: MUTED });
+      // number line
+      const lo = Math.max(0, O.T - O.B - 3), hi = Math.min(100, O.T + 3), ly = s.h - (phone ? 46 : 48), lx0 = 24, lx1 = s.w - 24;
+      const X = n => lerp(lx0, lx1, (n - lo) / (hi - lo));
+      ctx.save(); ctx.strokeStyle = '#8d8676'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(lx0, ly); ctx.lineTo(lx1, ly); ctx.stroke();
+      const every = (hi - lo) > 40 ? 5 : 1;
+      for (let n = Math.ceil(lo); n <= hi; n++) {
+        const big = n % 10 === 0; if (!big && n % every) continue;
+        ctx.strokeStyle = big ? ACC : '#a8a191'; ctx.lineWidth = big ? 2.5 : 1; ctx.beginPath(); ctx.moveTo(X(n), ly - (big ? 12 : 5)); ctx.lineTo(X(n), ly + (big ? 12 : 5)); ctx.stroke();
+        if (big || (hi - lo) <= 30 && n % 5 === 0) txt(ctx, String(n), X(n), ly + 22, { size: big ? 13 : 11, weight: big ? 800 : 500, color: big ? ACC : MUTED });
+      }
+      // hops already made
+      ctx.strokeStyle = 'rgba(31,35,40,.35)'; ctx.lineWidth = 1.3;
+      for (const k of O.clicks) { if (s.t < k.t0 + CLICK * 0.62) break; const a = X(k.from), b = X(k.from - (k.kind === 'one' ? 1 : 10)), hgt = k.kind === 'one' ? 10 : 26; ctx.beginPath(); ctx.moveTo(a, ly); ctx.quadraticCurveTo((a + b) / 2, ly - hgt * 2, b, ly); ctx.stroke(); }
+      ctx.restore();
+      ctx.save(); ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(X(v), ly, 7, 0, TAU); ctx.fill(); ctx.restore();
+      txt(ctx, String(Math.round(v)), X(v), ly - 22, { size: 14, weight: 800, color: ACC });
+    },
+  });
+})();
+
+/* ---------- 4 · three digits, borrowing across a zero ---------- */
+blocksFigure('#three', 3, 403, 158, [[403, 158, '403 − 158'], [300, 1, '300 − 1'], [742, 315, '742 − 315 (no borrow)'], [520, 267, '520 − 267']]);
+
+/* =====================================================================================
+   PART TWO
+   ===================================================================================== */
+
+/* ---------- 5 · stretch, then turn around ---------- */
+(function () {
+  const PH = 2.9, HOLD = 0.7;
+  const build = s => {
+    const fs = [s.params.a, s.params.b]; for (let i = 0; i < s.params.m; i++) fs.push(-1);
+    let t = 1.4; const ph = fs.map(f => { const p = { f, t0: t }; t += PH + HOLD; return p; });
+    s.Q = { fs, ph }; s.dur = t + 2.4; s.t = 0;
+  };
+  Show.figure('#turn', {
+    aspect: '16 / 10', aspectPhone: '4 / 5', duration: 12, clipName: 'turn-around', reset: build, onChange: build,
+    controls: [
+      { type: 'slider', key: 'a', label: 'First number', min: -4, max: 4, step: 1, value: -3, fmt: mns },
+      { type: 'slider', key: 'b', label: 'Second number', min: -4, max: 4, step: 1, value: -2, fmt: mns },
+      { type: 'choice', key: 'm', label: 'Minus signs in front', options: [[0, 'none'], [1, '−( )'], [2, '−(−( ))']], value: 0 },
+    ],
+    draw(ctx, s) {
+      const Q = s.Q, phone = s.w < 560;
+      let L = 1, th = 0, turns = 0, cur = -1; const arcs = [];
+      let R = 1; { let l = 1; for (const f of Q.fs) { l *= Math.abs(f); R = Math.max(R, l); } }
+      for (let i = 0; i < Q.ph.length; i++) {
+        const p = Q.ph[i]; if (s.t < p.t0) break; const u = (s.t - p.t0) / PH; if (u < 1) cur = i;
+        const st = ease(seg(u, 0.05, 0.42)), ro = ease(seg(u, 0.52, 0.95));
+        const L0 = L; L = lerp(L0, L0 * Math.abs(p.f), st);
+        if (p.f < 0 && ro > 0) { arcs.push({ r: L, a0: th, a1: th + Math.PI * ro }); th += Math.PI * ro; if (ro >= 1) turns++; }
+      }
+      const cx = s.w / 2, cy = s.h * (phone ? 0.6 : 0.56), px = Math.max(0.5, Math.min((s.w * 0.45) / (R + 0.7), (s.h - cy - 14) / R));
+      // number line
+      ctx.save(); ctx.strokeStyle = '#8d8676'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx - (R + 0.6) * px, cy); ctx.lineTo(cx + (R + 0.6) * px, cy); ctx.stroke();
+      const every = R > 10 ? 2 : 1;
+      for (let n = -Math.floor(R); n <= R; n++) { if (n % every) continue; ctx.strokeStyle = n === 0 ? INK : '#a8a191'; ctx.lineWidth = n === 0 ? 2 : 1; ctx.beginPath(); ctx.moveTo(cx + n * px, cy - 6); ctx.lineTo(cx + n * px, cy + 6); ctx.stroke(); txt(ctx, mns(n), cx + n * px, cy + 20, { size: phone ? 10 : 12, weight: n === 0 ? 800 : 500, color: n < 0 ? '#9a3f1f' : n > 0 ? '#2f6f3a' : INK }); }
+      txt(ctx, '← negative side', cx - (R + 0.2) * px, cy + 40, { size: 12, align: 'left', color: '#9a3f1f' });
+      txt(ctx, 'positive side →', cx + (R + 0.2) * px, cy + 40, { size: 12, align: 'right', color: '#2f6f3a' });
+      // turn trails
+      ctx.setLineDash([4, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(194,86,47,.55)';
+      for (const a of arcs) { ctx.beginPath(); ctx.arc(cx, cy, Math.max(0.1, a.r * px), -a.a0, -a.a1, true); ctx.stroke(); }
+      ctx.restore();
+      // the arrow
+      const tx = cx + Math.cos(th) * L * px, ty = cy - Math.sin(th) * L * px;
+      if (L * px > 2) Show.arrow(ctx, cx, cy, tx, ty, ACC, phone ? 4 : 5);
+      const val = L * Math.cos(th), onLine = Math.abs(Math.sin(th)) < 0.02;
+      if (onLine) txt(ctx, mns(Math.round(val)), tx, ty - 22, { size: phone ? 16 : 20, weight: 800, color: ACC });
+      // heading dial
+      const dr = phone ? 24 : 32, dx = 20 + dr, dy = 20 + dr;
+      ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#cfc8b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(dx, dy, dr, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx + Math.cos(th) * dr * 0.8, dy - Math.sin(th) * dr * 0.8); ctx.stroke(); ctx.restore();
+      txt(ctx, `half-turns: ${turns}`, dx + dr + 10, dy - 9, { size: 13, align: 'left', weight: 800 });
+      txt(ctx, Math.cos(th) > 0 ? 'facing → positive' : 'facing ← negative', dx + dr + 10, dy + 10, { size: 13, align: 'left', weight: 700, color: Math.cos(th) > 0 ? '#2f6f3a' : '#9a3f1f' });
+      // equation with the current factor lit
+      const m = s.params.m, core = `${par(s.params.a)} × ${par(s.params.b)}`, prod = Q.fs.reduce((a, b) => a * b, 1);
+      const expr = m === 0 ? core : m === 1 ? `−(${core})` : `−(−(${core}))`;
+      txt(ctx, `1 × ${expr} = ${mns(prod)}`, s.w / 2, phone ? s.h * 0.2 + 10 : 36, { size: phone ? 15 : 20, weight: 800, font: SANS });
+      let step = 'start with 1, an arrow pointing right';
+      if (cur >= 0) { const f = Q.fs[cur]; step = f === 0 ? '× 0: squash it to nothing' : f < 0 ? (cur >= 2 ? 'a minus sign in front: × (−1), just turn around' : `× ${par(f)}: stretch ×${-f}, then turn around`) : `× ${f}: stretch ×${f}, no turn`; }
+      else if (s.t > Q.ph.at(-1).t0 + PH) step = turns % 2 ? `${turns} half-turn${turns > 1 ? 's' : ''}: odd, so it ends facing left` : `${turns} half-turns: even, so it ends facing right`;
+      txt(ctx, step, s.w / 2, phone ? s.h * 0.2 + 34 : 66, { size: phone ? 12 : 15, weight: 700, color: MUTED });
+    },
+  });
+})();
+
+/* ---------- 6 · the pattern ---------- */
+(function () {
+  const ST = 1.4, BS = [3, 2, 1, 0, -1, -2, -3];
+  Show.figure('#pattern', {
+    aspect: '16 / 8', aspectPhone: '3 / 4', duration: 1 + BS.length * ST + 3, clipName: 'the-pattern',
+    controls: [{ type: 'slider', key: 'a', label: 'First number', min: -4, max: 4, step: 1, value: -3, fmt: mns }],
+    draw(ctx, s) {
+      const a = s.params.a, phone = s.w < 560, k = clamp(Math.floor((s.t - 1) / ST), -1, BS.length - 1), f = ease(seg(((s.t - 1) / ST) - k, 0, 0.5));
+      // table
+      const tx = phone ? 14 : 24, ty = phone ? 16 : 30, tw = phone ? s.w - 28 : s.w * 0.34, rh = phone ? (s.h * 0.4 - 20) / BS.length : (s.h - 60) / BS.length;
+      BS.forEach((b, i) => {
+        if (i > k) return;
+        const y = ty + i * rh, lit = i === k, neg = b < 0, al = lit ? f : 1;
+        ctx.save(); ctx.globalAlpha = al; ctx.fillStyle = lit ? '#fff1ea' : neg ? 'rgba(194,86,47,.06)' : '#fff'; ctx.strokeStyle = lit ? ACC : '#e4dfd2'; ctx.beginPath(); ctx.roundRect(tx, y + 2, tw, rh - 4, 6); ctx.fill(); ctx.stroke(); ctx.restore();
+        txt(ctx, `${par(a)} × ${par(b)}  =  ${mns(a * b)}`, tx + tw * 0.42, y + rh / 2, { size: Math.min(rh * 0.5, 20), weight: 700, font: SANS, alpha: al, color: neg ? '#9a3f1f' : INK });
+        if (i > 0) txt(ctx, sgn(-a), tx + tw * 0.88, y, { size: Math.min(rh * 0.38, 15), weight: 800, color: '#2f6fb5', alpha: al });
+      });
+      if (k >= 4) txt(ctx, 'past zero, the same step keeps going', tx + tw / 2, ty + BS.length * rh + (phone ? 10 : 14), { size: 12, weight: 700, color: ACC });
+      // graph
+      const gx = phone ? 30 : s.w * 0.42, gy = phone ? s.h * 0.48 : 24, gw = phone ? s.w - 50 : s.w * 0.55, gh = phone ? s.h * 0.5 - 20 : s.h - 48;
+      const Y = Math.max(4, Math.abs(a) * 4), X0 = gx + gw / 2, Y0 = gy + gh / 2, sx = gw / 9, sy = (gh / 2) / Y;
+      const P = (b, p) => [X0 + b * sx, Y0 - p * sy];
+      ctx.save(); ctx.strokeStyle = '#cfc8b8'; ctx.lineWidth = 1;
+      for (let b = -4; b <= 4; b++) { ctx.beginPath(); ctx.moveTo(X0 + b * sx, gy); ctx.lineTo(X0 + b * sx, gy + gh); ctx.stroke(); }
+      ctx.strokeStyle = '#8d8676'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(gx, Y0); ctx.lineTo(gx + gw, Y0); ctx.moveTo(X0, gy); ctx.lineTo(X0, gy + gh); ctx.stroke();
+      for (let b = -4; b <= 4; b++) if (b) txt(ctx, mns(b), X0 + b * sx, Y0 + 14, { size: 11, color: MUTED });
+      txt(ctx, 'second number →', gx + gw, Y0 - 12, { size: 11, align: 'right', color: MUTED });
+      txt(ctx, 'answer ↑', X0 + 6, gy + 8, { size: 11, align: 'left', color: MUTED });
+      // faint line of the whole rule
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(194,86,47,.35)'; ctx.lineWidth = 2; const [ax, ay] = P(-4.3, a * -4.3), [bx, by] = P(4.3, a * 4.3); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+      // staircase
+      for (let i = 1; i <= k; i++) {
+        const fr = i === k ? f : 1, [x1, y1] = P(BS[i - 1], a * BS[i - 1]), [x2, y2] = P(BS[i], a * BS[i]);
+        ctx.strokeStyle = '#2f6fb5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(lerp(x1, x2, Math.min(1, fr * 2)), y1); if (fr > 0.5) ctx.lineTo(x2, lerp(y1, y2, (fr - 0.5) * 2)); ctx.stroke();
+        if (fr >= 1 && a) txt(ctx, sgn(-a), x2 - 12, (y1 + y2) / 2, { size: 12, weight: 800, color: '#2f6fb5', align: 'right' });
+      }
+      ctx.restore();
+      for (let i = 0; i <= k; i++) { const [x, y] = P(BS[i], a * BS[i]), r = i === k ? 4 + 4 * f : 6; ctx.save(); ctx.fillStyle = BS[i] < 0 ? ACC : INK; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.restore(); if (i === k) txt(ctx, mns(a * BS[i]), x + 14, y - 14, { size: 15, weight: 800, align: 'left', color: ACC }); }
+    },
+  });
+})();
+
+/* ---------- 7 · hot and cold cubes ---------- */
+(function () {
+  const TRIP = 2.6, COLS = 6, ROWS = 5, NSLOT = COLS * ROWS;
+  // a fixed shuffle of slots so the starting mix looks mixed
+  const ORDER = [...Array(NSLOT).keys()].map(i => [Math.sin(i * 12.9898) * 43758.5453 % 1, i]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  const re = s => { s.dur = 1.6 + Math.max(1, Math.abs(s.params.a)) * TRIP + 3.2; s.t = 0; };
+  Show.figure('#pot', {
+    aspect: '16 / 9', aspectPhone: '4 / 5', duration: 12, clipName: 'hot-and-cold', reset: re, onChange: re,
+    controls: [
+      { type: 'slider', key: 'a', label: 'Scoops', min: -3, max: 3, step: 1, value: -2, fmt: v => (v > 0 ? `${v} in` : v < 0 ? `${-v} out` : '0') },
+      { type: 'slider', key: 'b', label: 'Cubes each', min: -3, max: 3, step: 1, value: -3, fmt: v => (v > 0 ? `${v} hot` : v < 0 ? `${-v} cold` : '0') },
+    ],
+    draw(ctx, s) {
+      const a = s.params.a, b = s.params.b, phone = s.w < 560;
+      const type = b > 0 ? 'H' : 'C', n = Math.abs(b), trips = Math.abs(a), adding = a > 0;
+      // geometry
+      const tableH = phone ? s.h * 0.22 : s.h * 0.2, H = s.h - tableH - 20;
+      const potW = Math.min(s.w * (phone ? 0.52 : 0.34), H * 0.95), cell = potW / (COLS + 0.8), potH = cell * (ROWS + 1.1);
+      const px = s.w * (phone ? 0.42 : 0.44) - potW / 2, py = 30 + (H - potH) * 0.6, d = cell * 0.18, cs = cell * 0.74;
+      const slotXY = i => [px + cell * 0.4 + (i % COLS) * cell + (cell - cs) / 2, py + potH - cell * 0.3 - (Math.floor(i / COLS) + 1) * cell + (cell - cs) / 2];
+      const binX = phone ? 10 : s.w * 0.06, hotBinY = py + potH * 0.08, coldBinY = py + potH * 0.58, outX = px + potW + (phone ? 12 : s.w * 0.05), outY = py + potH * 0.2;
+      // starting pot: 10 hot, 10 cold
+      const slots = Array(NSLOT).fill(null); ORDER.slice(0, 20).forEach((sl, i) => slots[sl] = i % 2 ? 'C' : 'H');
+      const moving = []; let removedH = 0, removedC = 0, temp = 0;
+      for (let tr = 0; tr < trips && n > 0; tr++) {
+        const t0 = 1.6 + tr * TRIP; if (s.t < t0) break; const u = (s.t - t0) / TRIP;
+        for (let c = 0; c < n; c++) {
+          const fq = ease(seg(u, 0.08 + 0.09 * c, 0.62 + 0.09 * c));
+          if (adding) {
+            const sl = ORDER.slice(20).concat(ORDER.slice(0, 20)).find(i => slots[i] === null);
+            const from = [binX + c * 4, (type === 'H' ? hotBinY : coldBinY) - c * 4], to = slotXY(sl);
+            if (fq >= 1) slots[sl] = type; else { moving.push({ type, from, to, f: fq }); slots[sl] = 'reserved'; temp += (type === 'H' ? 1 : -1) * seg(fq, 0.4, 0.7); }
+          } else {
+            const sl = [...ORDER].reverse().find(i => slots[i] === type);
+            if (sl === undefined) continue;
+            const k = type === 'H' ? removedH : removedC, to = [outX + (k % 3) * cs * 1.15, outY + (type === 'H' ? 0 : potH * 0.42) + Math.floor(k / 3) * -cs * 0.4];
+            slots[sl] = 'gone'; if (type === 'H') removedH++; else removedC++;
+            if (fq < 1) { moving.push({ type, from: slotXY(sl), to, f: fq, out: true }); temp += (type === 'H' ? 1 : -1) * (1 - seg(fq, 0.3, 0.6)); }
+          }
+        }
+      }
+      for (const v of slots) temp += v === 'H' ? 1 : v === 'C' ? -1 : 0;
+      // pot body, tinted by temperature
+      const tint = temp > 0 ? `rgba(224,112,95,${Math.min(0.32, temp * 0.035)})` : `rgba(94,170,212,${Math.min(0.32, -temp * 0.035)})`;
+      ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7a7466'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + cell * 0.15, py + potH); ctx.lineTo(px + potW - cell * 0.15, py + potH); ctx.lineTo(px + potW, py); ctx.fill();
+      ctx.fillStyle = tint; ctx.fill(); ctx.stroke(); ctx.restore();
+      txt(ctx, 'POT', px + potW / 2, py + potH + 14, { size: 12, weight: 800, color: MUTED });
+      for (let i = 0; i < NSLOT; i++) { const v = slots[i]; if (v === 'H' || v === 'C') { const [x, y] = slotXY(i); box3(ctx, x, y, cs, cs, d, v === 'H' ? HOT : COLD, { glyph: v === 'H' ? '+' : '−' }); } }
+      // supply bins and the out-tray
+      const bin = (y, tp, name) => { for (let i = 0; i < 4; i++) box3(ctx, binX + i * 4, y - i * 4, cs, cs, d, tp === 'H' ? HOT : COLD, { glyph: tp === 'H' ? '+' : '−', alpha: 0.9 }); txt(ctx, name, binX, y + cs + 12, { size: 11, weight: 700, color: MUTED, align: 'left' }); };
+      bin(hotBinY, 'H', 'hot supply'); bin(coldBinY, 'C', 'cold supply');
+      txt(ctx, 'taken out', outX + cs * 1.6, outY - cs * 0.9, { size: 11, weight: 700, color: MUTED });
+      for (let k = 0; k < removedH; k++) { const live = moving.filter(z => z.out && z.type === 'H').length; if (k >= removedH - live) continue; box3(ctx, outX + (k % 3) * cs * 1.15, outY + Math.floor(k / 3) * -cs * 0.4, cs, cs, d, HOT, { glyph: '+', alpha: 0.75 }); }
+      for (let k = 0; k < removedC; k++) { const live = moving.filter(z => z.out && z.type === 'C').length; if (k >= removedC - live) continue; box3(ctx, outX + (k % 3) * cs * 1.15, outY + potH * 0.42 + Math.floor(k / 3) * -cs * 0.4, cs, cs, d, COLD, { glyph: '−', alpha: 0.75 }); }
+      for (const m of moving) { const f = m.f, x = lerp(m.from[0], m.to[0], f), y = lerp(m.from[1], m.to[1], f) - Math.sin(f * Math.PI) * potH * 0.35; box3(ctx, x, y, cs, cs, d, m.type === 'H' ? HOT : COLD, { glyph: m.type === 'H' ? '+' : '−', edge: ACC }); }
+      // thermometer
+      const thx = s.w - (phone ? 30 : 56), thTop = py - 6, thBot = py + potH, rng = 12, Ty = v => lerp(thBot, thTop, (v + rng) / (2 * rng));
+      ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7a7466'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(thx - 8, thTop, 16, thBot - thTop, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = temp >= 0 ? HOT : COLD; const y0 = Ty(0), yv = Ty(clamp(temp, -rng, rng)); ctx.fillRect(thx - 5, Math.min(y0, yv), 10, Math.abs(yv - y0));
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(thx - 14, y0); ctx.lineTo(thx + 14, y0); ctx.stroke(); ctx.restore();
+      txt(ctx, '0°', thx - 18, y0, { size: 11, align: 'right', color: MUTED });
+      txt(ctx, `${temp > 0.05 ? '+' : ''}${(Math.abs(temp) < 0.05 ? 0 : temp).toFixed(Math.abs(temp - Math.round(temp)) < 0.05 ? 0 : 1).replace('-', '−')}°`, thx, thTop - 14, { size: 15, weight: 800, color: temp > 0.05 ? '#b0402f' : temp < -0.05 ? '#2b6f99' : INK });
+      // headline
+      const head = a === 0 || b === 0 ? `${par(a)} × ${par(b)} = 0: nothing goes in or out` : `${par(a)} × ${par(b)} = ${mns(a * b)}:  ${adding ? 'put in' : 'take out'} ${trips} scoop${trips > 1 ? 's' : ''} of ${n} ${type === 'H' ? 'hot' : 'cold'}`;
+      txt(ctx, head, phone ? s.w / 2 : px + potW / 2 + s.w * 0.06, 16, { size: phone ? 13 : 17, weight: 800 });
+      // the four-way table
+      const tw = Math.min(s.w - 28, 620), tx = (s.w - tw) / 2, ty = s.h - tableH - 4, cw = tw / 2, ch = tableH / 2 - 2;
+      const cells = [[1, 1, 'put in hot', 'warmer  (+)'], [1, -1, 'put in cold', 'colder  (−)'], [-1, 1, 'take out hot', 'colder  (−)'], [-1, -1, 'take out cold', 'warmer  (+)']];
+      cells.forEach(([sa, sb, l1, l2], i) => {
+        const x = tx + (i % 2) * cw, y = ty + Math.floor(i / 2) * (ch + 4), on = Math.sign(a) === sa && Math.sign(b) === sb, pos = sa * sb > 0;
+        ctx.save(); ctx.fillStyle = on ? (pos ? '#fde8e3' : '#e3f0f8') : '#fff'; ctx.strokeStyle = on ? ACC : '#e4dfd2'; ctx.lineWidth = on ? 2.5 : 1; ctx.beginPath(); ctx.roundRect(x + 2, y, cw - 4, ch, 8); ctx.fill(); ctx.stroke(); ctx.restore();
+        txt(ctx, `${sa > 0 ? '+' : '−'} × ${sb > 0 ? '+' : '−'}`, x + 14, y + ch / 2, { size: phone ? 11 : 15, weight: 800, align: 'left', color: on ? ACC : MUTED });
+        if (phone) { txt(ctx, l1, x + 56, y + ch * 0.33, { size: 11, weight: on ? 800 : 600, align: 'left', color: on ? INK : MUTED }); txt(ctx, '→ ' + l2, x + 56, y + ch * 0.7, { size: 11, weight: on ? 800 : 600, align: 'left', color: on ? INK : MUTED }); }
+        else txt(ctx, `${l1} → ${l2}`, x + 70, y + ch / 2, { size: 14, weight: on ? 800 : 600, align: 'left', color: on ? INK : MUTED });
+      });
+    },
+  });
+})();
+
+/* ---------- 8 · the rectangle that forces the answer ---------- */
+(function () {
+  Show.figure('#proof', {
+    aspect: '16 / 8', aspectPhone: '4 / 5', duration: 16, clipName: 'zero-proof',
+    controls: [
+      { type: 'slider', key: 'a', label: 'Negative number', min: -4, max: -1, step: 1, value: -3, fmt: mns },
+      { type: 'slider', key: 'b', label: 'Size', min: 1, max: 4, step: 1, value: 2 },
+    ],
+    draw(ctx, s) {
+      const a = s.params.a, b = s.params.b, rows = -a, cols = 2 * b, t = s.t, phone = s.w < 560;
+      const gaugeW = phone ? 0 : s.w * 0.3, areaW = s.w - gaugeW - 40, areaH = s.h * (phone ? 0.5 : 0.62);
+      const g = Math.min(areaW / (cols + 1.5), areaH / (rows + 1.2), 70), gw = g * cols, gh = g * rows;
+      const gx = 20 + (areaW - gw) / 2 + g * 0.8, gy = (phone ? 70 : 78) + g * 0.6;
+      const tL = 4, tLend = 4 + 2.5, tQ = 7.2, tR = 9.4, tRend = 9.4 + 2.6;
+      // labels
+      txt(ctx, `${par(a)} × ( ${b} + ${par(-b)} )`, s.w / 2 - gaugeW / 2, phone ? 22 : 30, { size: phone ? 18 : 24, weight: 800 });
+      for (let c = 0; c < cols; c++) txt(ctx, c < b ? '+1' : '−1', gx + (c + 0.5) * g, gy - g * 0.35, { size: Math.min(16, g * 0.4), weight: 800, color: c < b ? '#2f6f3a' : '#9a3f1f' });
+      for (let r = 0; r < rows; r++) txt(ctx, '−1', gx - g * 0.45, gy + (r + 0.5) * g, { size: Math.min(16, g * 0.4), weight: 800, color: '#9a3f1f' });
+      // grid
+      ctx.save(); ctx.strokeStyle = '#bdb6a6'; ctx.lineWidth = 1;
+      for (let r = 0; r <= rows; r++) { ctx.beginPath(); ctx.moveTo(gx, gy + r * g); ctx.lineTo(gx + gw, gy + r * g); ctx.stroke(); }
+      for (let c = 0; c <= cols; c++) { ctx.beginPath(); ctx.moveTo(gx + c * g, gy); ctx.lineTo(gx + c * g, gy + gh); ctx.stroke(); }
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(gx + b * g, gy - 6); ctx.lineTo(gx + b * g, gy + gh + 6); ctx.stroke(); ctx.restore();
+      const N = rows * b; let leftSum = 0, rightSum = 0;
+      for (let i = 0; i < N; i++) {
+        const r = Math.floor(i / b), c = i % b;
+        const fl = ease(seg(t, tL + i * (2.5 / N), tL + (i + 1) * (2.5 / N))), fr = ease(seg(t, tR + i * (2.6 / N), tR + (i + 1) * (2.6 / N)));
+        if (fl > 0) { const m = g * (1 - fl) * 0.5; box3(ctx, gx + c * g + 3 + m, gy + r * g + 3 + m, g - 6 - 2 * m, g - 6 - 2 * m, 0, '#e0705f', { glyph: fl > 0.6 ? '−1' : '' }); if (fl >= 1) leftSum--; }
+        if (fr > 0) {
+          const m = g * (1 - fr) * 0.5; box3(ctx, gx + (c + b) * g + 3 + m, gy + r * g + 3 + m, g - 6 - 2 * m, g - 6 - 2 * m, 0, '#5b9b63', { glyph: fr > 0.6 ? '+1' : '' }); if (fr >= 1) rightSum++;
+          // zero pair link
+          ctx.save(); ctx.globalAlpha = fr * 0.5; ctx.strokeStyle = INK; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(gx + (c + 0.5) * g, gy + (r + 0.78) * g); ctx.quadraticCurveTo(gx + (c + b * 0.5 + 0.5) * g, gy + (r + 1.05) * g, gx + (c + b + 0.5) * g, gy + (r + 0.78) * g); ctx.stroke(); ctx.restore();
+        }
+      }
+      if (t >= tQ && t < tR) for (let i = 0; i < N; i++) { const r = Math.floor(i / b), c = i % b; txt(ctx, '?', gx + (c + b + 0.5) * g, gy + (r + 0.5) * g, { size: g * 0.5, weight: 800, color: ACC, alpha: seg(t, tQ, tQ + 0.6) }); }
+      // brackets underneath
+      const by = gy + gh + 14;
+      const brace = (x0, x1, text, col, al) => { ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + 4, by); ctx.lineTo(x0 + 4, by + 8); ctx.lineTo(x1 - 4, by + 8); ctx.lineTo(x1 - 4, by); ctx.stroke(); ctx.restore(); txt(ctx, text, (x0 + x1) / 2, by + 26, { size: phone ? 12 : 15, weight: 800, color: col, alpha: al }); };
+      brace(gx, gx + b * g, `${par(a)} × ${b} = ${mns(a * b)}`, '#b0402f', seg(t, tL, tL + 0.5));
+      brace(gx + b * g, gx + gw, t < tRend ? `${par(a)} × ${par(-b)} = ?` : `${par(a)} × ${par(-b)} = +${a * -b}`, '#2f6f3a', seg(t, tQ, tQ + 0.5));
+      // gauge: whole, left, right
+      const lines = [
+        [1.0, `width: ${b} + ${par(-b)} = 0`, INK],
+        [2.4, `whole: ${par(a)} × 0 = 0  🔒`, INK],
+        [tL + 0.6, `left half: ${mns(leftSum)}`, '#b0402f'],
+        [tQ, `0 = ${mns(a * b)} + ?`, ACC],
+        [tQ + 1.0, `so ? = +${-a * b}`, ACC],
+        [tRend + 0.3, `${par(a)} × ${par(-b)} = +${a * -b}`, '#2f6f3a'],
+      ];
+      const lx = phone ? 20 : s.w - gaugeW + 10, ly0 = phone ? by + 50 : 90, lh = phone ? 18 : 32;
+      lines.forEach(([t0, text, col], i) => {
+        const al = seg(t, t0, t0 + 0.5); if (!al) return;
+        const x = phone ? lx + (i % 2) * (s.w / 2 - 10) : lx, y = phone ? ly0 + Math.floor(i / 2) * lh : ly0 + i * lh;
+        txt(ctx, text, x, y, { size: phone ? 12 : (i === 5 ? 20 : 16), weight: i === 5 ? 800 : 700, align: 'left', color: col, alpha: al });
+      });
+      if (t > tRend + 0.8) txt(ctx, 'Anything else, and (' + mns(a) + ') × 0 would not be 0.', s.w / 2, s.h - 18, { size: phone ? 11 : 14, weight: 700, color: MUTED, alpha: seg(t, tRend + 0.8, tRend + 1.4) });
+    },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2049 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Obituary Atlas</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --surface-0:#f6f5f2; --surface-1:#fcfcfb; --border:#e3e1db;
+  --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#87857d;
+  --series-women:#2a78d6; --series-men:#eb6834;
+  --grid:#eceae4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --surface-0:#111110; --surface-1:#1a1a19; --border:#33322e;
+    --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#8f8e85;
+    --series-women:#3987e5; --series-men:#d95926;
+    --grid:#2a2926;
+  }
+}
+:root[data-theme="dark"] {
+  --surface-0:#111110; --surface-1:#1a1a19; --border:#33322e;
+  --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#8f8e85;
+  --series-women:#3987e5; --series-men:#d95926;
+  --grid:#2a2926;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--surface-0); color:var(--text-primary);
+  font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+.wrap { max-width:1080px; margin:0 auto; padding:40px 24px 80px; }
+header h1 { font-size:clamp(28px,4vw,40px); line-height:1.1; margin:0 0 10px;
+  letter-spacing:-.02em; font-weight:640; }
+header p.sub { color:var(--text-secondary); margin:0 0 8px; max-width:70ch; font-size:16px; }
+.meta { color:var(--text-muted); font-size:13px; margin-top:14px; }
+section { background:var(--surface-1); border:1px solid var(--border); border-radius:14px;
+  padding:26px 28px; margin:22px 0; }
+h2 { font-size:19px; margin:0 0 6px; letter-spacing:-.01em; font-weight:620; }
+.lede { color:var(--text-secondary); margin:0 0 22px; max-width:72ch; font-size:14.5px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(168px,1fr)); gap:14px; margin:0; }
+.kpi { background:var(--surface-1); border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
+.kpi .v { font-size:34px; font-weight:660; letter-spacing:-.025em; line-height:1.05; }
+.kpi .k { color:var(--text-secondary); font-size:12.5px; margin-top:5px; }
+.hero { font-size:clamp(40px,6vw,60px); font-weight:680; letter-spacing:-.03em; line-height:1;
+  margin:4px 0 6px; }
+/* bars */
+.rows { display:flex; flex-direction:column; gap:5px; }
+.row { display:grid; grid-template-columns:190px 1fr 44px; align-items:center; gap:14px;
+  padding:3px 4px; border-radius:6px; }
+.row:hover,.row:focus-visible { background:var(--surface-0); outline:none; }
+.row-label { font-size:13px; color:var(--text-secondary); text-align:right; }
+.track { position:relative; height:22px; display:flex; align-items:center; }
+.bar { height:20px; border-radius:0 4px 4px 0; }
+.bar-value { position:absolute; right:0; font-size:12px; color:var(--text-muted);
+  font-variant-numeric:tabular-nums; }
+.row-n { font-size:12px; color:var(--text-muted); text-align:right; font-variant-numeric:tabular-nums; }
+/* svg */
+.chart { margin:0; position:relative; }
+.chart svg { width:100%; height:auto; overflow:visible; }
+.grid { stroke:var(--grid); stroke-width:1; }
+.axisline { stroke:var(--border); stroke-width:1; }
+.axis { fill:var(--text-muted); font-size:11px; }
+.ln { fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.mk { stroke:var(--surface-1); stroke-width:2; }
+.direct { font-size:12px; font-weight:600; }
+.col { stroke:var(--surface-1); stroke-width:2; }
+.hit { fill:transparent; }
+.crosshair { stroke:var(--text-muted); stroke-width:1; stroke-dasharray:3 3; }
+.tooltip { position:absolute; background:var(--text-primary); color:var(--surface-1);
+  padding:6px 10px; border-radius:7px; font-size:12px; pointer-events:none;
+  white-space:nowrap; transform:translate(-50%,-140%); z-index:5; }
+.legend { display:flex; gap:18px; margin:14px 0 0; font-size:12.5px; color:var(--text-secondary); }
+.legend span { display:flex; align-items:center; gap:7px; }
+.sw { width:11px; height:11px; border-radius:3px; }
+/* table */
+.tablewrap { overflow-x:auto; max-height:460px; overflow-y:auto; border:1px solid var(--border);
+  border-radius:10px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { position:sticky; top:0; background:var(--surface-1); text-align:left; padding:10px 12px;
+  border-bottom:1px solid var(--border); font-weight:600; font-size:12px;
+  color:var(--text-secondary); z-index:1; }
+td { padding:8px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+td.num,td.dt { font-variant-numeric:tabular-nums; color:var(--text-secondary); white-space:nowrap; }
+tr:last-child td { border-bottom:none; }
+a { color:var(--series-women); text-decoration:none; }
+a:hover { text-decoration:underline; }
+.search { width:100%; padding:9px 12px; margin-bottom:12px; border:1px solid var(--border);
+  border-radius:8px; background:var(--surface-0); color:var(--text-primary); font:inherit; font-size:13px; }
+.note { font-size:12.5px; color:var(--text-muted); margin-top:16px; padding-top:14px;
+  border-top:1px solid var(--border); max-width:76ch; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+@media (max-width:760px) {
+  .two { grid-template-columns:1fr; }
+  .row { grid-template-columns:120px 1fr 38px; gap:8px; }
+  .row-label { font-size:11.5px; }
+}
+</style></head>
+<body><div class="wrap">
+
+<header>
+  <h1>The Obituary Atlas</h1>
+  <p class="sub">Two of the most selective obituary desks in the English-speaking press,
+  compared person by person. <strong>The Economist</strong> runs exactly one obituary a
+  week — 1,504 of them since 1994. <strong>The New York Times</strong>
+  has run 65,570 since 1900. This asks how often they agree that a life was worth
+  writing about, and what kind of life each one notices.</p>
+  <p class="meta">Built with dbt + DuckDB. Every figure below is computed and tested in a
+  SQL model, not in the page.</p>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">1,504</div>
+    <div class="k">Economist obituaries, 1994–2026</div></div>
+  <div class="kpi"><div class="v">54.5%</div>
+    <div class="k">also covered by the NYT</div></div>
+  <div class="kpi"><div class="v">684</div>
+    <div class="k">the Economist alone thought notable</div></div>
+  <div class="kpi"><div class="v">8 days</div>
+    <div class="k">median lag behind the NYT</div></div>
+</div>
+
+<section>
+  <h2>What each desk counts as a notable death</h2>
+  <p class="lede">Share of the Economist's weekly pick that the New York Times also
+  obituarised, by the kind of life. The spread is the finding: this is not one paper
+  being more thorough than the other, it is two different ideas of importance.
+  <strong>Culture crosses the Atlantic; institutions do not.</strong> Filmmakers,
+  authors and painters are covered by both at two to three times the rate of religious
+  leaders, judges and soldiers — people whose significance is bounded by the country
+  they served in.</p>
+  <div class="rows" role="list">
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Filmmaker/Director: 93.3% of 15 obituaries also in the NYT">
+          <div class="row-label">Filmmaker/Director</div>
+          <div class="track">
+            <div class="bar" style="width:93.3%;background:#184f95"></div>
+            <span class="bar-value">93.3%</span>
+          </div>
+          <div class="row-n">15</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Author/Writer: 80.2% of 101 obituaries also in the NYT">
+          <div class="row-label">Author/Writer</div>
+          <div class="track">
+            <div class="bar" style="width:80.2%;background:#256abf"></div>
+            <span class="bar-value">80.2%</span>
+          </div>
+          <div class="row-n">101</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Philosopher/Intellectual: 77.8% of 18 obituaries also in the NYT">
+          <div class="row-label">Philosopher/Intellectual</div>
+          <div class="track">
+            <div class="bar" style="width:77.8%;background:#256abf"></div>
+            <span class="bar-value">77.8%</span>
+          </div>
+          <div class="row-n">18</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Artist/Painter/Sculptor: 76.9% of 26 obituaries also in the NYT">
+          <div class="row-label">Artist/Painter/Sculptor</div>
+          <div class="track">
+            <div class="bar" style="width:76.9%;background:#256abf"></div>
+            <span class="bar-value">76.9%</span>
+          </div>
+          <div class="row-n">26</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Musician/Composer: 73.7% of 57 obituaries also in the NYT">
+          <div class="row-label">Musician/Composer</div>
+          <div class="track">
+            <div class="bar" style="width:73.7%;background:#256abf"></div>
+            <span class="bar-value">73.7%</span>
+          </div>
+          <div class="row-n">57</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Actor/Performer: 72.7% of 33 obituaries also in the NYT">
+          <div class="row-label">Actor/Performer</div>
+          <div class="track">
+            <div class="bar" style="width:72.7%;background:#256abf"></div>
+            <span class="bar-value">72.7%</span>
+          </div>
+          <div class="row-n">33</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Scientist/Researcher: 61.6% of 73 obituaries also in the NYT">
+          <div class="row-label">Scientist/Researcher</div>
+          <div class="track">
+            <div class="bar" style="width:61.6%;background:#3987e5"></div>
+            <span class="bar-value">61.6%</span>
+          </div>
+          <div class="row-n">73</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Academic/Educator: 60.0% of 20 obituaries also in the NYT">
+          <div class="row-label">Academic/Educator</div>
+          <div class="track">
+            <div class="bar" style="width:60.0%;background:#3987e5"></div>
+            <span class="bar-value">60.0%</span>
+          </div>
+          <div class="row-n">20</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Businessperson/Entrepreneur: 59.6% of 47 obituaries also in the NYT">
+          <div class="row-label">Businessperson/Entrepreneur</div>
+          <div class="track">
+            <div class="bar" style="width:59.6%;background:#3987e5"></div>
+            <span class="bar-value">59.6%</span>
+          </div>
+          <div class="row-n">47</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Military/War Hero: 56.1% of 57 obituaries also in the NYT">
+          <div class="row-label">Military/War Hero</div>
+          <div class="track">
+            <div class="bar" style="width:56.1%;background:#3987e5"></div>
+            <span class="bar-value">56.1%</span>
+          </div>
+          <div class="row-n">57</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Explorer/Adventurer: 56.0% of 25 obituaries also in the NYT">
+          <div class="row-label">Explorer/Adventurer</div>
+          <div class="track">
+            <div class="bar" style="width:56.0%;background:#3987e5"></div>
+            <span class="bar-value">56.0%</span>
+          </div>
+          <div class="row-n">25</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Politician/Statesman: 54.1% of 122 obituaries also in the NYT">
+          <div class="row-label">Politician/Statesman</div>
+          <div class="track">
+            <div class="bar" style="width:54.1%;background:#3987e5"></div>
+            <span class="bar-value">54.1%</span>
+          </div>
+          <div class="row-n">122</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Physician/Medical Professional: 52.6% of 19 obituaries also in the NYT">
+          <div class="row-label">Physician/Medical Professional</div>
+          <div class="track">
+            <div class="bar" style="width:52.6%;background:#3987e5"></div>
+            <span class="bar-value">52.6%</span>
+          </div>
+          <div class="row-n">19</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Activist/Humanitarian: 52.3% of 88 obituaries also in the NYT">
+          <div class="row-label">Activist/Humanitarian</div>
+          <div class="track">
+            <div class="bar" style="width:52.3%;background:#3987e5"></div>
+            <span class="bar-value">52.3%</span>
+          </div>
+          <div class="row-n">88</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Athlete/Sportsperson: 51.7% of 29 obituaries also in the NYT">
+          <div class="row-label">Athlete/Sportsperson</div>
+          <div class="track">
+            <div class="bar" style="width:51.7%;background:#3987e5"></div>
+            <span class="bar-value">51.7%</span>
+          </div>
+          <div class="row-n">29</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Economist/Financier: 43.8% of 16 obituaries also in the NYT">
+          <div class="row-label">Economist/Financier</div>
+          <div class="track">
+            <div class="bar" style="width:43.8%;background:#6da7ec"></div>
+            <span class="bar-value">43.8%</span>
+          </div>
+          <div class="row-n">16</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Religious Leader: 42.1% of 38 obituaries also in the NYT">
+          <div class="row-label">Religious Leader</div>
+          <div class="track">
+            <div class="bar" style="width:42.1%;background:#6da7ec"></div>
+            <span class="bar-value">42.1%</span>
+          </div>
+          <div class="row-n">38</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Royalty/Nobility: 42.0% of 88 obituaries also in the NYT">
+          <div class="row-label">Royalty/Nobility</div>
+          <div class="track">
+            <div class="bar" style="width:42.0%;background:#6da7ec"></div>
+            <span class="bar-value">42.0%</span>
+          </div>
+          <div class="row-n">88</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Journalist/Editor: 35.0% of 20 obituaries also in the NYT">
+          <div class="row-label">Journalist/Editor</div>
+          <div class="track">
+            <div class="bar" style="width:35.0%;background:#6da7ec"></div>
+            <span class="bar-value">35.0%</span>
+          </div>
+          <div class="row-n">20</div>
+        </div>
+        <div class="row" tabindex="0" role="listitem"
+             aria-label="Judge/Lawyer: 31.3% of 16 obituaries also in the NYT">
+          <div class="row-label">Judge/Lawyer</div>
+          <div class="track">
+            <div class="bar" style="width:31.3%;background:#9ec5f4"></div>
+            <span class="bar-value">31.3%</span>
+          </div>
+          <div class="row-n">16</div>
+        </div></div>
+  <p class="note"><strong>Read the categories, not the decimals.</strong> The category
+  label is assigned upstream by an LLM pass over the obituary text and it is noisy —
+  Mark Tully, a BBC correspondent in India, is filed under Military/War Hero, and 37%
+  of all rows land in "Other" (excluded here, along with categories under 15 rows).
+  The ranking is robust; any single category's exact percentage is not.</p>
+</section>
+
+<section>
+  <h2>Who the New York Times writes obituaries about</h2>
+  <p class="lede">Share of NYT obituaries about women, by decade, across
+  65,570 obituaries. Flat at roughly one in seven for the three decades from
+  1980, then rising sharply — 28.7% in the 2020s,
+  nearly double the 15.1% of the 1980s, and
+  still nowhere near the population.</p>
+  
+    <figure class="chart" id="c-gender">
+      <svg viewBox="0 0 720 300" role="img" aria-label="Share of NYT obituaries about women by decade">
+        <line class="axisline" x1="52" y1="260" x2="612" y2="260"/>
+        <line class="grid" x1="52" y1="260.0" x2="612" y2="260.0"/><text class="axis" x="42" y="264.0" text-anchor="end">0%</text><line class="grid" x1="52" y1="211.6" x2="612" y2="211.6"/><text class="axis" x="42" y="215.6" text-anchor="end">7%</text><line class="grid" x1="52" y1="163.2" x2="612" y2="163.2"/><text class="axis" x="42" y="167.2" text-anchor="end">14%</text><line class="grid" x1="52" y1="114.8" x2="612" y2="114.8"/><text class="axis" x="42" y="118.8" text-anchor="end">21%</text><line class="grid" x1="52" y1="66.4" x2="612" y2="66.4"/><text class="axis" x="42" y="70.4" text-anchor="end">28%</text><line class="grid" x1="52" y1="18.0" x2="612" y2="18.0"/><text class="axis" x="42" y="22.0" text-anchor="end">35%</text><text class="axis" x="52.0" y="282" text-anchor="middle">1980</text><text class="axis" x="192.0" y="282" text-anchor="middle">1990</text><text class="axis" x="332.0" y="282" text-anchor="middle">2000</text><text class="axis" x="472.0" y="282" text-anchor="middle">2010</text><text class="axis" x="612.0" y="282" text-anchor="middle">2020</text><path class="ln" d="M52.0,155.6 L192.0,149.4 L332.0,138.3 L472.0,109.3 L612.0,61.6" stroke="var(--series-women)"/><circle class="mk" cx="52.0" cy="155.6" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="192.0" cy="149.4" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="332.0" cy="138.3" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="472.0" cy="109.3" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="612.0" cy="61.6" r="4.5" fill="var(--series-women)"/><text class="direct" x="624.0" y="65.6" fill="var(--series-women)">% women</text><rect class="hit" x="-18.0" y="18" width="140.0" height="242" data-x="52.0" data-tip="1980 — % women: 15%"/><rect class="hit" x="122.0" y="18" width="140.0" height="242" data-x="192.0" data-tip="1990 — % women: 16%"/><rect class="hit" x="262.0" y="18" width="140.0" height="242" data-x="332.0" data-tip="2000 — % women: 18%"/><rect class="hit" x="402.0" y="18" width="140.0" height="242" data-x="472.0" data-tip="2010 — % women: 22%"/><rect class="hit" x="542.0" y="18" width="140.0" height="242" data-x="612.0" data-tip="2020 — % women: 29%"/>
+        <line class="crosshair" y1="18" y2="260" style="display:none"/>
+      </svg>
+      <div class="tooltip" hidden></div>
+    </figure>
+  <p class="note">Gender is inferred upstream from honorifics and pronouns in the
+  article text. That makes it a measurement of how the paper wrote about someone,
+  which is the right instrument for this question and the wrong one for any claim
+  about the person.</p>
+</section>
+
+<section>
+  <h2>And how much space they get</h2>
+  <p class="lede">Median words per obituary. Obituaries have grown roughly six times
+  longer since the 1980s — but the gap between them has almost closed. In the
+  1980s a woman's obituary ran 10.3% shorter than a
+  man's; by the 2020s, 1.9%.</p>
+  
+    <figure class="chart" id="c-words">
+      <svg viewBox="0 0 720 300" role="img" aria-label="Median obituary length by decade and gender">
+        <line class="axisline" x1="60" y1="260" x2="696" y2="260"/>
+        <line class="grid" x1="60" y1="260.0" x2="696" y2="260.0"/><text class="axis" x="50" y="264.0" text-anchor="end">0</text><line class="grid" x1="60" y1="211.6" x2="696" y2="211.6"/><text class="axis" x="50" y="215.6" text-anchor="end">240</text><line class="grid" x1="60" y1="163.2" x2="696" y2="163.2"/><text class="axis" x="50" y="167.2" text-anchor="end">480</text><line class="grid" x1="60" y1="114.8" x2="696" y2="114.8"/><text class="axis" x="50" y="118.8" text-anchor="end">720</text><line class="grid" x1="60" y1="66.4" x2="696" y2="66.4"/><text class="axis" x="50" y="70.4" text-anchor="end">960</text><line class="grid" x1="60" y1="18.0" x2="696" y2="18.0"/><text class="axis" x="50" y="22.0" text-anchor="end">1,200</text><rect class="col" x="84.2" y="224.7" width="39.4" height="35.3" rx="4" fill="var(--series-women)" tabindex="0" role="img" aria-label="1980 Women: 175"><title>1980 — Women: 175</title></rect><rect class="col" x="125.6" y="220.7" width="39.4" height="39.3" rx="4" fill="var(--series-men)" tabindex="0" role="img" aria-label="1980 Men: 195"><title>1980 — Men: 195</title></rect><text class="axis" x="123.6" y="282" text-anchor="middle">1980s</text><rect class="col" x="211.4" y="206.2" width="39.4" height="53.8" rx="4" fill="var(--series-women)" tabindex="0" role="img" aria-label="1990 Women: 267"><title>1990 — Women: 267</title></rect><rect class="col" x="252.8" y="202.7" width="39.4" height="57.3" rx="4" fill="var(--series-men)" tabindex="0" role="img" aria-label="1990 Men: 284"><title>1990 — Men: 284</title></rect><text class="axis" x="250.8" y="282" text-anchor="middle">1990s</text><rect class="col" x="338.6" y="150.1" width="39.4" height="109.9" rx="4" fill="var(--series-women)" tabindex="0" role="img" aria-label="2000 Women: 545"><title>2000 — Women: 545</title></rect><rect class="col" x="380.0" y="143.8" width="39.4" height="116.2" rx="4" fill="var(--series-men)" tabindex="0" role="img" aria-label="2000 Men: 576"><title>2000 — Men: 576</title></rect><text class="axis" x="378.0" y="282" text-anchor="middle">2000s</text><rect class="col" x="465.8" y="90.2" width="39.4" height="169.8" rx="4" fill="var(--series-women)" tabindex="0" role="img" aria-label="2010 Women: 842"><title>2010 — Women: 842</title></rect><rect class="col" x="507.2" y="87.4" width="39.4" height="172.6" rx="4" fill="var(--series-men)" tabindex="0" role="img" aria-label="2010 Men: 856"><title>2010 — Men: 856</title></rect><text class="axis" x="505.2" y="282" text-anchor="middle">2010s</text><rect class="col" x="593.0" y="47.3" width="39.4" height="212.7" rx="4" fill="var(--series-women)" tabindex="0" role="img" aria-label="2020 Women: 1,054"><title>2020 — Women: 1,054</title></rect><rect class="col" x="634.4" y="43.3" width="39.4" height="216.7" rx="4" fill="var(--series-men)" tabindex="0" role="img" aria-label="2020 Men: 1,074"><title>2020 — Men: 1,074</title></rect><text class="axis" x="632.4" y="282" text-anchor="middle">2020s</text>
+      </svg>
+    </figure>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--series-women)"></i>Women</span>
+    <span><i class="sw" style="background:var(--series-men)"></i>Men</span>
+  </div>
+</section>
+
+<div class="two">
+  <section>
+    <h2>The paper's own correction</h2>
+    <p class="lede">Since 2018 the NYT has run <em>Overlooked No More</em>: belated
+    obituaries for people it passed over when they died.</p>
+    <div class="hero" style="color:var(--series-women)">80.7%</div>
+    <p class="lede" style="margin-bottom:0">of the 275 obituaries in the series
+    are about women — against the 15.1% the paper managed
+    at the time. The series is not a coda to the chart above. It is the same
+    finding, written by the institution that produced it.</p>
+    <p class="note">222 women, 53 men,
+    2018–2026.</p>
+  </section>
+
+  <section>
+    <h2>Do the two desks converge?</h2>
+    <p class="lede">Overlap by year of Economist publication. No trend toward
+    agreement — the two desks have disagreed about roughly the same share of lives
+    for thirty years.</p>
+    
+    <figure class="chart" id="c-cover">
+      <svg viewBox="0 0 720 300" role="img" aria-label="Share also covered by the NYT by year">
+        <line class="axisline" x1="52" y1="260" x2="612" y2="260"/>
+        <line class="grid" x1="52" y1="260.0" x2="612" y2="260.0"/><text class="axis" x="42" y="264.0" text-anchor="end">0%</text><line class="grid" x1="52" y1="211.6" x2="612" y2="211.6"/><text class="axis" x="42" y="215.6" text-anchor="end">20%</text><line class="grid" x1="52" y1="163.2" x2="612" y2="163.2"/><text class="axis" x="42" y="167.2" text-anchor="end">40%</text><line class="grid" x1="52" y1="114.8" x2="612" y2="114.8"/><text class="axis" x="42" y="118.8" text-anchor="end">60%</text><line class="grid" x1="52" y1="66.4" x2="612" y2="66.4"/><text class="axis" x="42" y="70.4" text-anchor="end">80%</text><line class="grid" x1="52" y1="18.0" x2="612" y2="18.0"/><text class="axis" x="42" y="22.0" text-anchor="end">100%</text><text class="axis" x="52.0" y="282" text-anchor="middle">1997</text><text class="axis" x="148.6" y="282" text-anchor="middle">2002</text><text class="axis" x="245.1" y="282" text-anchor="middle">2007</text><text class="axis" x="341.7" y="282" text-anchor="middle">2012</text><text class="axis" x="438.2" y="282" text-anchor="middle">2017</text><text class="axis" x="534.8" y="282" text-anchor="middle">2022</text><text class="axis" x="612.0" y="282" text-anchor="middle">2026</text><path class="ln" d="M52.0,139.0 L71.3,139.0 L90.6,141.4 L109.9,148.7 L129.2,162.2 L148.6,141.4 L167.9,160.3 L187.2,173.6 L206.5,104.4 L225.8,114.8 L245.1,157.6 L264.4,125.0 L283.7,129.8 L303.0,134.4 L322.3,155.7 L341.7,127.1 L361.0,136.6 L380.3,118.4 L399.6,116.7 L418.9,121.1 L438.2,112.1 L457.5,104.6 L476.8,87.7 L496.1,97.1 L515.4,103.7 L534.8,125.0 L554.1,121.8 L573.4,112.9 L592.7,91.6 L612.0,139.0" stroke="var(--series-women)"/><circle class="mk" cx="52.0" cy="139.0" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="71.3" cy="139.0" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="90.6" cy="141.4" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="109.9" cy="148.7" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="129.2" cy="162.2" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="148.6" cy="141.4" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="167.9" cy="160.3" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="187.2" cy="173.6" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="206.5" cy="104.4" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="225.8" cy="114.8" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="245.1" cy="157.6" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="264.4" cy="125.0" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="283.7" cy="129.8" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="303.0" cy="134.4" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="322.3" cy="155.7" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="341.7" cy="127.1" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="361.0" cy="136.6" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="380.3" cy="118.4" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="399.6" cy="116.7" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="418.9" cy="121.1" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="438.2" cy="112.1" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="457.5" cy="104.6" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="476.8" cy="87.7" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="496.1" cy="97.1" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="515.4" cy="103.7" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="534.8" cy="125.0" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="554.1" cy="121.8" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="573.4" cy="112.9" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="592.7" cy="91.6" r="4.5" fill="var(--series-women)"/><circle class="mk" cx="612.0" cy="139.0" r="4.5" fill="var(--series-women)"/><text class="direct" x="624.0" y="143.0" fill="var(--series-women)">% in both</text><rect class="hit" x="42.3" y="18" width="19.3" height="242" data-x="52.0" data-tip="1997 — % in both: 50%"/><rect class="hit" x="61.7" y="18" width="19.3" height="242" data-x="71.3" data-tip="1998 — % in both: 50%"/><rect class="hit" x="81.0" y="18" width="19.3" height="242" data-x="90.6" data-tip="1999 — % in both: 49%"/><rect class="hit" x="100.3" y="18" width="19.3" height="242" data-x="109.9" data-tip="2000 — % in both: 46%"/><rect class="hit" x="119.6" y="18" width="19.3" height="242" data-x="129.2" data-tip="2001 — % in both: 40%"/><rect class="hit" x="138.9" y="18" width="19.3" height="242" data-x="148.6" data-tip="2002 — % in both: 49%"/><rect class="hit" x="158.2" y="18" width="19.3" height="242" data-x="167.9" data-tip="2003 — % in both: 41%"/><rect class="hit" x="177.5" y="18" width="19.3" height="242" data-x="187.2" data-tip="2004 — % in both: 36%"/><rect class="hit" x="196.8" y="18" width="19.3" height="242" data-x="206.5" data-tip="2005 — % in both: 64%"/><rect class="hit" x="216.1" y="18" width="19.3" height="242" data-x="225.8" data-tip="2006 — % in both: 60%"/><rect class="hit" x="235.4" y="18" width="19.3" height="242" data-x="245.1" data-tip="2007 — % in both: 42%"/><rect class="hit" x="254.8" y="18" width="19.3" height="242" data-x="264.4" data-tip="2008 — % in both: 56%"/><rect class="hit" x="274.1" y="18" width="19.3" height="242" data-x="283.7" data-tip="2009 — % in both: 54%"/><rect class="hit" x="293.4" y="18" width="19.3" height="242" data-x="303.0" data-tip="2010 — % in both: 52%"/><rect class="hit" x="312.7" y="18" width="19.3" height="242" data-x="322.3" data-tip="2011 — % in both: 43%"/><rect class="hit" x="332.0" y="18" width="19.3" height="242" data-x="341.7" data-tip="2012 — % in both: 55%"/><rect class="hit" x="351.3" y="18" width="19.3" height="242" data-x="361.0" data-tip="2013 — % in both: 51%"/><rect class="hit" x="370.6" y="18" width="19.3" height="242" data-x="380.3" data-tip="2014 — % in both: 58%"/><rect class="hit" x="389.9" y="18" width="19.3" height="242" data-x="399.6" data-tip="2015 — % in both: 59%"/><rect class="hit" x="409.2" y="18" width="19.3" height="242" data-x="418.9" data-tip="2016 — % in both: 57%"/><rect class="hit" x="428.6" y="18" width="19.3" height="242" data-x="438.2" data-tip="2017 — % in both: 61%"/><rect class="hit" x="447.9" y="18" width="19.3" height="242" data-x="457.5" data-tip="2018 — % in both: 64%"/><rect class="hit" x="467.2" y="18" width="19.3" height="242" data-x="476.8" data-tip="2019 — % in both: 71%"/><rect class="hit" x="486.5" y="18" width="19.3" height="242" data-x="496.1" data-tip="2020 — % in both: 67%"/><rect class="hit" x="505.8" y="18" width="19.3" height="242" data-x="515.4" data-tip="2021 — % in both: 65%"/><rect class="hit" x="525.1" y="18" width="19.3" height="242" data-x="534.8" data-tip="2022 — % in both: 56%"/><rect class="hit" x="544.4" y="18" width="19.3" height="242" data-x="554.1" data-tip="2023 — % in both: 57%"/><rect class="hit" x="563.7" y="18" width="19.3" height="242" data-x="573.4" data-tip="2024 — % in both: 61%"/><rect class="hit" x="583.0" y="18" width="19.3" height="242" data-x="592.7" data-tip="2025 — % in both: 70%"/><rect class="hit" x="602.3" y="18" width="19.3" height="242" data-x="612.0" data-tip="2026 — % in both: 50%"/>
+        <line class="crosshair" y1="18" y2="260" style="display:none"/>
+      </svg>
+      <div class="tooltip" hidden></div>
+    </figure>
+  </section>
+</div>
+
+<section>
+  <h2>684 people the Economist obituarised and the New York Times did not</h2>
+  <p class="lede">The gap as a list rather than a percentage, most recent first. Few are
+  obscure. Most are simply notable somewhere other than the United States — and reading
+  the names is the fastest way to see what a national paper's idea of importance leaves
+  out. Showing the 400 most recent.</p>
+  <input class="search" id="q" type="search" placeholder="Filter by name, category or headline…"
+         aria-label="Filter the list">
+  <div class="tablewrap">
+    <table id="tbl"><thead><tr>
+      <th>Name</th><th>Category</th><th>Age</th><th>Economist</th><th>Obituary</th>
+    </tr></thead><tbody>
+      <tr><td>Craig Venter</td><td>Scientist/Researcher</td>
+          <td class="num">79</td>
+          <td class="dt">2026-05-01</td>
+          <td><a href="https://www.economist.com/obituary/2026/05/01/craig-venter-raced-to-decode-the-human-genome" target="_blank" rel="noopener">Craig Venter raced to decode the human genome</a></td></tr>
+      <tr><td>Mark Mobius</td><td>Economist/Financier</td>
+          <td class="num">89</td>
+          <td class="dt">2026-04-23</td>
+          <td><a href="https://www.economist.com/obituary/2026/04/23/mark-mobius-dared-to-go-where-few-others-did" target="_blank" rel="noopener">Mark Mobius dared to go where few others did</a></td></tr>
+      <tr><td>Nick Pope</td><td>Religious Leader</td>
+          <td class="num">60</td>
+          <td class="dt">2026-04-16</td>
+          <td><a href="https://www.economist.com/obituary/2026/04/16/nick-pope-investigated-ufos-for-the-ministry-of-defence" target="_blank" rel="noopener">Nick Pope investigated UFOs for the Ministry of Defence</a></td></tr>
+      <tr><td>Semyon Gluzman</td><td>Activist/Humanitarian</td>
+          <td class="num">79</td>
+          <td class="dt">2026-04-09</td>
+          <td><a href="https://www.economist.com/obituary/2026/04/09/semyon-gluzman-defied-the-abuse-of-psychiatry-by-the-ussr" target="_blank" rel="noopener">Semyon Gluzman defied the abuse of psychiatry by the USSR</a></td></tr>
+      <tr><td>Nick White</td><td>Physician/Medical Professional</td>
+          <td class="num">74</td>
+          <td class="dt">2026-03-12</td>
+          <td><a href="https://www.economist.com/obituary/2026/03/12/nick-white-was-a-hero-of-mankinds-oldest-war" target="_blank" rel="noopener">Nick White was a hero of mankind’s oldest war</a></td></tr>
+      <tr><td>Ali Khamenei</td><td>Politician/Statesman</td>
+          <td class="num">86</td>
+          <td class="dt">2026-03-03</td>
+          <td><a href="https://www.economist.com/obituary/2026/03/03/ali-khamenei-hoped-his-legacy-might-last-for-ever" target="_blank" rel="noopener">Ali Khamenei hoped his legacy might last for ever</a></td></tr>
+      <tr><td>Mark Tully</td><td>Military/War Hero</td>
+          <td class="num">90</td>
+          <td class="dt">2026-01-28</td>
+          <td><a href="https://www.economist.com/obituary/2026/01/28/mark-tully-spoke-to-indians-as-one-of-them" target="_blank" rel="noopener">Mark Tully spoke to Indians as one of them</a></td></tr>
+      <tr><td>Cecilia Giménez</td><td>Other</td>
+          <td class="num">94</td>
+          <td class="dt">2026-01-22</td>
+          <td><a href="https://www.economist.com/obituary/2026/01/22/cecilia-gimenez-only-meant-to-be-helpful" target="_blank" rel="noopener">Cecilia Giménez only meant to be helpful</a></td></tr>
+      <tr><td>Nuno Loureiro</td><td>Other</td>
+          <td class="num">47</td>
+          <td class="dt">2026-01-08</td>
+          <td><a href="https://www.economist.com/obituary/2026/01/08/nuno-loureiro-hoped-to-replicate-the-energy-of-the-sun" target="_blank" rel="noopener">Nuno Loureiro hoped to replicate the energy of the Sun</a></td></tr>
+      <tr><td>He Yanxin</td><td>Other</td>
+          <td class="num">86</td>
+          <td class="dt">2025-11-27</td>
+          <td><a href="https://www.economist.com/obituary/2025/11/27/he-yanxin-was-the-steward-of-a-women-only-language" target="_blank" rel="noopener">He Yanxin was the steward of a women-only language</a></td></tr>
+      <tr><td>James Watson</td><td>Scientist/Researcher</td>
+          <td class="num">97</td>
+          <td class="dt">2025-11-13</td>
+          <td><a href="https://www.economist.com/obituary/2025/11/13/james-watson-was-stunned-by-the-beauty-of-the-double-helix" target="_blank" rel="noopener">James Watson was stunned by the beauty of the double helix</a></td></tr>
+      <tr><td>Kim Seong Min</td><td>Activist/Humanitarian</td>
+          <td class="num">63</td>
+          <td class="dt">2025-09-25</td>
+          <td><a href="https://www.economist.com/obituary/2025/09/25/kim-seong-min-risked-everything-to-escape-from-north-korea" target="_blank" rel="noopener">Kim Seong Min risked everything to escape from North Korea</a></td></tr>
+      <tr><td>Steve Shirley</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">91</td>
+          <td class="dt">2025-09-04</td>
+          <td><a href="https://www.economist.com/obituary/2025/09/04/steve-shirley-countered-sexism-by-founding-her-own-company" target="_blank" rel="noopener">Steve Shirley countered sexism by founding her own company</a></td></tr>
+      <tr><td>Sen Genshitsu</td><td>Religious Leader</td>
+          <td class="num">102</td>
+          <td class="dt">2025-08-28</td>
+          <td><a href="https://www.economist.com/obituary/2025/08/28/sen-genshitsu-spread-peace-through-sipping" target="_blank" rel="noopener">Sen Genshitsu spread peace through sipping</a></td></tr>
+      <tr><td>Fr Patrick Ryan,</td><td>Religious Leader</td>
+          <td class="num">94</td>
+          <td class="dt">2025-08-07</td>
+          <td><a href="https://www.economist.com/obituary/2025/08/07/fr-patrick-ryan-the-devils-disciple-improved-ira-bomb-making" target="_blank" rel="noopener">Fr Patrick Ryan, the “Devil’s Disciple”, improved IRA bomb-making</a></td></tr>
+      <tr><td>Simon Groot</td><td>Scientist/Researcher</td>
+          <td class="num">90</td>
+          <td class="dt">2025-07-17</td>
+          <td><a href="https://www.economist.com/obituary/2025/07/17/simon-groot-scattered-better-plant-seeds-across-the-world" target="_blank" rel="noopener">Simon Groot scattered better plant seeds across the world</a></td></tr>
+      <tr><td>Violeta Chamorro</td><td>Politician/Statesman</td>
+          <td class="num">95</td>
+          <td class="dt">2025-06-26</td>
+          <td><a href="https://www.economist.com/obituary/2025/06/26/violeta-chamorro-was-a-mother-first-a-ruler-second" target="_blank" rel="noopener">Violeta Chamorro was a mother first, a ruler second</a></td></tr>
+      <tr><td>Álvaro Mangino</td><td>Holocaust/WWII Survivor</td>
+          <td class="num">71</td>
+          <td class="dt">2025-05-15</td>
+          <td><a href="https://www.economist.com/obituary/2025/05/15/alvaro-mangino-survived-a-plane-crash-by-eating-his-companions" target="_blank" rel="noopener">Álvaro Mangino survived a plane crash by eating his companions</a></td></tr>
+      <tr><td>Martin Graham</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">83</td>
+          <td class="dt">2025-05-01</td>
+          <td><a href="https://www.economist.com/obituary/2025/05/01/martin-graham-was-determined-to-see-his-dream-come-true" target="_blank" rel="noopener">Martin Graham was determined to see his dream come true</a></td></tr>
+      <tr><td>Pope Francis</td><td>Religious Leader</td>
+          <td class="num">88</td>
+          <td class="dt">2025-04-21</td>
+          <td><a href="https://www.economist.com/obituary/2025/04/21/pope-francis-changed-the-catholic-church-but-not-as-much-as-he-hoped" target="_blank" rel="noopener">Pope Francis changed the Catholic church, but not as much as he hoped</a></td></tr>
+      <tr><td>George Foreman’s</td><td>Athlete/Sportsperson</td>
+          <td class="num">76</td>
+          <td class="dt">2025-04-03</td>
+          <td><a href="https://www.economist.com/obituary/2025/04/03/george-foremans-career-was-about-resurrection" target="_blank" rel="noopener">George Foreman’s career was about resurrection</a></td></tr>
+      <tr><td>Richard Fortey</td><td>Author/Writer</td>
+          <td class="num">79</td>
+          <td class="dt">2025-03-20</td>
+          <td><a href="https://www.economist.com/obituary/2025/03/20/richard-fortey-remade-the-world-with-fossils" target="_blank" rel="noopener">Richard Fortey remade the world with fossils</a></td></tr>
+      <tr><td>Stitch</td><td>Holocaust/WWII Survivor</td>
+          <td class="num">113</td>
+          <td class="dt">2025-03-06</td>
+          <td><a href="https://www.economist.com/obituary/2025/03/06/stitch-by-stitch-rose-girone-kept-her-family-going" target="_blank" rel="noopener">Stitch by stitch, Rose Girone kept her family going</a></td></tr>
+      <tr><td>Brother Harold Palmer</td><td>Other</td>
+          <td class="num">93</td>
+          <td class="dt">2024-12-19</td>
+          <td><a href="https://www.economist.com/obituary/2024/12/19/brother-harold-palmer-lived-alone-in-the-wilds-by-choice" target="_blank" rel="noopener">Brother Harold Palmer lived alone in the wilds by choice</a></td></tr>
+      <tr><td>John Kinsel</td><td>Military/War Hero</td>
+          <td class="num">107</td>
+          <td class="dt">2024-12-05</td>
+          <td><a href="https://www.economist.com/obituary/2024/12/05/john-kinsel-used-his-own-language-to-fool-the-japanese" target="_blank" rel="noopener">John Kinsel used his own language to fool the Japanese</a></td></tr>
+      <tr><td>Celeste Caeiro’s</td><td>Chef/Restaurateur</td>
+          <td class="num">91</td>
+          <td class="dt">2024-11-28</td>
+          <td><a href="https://www.economist.com/obituary/2024/11/28/celeste-caeiros-small-gesture-named-a-revolution" target="_blank" rel="noopener">Celeste Caeiro’s small gesture named a revolution</a></td></tr>
+      <tr><td>Yoshioka Masamitsu</td><td>Other</td>
+          <td class="num">106</td>
+          <td class="dt">2024-10-09</td>
+          <td><a href="https://www.economist.com/obituary/2024/10/09/yoshioka-masamitsu-saw-pearl-harbor-from-the-air" target="_blank" rel="noopener">Yoshioka Masamitsu saw Pearl Harbor from the air</a></td></tr>
+      <tr><td>Francisco Lopera’s</td><td>Holocaust/WWII Survivor</td>
+          <td class="num">73</td>
+          <td class="dt">2024-09-18</td>
+          <td><a href="https://www.economist.com/obituary/2024/09/18/francisco-loperas-travels-in-the-andes-began-to-solve-a-great-mystery" target="_blank" rel="noopener">Francisco Lopera’s travels in the Andes began to solve a great mystery</a></td></tr>
+      <tr><td>Inna Solovyova</td><td>Actor/Performer</td>
+          <td class="num">96</td>
+          <td class="dt">2024-08-08</td>
+          <td><a href="https://www.economist.com/obituary/2024/08/08/inna-solovyova-studied-both-stagecraft-and-the-russian-soul" target="_blank" rel="noopener">Inna Solovyova studied both stagecraft and the Russian soul</a></td></tr>
+      <tr><td>Edna O’Brien’s</td><td>Author/Writer</td>
+          <td class="num">93</td>
+          <td class="dt">2024-07-31</td>
+          <td><a href="https://www.economist.com/obituary/2024/07/31/edna-obriens-books-scandalised-ireland" target="_blank" rel="noopener">Edna O’Brien’s books scandalised Ireland</a></td></tr>
+      <tr><td>Thomas Neff’s</td><td>Scientist/Researcher</td>
+          <td class="num">80</td>
+          <td class="dt">2024-07-25</td>
+          <td><a href="https://www.economist.com/obituary/2024/07/25/thomas-neffs-idea-rid-the-world-of-a-third-of-its-nuclear-warheads" target="_blank" rel="noopener">Thomas Neff’s idea rid the world of a third of its nuclear warheads</a></td></tr>
+      <tr><td>Dr Ruth</td><td>Physician/Medical Professional</td>
+          <td class="num">96</td>
+          <td class="dt">2024-07-17</td>
+          <td><a href="https://www.economist.com/obituary/2024/07/17/dr-ruth-aimed-to-shake-america-out-of-its-puritan-ways" target="_blank" rel="noopener">Dr Ruth aimed to shake America out of its puritan ways</a></td></tr>
+      <tr><td>Pål Enger</td><td>Athlete/Sportsperson</td>
+          <td class="num">57</td>
+          <td class="dt">2024-07-10</td>
+          <td><a href="https://www.economist.com/obituary/2024/07/10/pal-enger-never-quite-knew-why-he-had-to-steal-the-scream" target="_blank" rel="noopener">Pål Enger never quite knew why he had to steal “The Scream”</a></td></tr>
+      <tr><td>Willie Mays’s</td><td>Philosopher/Intellectual</td>
+          <td class="num">93</td>
+          <td class="dt">2024-06-26</td>
+          <td><a href="https://www.economist.com/obituary/2024/06/26/willie-mayss-philosophy-was-simple-they-throw-the-ball-i-hit-the-ball" target="_blank" rel="noopener">Willie Mays’s philosophy was simple: They throw the ball, I hit the ball</a></td></tr>
+      <tr><td>Birubala Rabha</td><td>Activist/Humanitarian</td>
+          <td class="num">75</td>
+          <td class="dt">2024-06-20</td>
+          <td><a href="https://www.economist.com/obituary/2024/06/20/birubala-rabha-fought-to-end-the-stigmatisation-of-women" target="_blank" rel="noopener">Birubala Rabha fought to end the stigmatisation of women</a></td></tr>
+      <tr><td>William Anders</td><td>Explorer/Adventurer</td>
+          <td class="num">90</td>
+          <td class="dt">2024-06-12</td>
+          <td><a href="https://www.economist.com/obituary/2024/06/12/william-anders-took-the-photo-that-kicked-off-the-environmental-movement" target="_blank" rel="noopener">William Anders took the photo that kicked off the environmental movement</a></td></tr>
+      <tr><td>June Mendoza</td><td>Artist/Painter/Sculptor</td>
+          <td class="num">99</td>
+          <td class="dt">2024-05-29</td>
+          <td><a href="https://www.economist.com/obituary/2024/05/29/june-mendoza-captured-both-the-famous-and-the-unknown" target="_blank" rel="noopener">June Mendoza captured both the famous and the unknown</a></td></tr>
+      <tr><td>Akebono</td><td>Athlete/Sportsperson</td>
+          <td class="num">54</td>
+          <td class="dt">2024-04-18</td>
+          <td><a href="https://www.economist.com/obituary/2024/04/18/akebono-was-the-first-foreign-born-grand-champion-of-sumo" target="_blank" rel="noopener">Akebono was the first foreign-born grand champion of sumo</a></td></tr>
+      <tr><td>Paul Alexander</td><td>Author/Writer</td>
+          <td class="num">78</td>
+          <td class="dt">2024-04-03</td>
+          <td><a href="https://www.economist.com/obituary/2024/04/03/paul-alexander-lived-longer-than-anyone-in-an-iron-lung" target="_blank" rel="noopener">Paul Alexander lived longer than anyone in an iron lung</a></td></tr>
+      <tr><td>Frans</td><td>Scientist/Researcher</td>
+          <td class="num">75</td>
+          <td class="dt">2024-03-20</td>
+          <td><a href="https://www.economist.com/obituary/2024/03/20/frans-de-waal-taught-the-world-that-animals-had-emotions" target="_blank" rel="noopener">Frans de Waal taught the world that animals had emotions</a></td></tr>
+      <tr><td>Toriyama Akira</td><td>Author/Writer</td>
+          <td class="num">68</td>
+          <td class="dt">2024-03-14</td>
+          <td><a href="https://www.economist.com/obituary/2024/03/14/toriyama-akira-was-probably-japans-greatest-manga-master" target="_blank" rel="noopener">Toriyama Akira was probably Japan’s greatest manga master</a></td></tr>
+      <tr><td>Alexei Navalny</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2024-02-22</td>
+          <td><a href="https://www.economist.com/obituary/2024/02/22/alexei-navalny-didnt-just-defy-putin-he-showed-up-his-depravity" target="_blank" rel="noopener">Alexei Navalny didn’t just defy Putin—he showed up his depravity</a></td></tr>
+      <tr><td>Rosemary Smith</td><td>Royalty/Nobility</td>
+          <td class="num">86</td>
+          <td class="dt">2024-02-07</td>
+          <td><a href="https://www.economist.com/obituary/2024/02/07/rosemary-smith-set-out-to-prove-that-women-drivers-could-do-as-well-as-men" target="_blank" rel="noopener">Rosemary Smith set out to prove that women drivers could do as well as men</a></td></tr>
+      <tr><td>Eric Freeman</td><td>Other</td>
+          <td class="num">91</td>
+          <td class="dt">2023-12-19</td>
+          <td><a href="https://www.economist.com/obituary/2023/12/19/eric-freeman-hoped-to-save-the-gloucestershire-of-old" target="_blank" rel="noopener">Eric Freeman hoped to save the Gloucestershire of old</a></td></tr>
+      <tr><td>Elinor Otto</td><td>Other</td>
+          <td class="num">104</td>
+          <td class="dt">2023-11-22</td>
+          <td><a href="https://www.economist.com/obituary/2023/11/22/elinor-otto-did-not-realise-what-giant-strides-she-was-making-for-women" target="_blank" rel="noopener">Elinor Otto did not realise what giant strides she was making for women</a></td></tr>
+      <tr><td>Vivian Silver</td><td>Military/War Hero</td>
+          <td class="num">74</td>
+          <td class="dt">2023-11-15</td>
+          <td><a href="https://www.economist.com/obituary/2023/11/15/vivian-silver-knew-no-good-could-ever-come-of-war" target="_blank" rel="noopener">Vivian Silver knew no good could ever come of war</a></td></tr>
+      <tr><td>Rushdi Sarraj</td><td>Journalist/Editor</td>
+          <td class="num">—</td>
+          <td class="dt">2023-10-26</td>
+          <td><a href="https://www.economist.com/obituary/2023/10/26/rushdi-sarraj-loved-to-record-what-others-did-not-or-would-not-see" target="_blank" rel="noopener">Rushdi Sarraj loved to record what others did not or would not see</a></td></tr>
+      <tr><td>Ofir Libstein</td><td>Politician/Statesman</td>
+          <td class="num">50</td>
+          <td class="dt">2023-10-19</td>
+          <td><a href="https://www.economist.com/obituary/2023/10/19/ofir-libstein-had-extraordinary-dreams-for-his-small-patch" target="_blank" rel="noopener">Ofir Libstein had extraordinary dreams for his small patch</a></td></tr>
+      <tr><td>Muhammad Amir Muhammad Khan</td><td>Politician/Statesman</td>
+          <td class="num">80</td>
+          <td class="dt">2023-10-12</td>
+          <td><a href="https://www.economist.com/obituary/2023/10/12/muhammad-amir-muhammad-khan-fought-indias-government-for-five-decades" target="_blank" rel="noopener">Muhammad Amir Muhammad Khan fought India’s government for five decades</a></td></tr>
+      <tr><td>Andriy Pilshchykov</td><td>Military/War Hero</td>
+          <td class="num">30</td>
+          <td class="dt">2023-08-30</td>
+          <td><a href="https://www.economist.com/obituary/2023/08/30/andriy-pilshchykov-pleaded-for-f-16s-to-be-sent-to-ukraine" target="_blank" rel="noopener">Andriy Pilshchykov pleaded for F-16s to be sent to Ukraine</a></td></tr>
+      <tr><td>Bindeshwar Pathak</td><td>Other</td>
+          <td class="num">80</td>
+          <td class="dt">2023-08-24</td>
+          <td><a href="https://www.economist.com/obituary/2023/08/24/bindeshwar-pathak-realised-that-indias-future-depended-on-toilets" target="_blank" rel="noopener">Bindeshwar Pathak realised that India’s future depended on toilets</a></td></tr>
+      <tr><td>Richard Simpson</td><td>Royalty/Nobility</td>
+          <td class="num">93</td>
+          <td class="dt">2023-08-17</td>
+          <td><a href="https://www.economist.com/obituary/2023/08/17/richard-simpson-strove-to-balance-buyers-against-manufacturers" target="_blank" rel="noopener">Richard Simpson strove to balance buyers against manufacturers</a></td></tr>
+      <tr><td>Victoria Amelina</td><td>Activist/Humanitarian</td>
+          <td class="num">—</td>
+          <td class="dt">2023-07-13</td>
+          <td><a href="https://www.economist.com/obituary/2023/07/13/victoria-amelina-explored-a-land-of-atrocities-and-secrets" target="_blank" rel="noopener">Victoria Amelina explored a land of atrocities and secrets</a></td></tr>
+      <tr><td>Vera Putina</td><td>Other</td>
+          <td class="num">97</td>
+          <td class="dt">2023-06-08</td>
+          <td><a href="https://www.economist.com/obituary/2023/06/08/vera-putina-claimed-to-be-vladimir-putins-real-mother" target="_blank" rel="noopener">Vera Putina claimed to be Vladimir Putin’s real mother</a></td></tr>
+      <tr><td>Ranajit Guha</td><td>Academic/Educator</td>
+          <td class="num">99</td>
+          <td class="dt">2023-05-11</td>
+          <td><a href="https://www.economist.com/obituary/2023/05/11/ranajit-guha-revolutionised-the-study-of-indias-past" target="_blank" rel="noopener">Ranajit Guha revolutionised the study of India’s past</a></td></tr>
+      <tr><td>Carolyn Bryant’s</td><td>Military/War Hero</td>
+          <td class="num">88</td>
+          <td class="dt">2023-05-04</td>
+          <td><a href="https://www.economist.com/obituary/2023/05/04/carolyn-bryants-was-the-testimony-that-doomed-emmett-till" target="_blank" rel="noopener">Carolyn Bryant’s was the testimony that doomed Emmett Till</a></td></tr>
+      <tr><td>Barry Humphries, creator and manager of Dame Edna Everage,</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2023-04-27</td>
+          <td><a href="https://www.economist.com/obituary/2023/04/27/barry-humphries-creator-and-manager-of-dame-edna-everage-died-on-april-22nd-aged-89" target="_blank" rel="noopener">Barry Humphries, creator and manager of Dame Edna Everage, died on April 22nd, aged 89</a></td></tr>
+      <tr><td>Gordon Moore’s</td><td>Scientist/Researcher</td>
+          <td class="num">94</td>
+          <td class="dt">2023-03-30</td>
+          <td><a href="https://www.economist.com/obituary/2023/03/30/gordon-moores-law-was-the-spur-that-drove-the-digital-revolution" target="_blank" rel="noopener">Gordon Moore’s law was the spur that drove the digital revolution</a></td></tr>
+      <tr><td>Oe Kenzaburo</td><td>Activist/Humanitarian</td>
+          <td class="num">88</td>
+          <td class="dt">2023-03-16</td>
+          <td><a href="https://www.economist.com/obituary/2023/03/16/oe-kenzaburo-was-made-a-writer-by-a-family-crisis" target="_blank" rel="noopener">Oe Kenzaburo was made a writer by a family crisis</a></td></tr>
+      <tr><td>Justin Schmidt</td><td>Scientist/Researcher</td>
+          <td class="num">75</td>
+          <td class="dt">2023-03-09</td>
+          <td><a href="https://www.economist.com/obituary/2023/03/09/justin-schmidt-made-a-lifetime-study-of-insects-that-attack-us" target="_blank" rel="noopener">Justin Schmidt made a lifetime study of insects that attack us</a></td></tr>
+      <tr><td>Bernard Ingham</td><td>Journalist/Editor</td>
+          <td class="num">90</td>
+          <td class="dt">2023-03-02</td>
+          <td><a href="https://www.economist.com/obituary/2023/03/02/bernard-ingham-and-betty-boothroyd-ensured-democracy-worked-as-it-should" target="_blank" rel="noopener">Bernard Ingham and Betty Boothroyd ensured democracy worked as it should</a></td></tr>
+      <tr><td>Gradually,</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2023-02-23</td>
+          <td><a href="https://www.economist.com/obituary/2023/02/23/gradually-the-besieged-city-of-bakhmut-is-being-abandoned-by-everyone" target="_blank" rel="noopener">Gradually, the besieged city of Bakhmut is being abandoned by everyone</a></td></tr>
+      <tr><td>Maya Widmaier-Picasso</td><td>Artist/Painter/Sculptor</td>
+          <td class="num">87</td>
+          <td class="dt">2023-02-16</td>
+          <td><a href="https://www.economist.com/obituary/2023/02/16/maya-widmaier-picasso-helped-to-revive-her-fathers-creativity" target="_blank" rel="noopener">Maya Widmaier-Picasso helped to revive her father’s creativity</a></td></tr>
+      <tr><td>Gina Lollobrigida’s</td><td>Actor/Performer</td>
+          <td class="num">95</td>
+          <td class="dt">2023-02-02</td>
+          <td><a href="https://www.economist.com/obituary/2023/02/02/gina-lollobrigidas-ambition-was-her-strength-and-her-weakness" target="_blank" rel="noopener">Gina Lollobrigida’s ambition was her strength and her weakness</a></td></tr>
+      <tr><td>Daniel Brush’s</td><td>Other</td>
+          <td class="num">75</td>
+          <td class="dt">2022-12-20</td>
+          <td><a href="https://www.economist.com/obituary/2022/12/20/daniel-brushs-drive-to-understand-beauty-led-him-to-the-life-of-a-hermit" target="_blank" rel="noopener">Daniel Brush’s drive to understand beauty led him to the life of a hermit</a></td></tr>
+      <tr><td>Fifteen</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2022-12-17</td>
+          <td><a href="https://www.economist.com/obituary/2022/12/17/fifteen-notable-lives-lost-in-2022" target="_blank" rel="noopener">Fifteen notable lives lost in 2022</a></td></tr>
+      <tr><td>Squadron Leader Johnny Johnson</td><td>Military/War Hero</td>
+          <td class="num">101</td>
+          <td class="dt">2022-12-15</td>
+          <td><a href="https://www.economist.com/obituary/2022/12/15/squadron-leader-johnny-johnson-longed-to-give-hitler-a-bloody-nose" target="_blank" rel="noopener">Squadron Leader Johnny Johnson longed to give Hitler a bloody nose</a></td></tr>
+      <tr><td>Hebe</td><td>Activist/Humanitarian</td>
+          <td class="num">93</td>
+          <td class="dt">2022-11-24</td>
+          <td><a href="https://www.economist.com/obituary/2022/11/24/hebe-de-bonafini-lived-through-the-lives-of-her-sons" target="_blank" rel="noopener">Hebe de Bonafini lived through the lives of her sons</a></td></tr>
+      <tr><td>Shyam Saran Negi</td><td>Other</td>
+          <td class="num">105</td>
+          <td class="dt">2022-11-10</td>
+          <td><a href="https://www.economist.com/obituary/2022/11/10/shyam-saran-negi-never-failed-in-his-democratic-duty" target="_blank" rel="noopener">Shyam Saran Negi never failed in his democratic duty</a></td></tr>
+      <tr><td>Yurii Kerpatenko</td><td>Musician/Composer</td>
+          <td class="num">46</td>
+          <td class="dt">2022-10-20</td>
+          <td><a href="https://www.economist.com/obituary/2022/10/20/yurii-kerpatenko-refused-to-bow-to-russian-orders" target="_blank" rel="noopener">Yurii Kerpatenko refused to bow to Russian orders</a></td></tr>
+      <tr><td>Andrew van der Bijl</td><td>Religious Leader</td>
+          <td class="num">94</td>
+          <td class="dt">2022-10-06</td>
+          <td><a href="https://www.economist.com/obituary/2022/10/06/brother-andrew-secretly-carried-bibles-behind-the-iron-curtain" target="_blank" rel="noopener">Brother Andrew secretly carried Bibles behind the Iron Curtain</a></td></tr>
+      <tr><td>Mikhail Gorbachev</td><td>Politician/Statesman</td>
+          <td class="num">91</td>
+          <td class="dt">2022-08-30</td>
+          <td><a href="https://www.economist.com/obituary/2022/08/30/mikhail-gorbachev-did-not-mean-the-soviet-union-to-end-that-way" target="_blank" rel="noopener">Mikhail Gorbachev did not mean the Soviet Union to end that way</a></td></tr>
+      <tr><td>Ko Jimmy</td><td>Activist/Humanitarian</td>
+          <td class="num">—</td>
+          <td class="dt">2022-07-27</td>
+          <td><a href="https://www.economist.com/obituary/2022/07/27/ko-jimmy-was-determined-to-make-myanmar-free" target="_blank" rel="noopener">Ko Jimmy was determined to make Myanmar free</a></td></tr>
+      <tr><td>Abe Shinzo</td><td>Politician/Statesman</td>
+          <td class="num">67</td>
+          <td class="dt">2022-07-14</td>
+          <td><a href="https://www.economist.com/obituary/2022/07/14/abe-shinzo-believed-that-japan-should-assert-itself-in-the-world" target="_blank" rel="noopener">Abe Shinzo believed that Japan should assert itself in the world</a></td></tr>
+      <tr><td>Roman Ratushny</td><td>Activist/Humanitarian</td>
+          <td class="num">24</td>
+          <td class="dt">2022-06-22</td>
+          <td><a href="https://www.economist.com/obituary/2022/06/22/roman-ratushny-believed-in-a-better-purer-ukraine" target="_blank" rel="noopener">Roman Ratushny believed in a better, purer Ukraine</a></td></tr>
+      <tr><td>Lester Piggott</td><td>Athlete/Sportsperson</td>
+          <td class="num">86</td>
+          <td class="dt">2022-06-14</td>
+          <td><a href="https://www.economist.com/obituary/2022/06/14/lester-piggott-had-only-one-aim-in-view" target="_blank" rel="noopener">Lester Piggott had only one aim in view</a></td></tr>
+      <tr><td>Lawrence MacEwen</td><td>Other</td>
+          <td class="num">80</td>
+          <td class="dt">2022-05-26</td>
+          <td><a href="https://www.economist.com/obituary/2022/05/26/lawrence-macewen-made-a-tiny-island-prosper" target="_blank" rel="noopener">Lawrence MacEwen made a tiny island prosper</a></td></tr>
+      <tr><td>Saotome Katsumoto</td><td>Author/Writer</td>
+          <td class="num">90</td>
+          <td class="dt">2022-05-19</td>
+          <td><a href="https://www.economist.com/obituary/2022/05/19/saotome-katsumoto-insisted-that-japan-should-not-forget" target="_blank" rel="noopener">Saotome Katsumoto insisted that Japan should not forget</a></td></tr>
+      <tr><td>Ron Galella, the original paparazzo,</td><td>Journalist/Editor</td>
+          <td class="num">—</td>
+          <td class="dt">2022-05-14</td>
+          <td><a href="https://www.economist.com/obituary/2022/05/14/ron-galella-the-original-paparazzo-died-on-april-30th-aged-91" target="_blank" rel="noopener">Ron Galella, the original paparazzo, died on April 30th, aged 91</a></td></tr>
+      <tr><td>Vladimir Zhirinovsky’s</td><td>Judge/Lawyer</td>
+          <td class="num">—</td>
+          <td class="dt">2022-04-16</td>
+          <td><a href="https://www.economist.com/obituary/2022/04/16/vladimir-zhirinovskys-highly-methodical-madness" target="_blank" rel="noopener">Vladimir Zhirinovsky’s highly methodical madness</a></td></tr>
+      <tr><td>Mario Terán</td><td>Military/War Hero</td>
+          <td class="num">80</td>
+          <td class="dt">2022-04-09</td>
+          <td><a href="https://www.economist.com/obituary/2022/04/09/mario-teran-was-the-man-sent-to-kill-che-guevara" target="_blank" rel="noopener">Mario Terán was the man sent to kill Che Guevara</a></td></tr>
+      <tr><td>Autherine Lucy</td><td>Activist/Humanitarian</td>
+          <td class="num">92</td>
+          <td class="dt">2022-03-26</td>
+          <td><a href="https://www.economist.com/obituary/2022/03/26/autherine-lucy-was-an-unlikely-pioneer" target="_blank" rel="noopener">Autherine Lucy was an unlikely pioneer</a></td></tr>
+      <tr><td>Pasha Lee</td><td>Actor/Performer</td>
+          <td class="num">33</td>
+          <td class="dt">2022-03-19</td>
+          <td><a href="https://www.economist.com/obituary/2022/03/19/pasha-lee-went-from-screen-idol-to-volunteer" target="_blank" rel="noopener">Pasha Lee went from Ukrainian screen idol to volunteer</a></td></tr>
+      <tr><td>Cristina Calderón</td><td>Other</td>
+          <td class="num">93</td>
+          <td class="dt">2022-03-05</td>
+          <td><a href="https://www.economist.com/obituary/2022/03/05/cristina-calderon-was-the-only-full-blooded-member-of-her-people" target="_blank" rel="noopener">Cristina Calderón was the only full-blooded member of her people</a></td></tr>
+      <tr><td>John Hare</td><td>Explorer/Adventurer</td>
+          <td class="num">87</td>
+          <td class="dt">2022-02-19</td>
+          <td><a href="https://www.economist.com/obituary/2022/02/19/john-hare-devoted-his-life-to-saving-the-gobis-wild-camels" target="_blank" rel="noopener">John Hare devoted his life to saving the Gobi’s wild camels</a></td></tr>
+      <tr><td>Jean-Jacques Savin</td><td>Explorer/Adventurer</td>
+          <td class="num">75</td>
+          <td class="dt">2022-02-05</td>
+          <td><a href="https://www.economist.com/obituary/2022/02/05/jean-jacques-savin-wanted-to-defy-old-age" target="_blank" rel="noopener">Jean-Jacques Savin wanted to defy old age</a></td></tr>
+      <tr><td>Charles McGee</td><td>Military/War Hero</td>
+          <td class="num">102</td>
+          <td class="dt">2022-01-22</td>
+          <td><a href="https://www.economist.com/obituary/2022/01/22/charles-mcgee-faced-adversity-at-home-as-much-as-abroad" target="_blank" rel="noopener">Charles McGee faced adversity at home as much as abroad</a></td></tr>
+      <tr><td>Rossana Banti</td><td>Military/War Hero</td>
+          <td class="num">96</td>
+          <td class="dt">2021-11-27</td>
+          <td><a href="https://www.economist.com/obituary/2021/11/27/rossana-banti-fought-to-free-italy-with-laughter-as-well-as-weapons" target="_blank" rel="noopener">Rossana Banti fought to free Italy with laughter as well as weapons</a></td></tr>
+      <tr><td>F.W.</td><td>Politician/Statesman</td>
+          <td class="num">85</td>
+          <td class="dt">2021-11-20</td>
+          <td><a href="https://www.economist.com/obituary/2021/11/20/fw-de-klerk-had-to-abandon-what-his-ancestors-had-believed-in" target="_blank" rel="noopener">F.W. de Klerk had to abandon what his ancestors had believed in</a></td></tr>
+      <tr><td>Aaron Beck</td><td>Other</td>
+          <td class="num">100</td>
+          <td class="dt">2021-11-13</td>
+          <td><a href="https://www.economist.com/obituary/2021/11/13/aaron-beck-turned-the-world-of-psychiatry-upside-down" target="_blank" rel="noopener">Aaron Beck turned the world of psychiatry upside down</a></td></tr>
+      <tr><td>Ernst</td><td>Other</td>
+          <td class="num">83</td>
+          <td class="dt">2021-08-28</td>
+          <td><a href="https://www.economist.com/obituary/2021/08/28/obituary-ernst-van-de-wetering-could-spot-a-rembrandt-anywhere" target="_blank" rel="noopener">Obituary: Ernst van de Wetering could spot a Rembrandt anywhere</a></td></tr>
+      <tr><td>Yang Huaiding</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">70</td>
+          <td class="dt">2021-07-24</td>
+          <td><a href="https://www.economist.com/obituary/2021/07/24/yang-huaiding-died-on-june-13th" target="_blank" rel="noopener">Yang Huaiding died on June 13th</a></td></tr>
+      <tr><td>Edward de Bono</td><td>Other</td>
+          <td class="num">88</td>
+          <td class="dt">2021-06-17</td>
+          <td><a href="https://www.economist.com/obituary/2021/06/17/edward-de-bono-died-on-june-9th" target="_blank" rel="noopener">Edward de Bono died on June 9th</a></td></tr>
+      <tr><td>Asfaw Yemiru</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">—</td>
+          <td class="dt">2021-05-20</td>
+          <td><a href="https://www.economist.com/obituary/2021/05/20/asfaw-yemiru-died-on-may-8th" target="_blank" rel="noopener">Asfaw Yemiru died on May 8th</a></td></tr>
+      <tr><td>T.S. Shanbhag</td><td>Politician/Statesman</td>
+          <td class="num">84</td>
+          <td class="dt">2021-05-13</td>
+          <td><a href="https://www.economist.com/obituary/2021/05/13/ts-shanbhag-died-of-coronavirus-on-may-4th" target="_blank" rel="noopener">T.S. Shanbhag died of coronavirus on May 4th</a></td></tr>
+      <tr><td>LaDonna Brave Bull Allard</td><td>Activist/Humanitarian</td>
+          <td class="num">64</td>
+          <td class="dt">2021-04-29</td>
+          <td><a href="https://www.economist.com/obituary/2021/04/29/ladonna-brave-bull-allard-died-on-april-10th" target="_blank" rel="noopener">LaDonna Brave Bull Allard died on April 10th</a></td></tr>
+      <tr><td>Prince Philip, Duke of Edinburgh,</td><td>Royalty/Nobility</td>
+          <td class="num">99</td>
+          <td class="dt">2021-04-15</td>
+          <td><a href="https://www.economist.com/obituary/2021/04/15/prince-philip-duke-of-edinburgh-died-on-april-9th" target="_blank" rel="noopener">Prince Philip, Duke of Edinburgh, died on April 9th</a></td></tr>
+      <tr><td>Nawal El-Saadawi</td><td>Activist/Humanitarian</td>
+          <td class="num">89</td>
+          <td class="dt">2021-03-25</td>
+          <td><a href="https://www.economist.com/obituary/2021/03/25/nawal-el-saadawi-died-on-march-21st" target="_blank" rel="noopener">Nawal El-Saadawi died on March 21st</a></td></tr>
+      <tr><td>Wang Fuchun</td><td>Artist/Painter/Sculptor</td>
+          <td class="num">79</td>
+          <td class="dt">2021-03-20</td>
+          <td><a href="https://www.economist.com/obituary/2021/03/20/wang-fuchun-died-on-march-13th" target="_blank" rel="noopener">Wang Fuchun died on March 13th</a></td></tr>
+      <tr><td>Mourid Barghouti</td><td>Author/Writer</td>
+          <td class="num">76</td>
+          <td class="dt">2021-03-11</td>
+          <td><a href="https://www.economist.com/obituary/2021/03/11/mourid-barghouti-died-on-february-14th" target="_blank" rel="noopener">Mourid Barghouti died on February 14th</a></td></tr>
+      <tr><td>George Shultz</td><td>Politician/Statesman</td>
+          <td class="num">100</td>
+          <td class="dt">2021-02-25</td>
+          <td><a href="https://www.economist.com/obituary/2021/02/25/george-shultz-died-on-february-6th" target="_blank" rel="noopener">George Shultz died on February 6th</a></td></tr>
+      <tr><td>Henry (“Hank”) Aaron</td><td>Athlete/Sportsperson</td>
+          <td class="num">86</td>
+          <td class="dt">2021-01-28</td>
+          <td><a href="https://www.economist.com/obituary/2021/01/28/henry-hank-aaron-died-on-january-22nd" target="_blank" rel="noopener">Henry (“Hank”) Aaron died on January 22nd</a></td></tr>
+      <tr><td>Katharine Whitehorn and Mahinder Watsa</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2021-01-21</td>
+          <td><a href="https://www.economist.com/obituary/2021/01/21/katharine-whitehorn-and-mahinder-watsa-died-on-january-8th-and-december-28th" target="_blank" rel="noopener">Katharine Whitehorn and Mahinder Watsa died on January 8th and December 28th</a></td></tr>
+      <tr><td>Agitu Gudeta</td><td>Other</td>
+          <td class="num">42</td>
+          <td class="dt">2021-01-07</td>
+          <td><a href="https://www.economist.com/obituary/2021/01/07/agitu-gudeta-was-killed-on-december-29th" target="_blank" rel="noopener">Agitu Gudeta was killed on December 29th</a></td></tr>
+      <tr><td>Samuel Paty</td><td>Other</td>
+          <td class="num">47</td>
+          <td class="dt">2020-10-22</td>
+          <td><a href="https://www.economist.com/obituary/2020/10/22/samuel-paty-was-killed-on-october-16th" target="_blank" rel="noopener">Samuel Paty was killed on October 16th</a></td></tr>
+      <tr><td>Comrade Duch</td><td>Other</td>
+          <td class="num">77</td>
+          <td class="dt">2020-09-10</td>
+          <td><a href="https://www.economist.com/obituary/2020/09/10/comrade-duch-died-on-september-2nd" target="_blank" rel="noopener">Comrade Duch died on September 2nd</a></td></tr>
+      <tr><td>László Bogdán</td><td>Politician/Statesman</td>
+          <td class="num">46</td>
+          <td class="dt">2020-07-30</td>
+          <td><a href="https://www.economist.com/obituary/2020/07/30/laszlo-bogdan-died-on-july-14th" target="_blank" rel="noopener">László Bogdán died on July 14th</a></td></tr>
+      <tr><td>Lily Lian</td><td>Musician/Composer</td>
+          <td class="num">103</td>
+          <td class="dt">2020-06-18</td>
+          <td><a href="https://www.economist.com/obituary/2020/06/18/lily-lian-died-on-may-24th" target="_blank" rel="noopener">Lily Lian died on May 24th</a></td></tr>
+      <tr><td>George Floyd</td><td>Other</td>
+          <td class="num">46</td>
+          <td class="dt">2020-06-04</td>
+          <td><a href="https://www.economist.com/obituary/2020/06/04/george-floyd-was-killed-on-may-25th" target="_blank" rel="noopener">George Floyd was killed on May 25th</a></td></tr>
+      <tr><td>Antonio Bolívar</td><td>Other</td>
+          <td class="num">75</td>
+          <td class="dt">2020-05-28</td>
+          <td><a href="https://www.economist.com/obituary/2020/05/28/antonio-bolivar-died-on-april-30th" target="_blank" rel="noopener">Antonio Bolívar died on April 30th</a></td></tr>
+      <tr><td>Joe Brown</td><td>Explorer/Adventurer</td>
+          <td class="num">89</td>
+          <td class="dt">2020-05-02</td>
+          <td><a href="https://www.economist.com/obituary/2020/05/02/joe-brown-died-on-april-15th" target="_blank" rel="noopener">Joe Brown died on April 15th</a></td></tr>
+      <tr><td>John Conway</td><td>Scientist/Researcher</td>
+          <td class="num">82</td>
+          <td class="dt">2020-04-23</td>
+          <td><a href="https://www.economist.com/obituary/2020/04/23/john-conway-died-on-april-11th" target="_blank" rel="noopener">John Conway died on April 11th</a></td></tr>
+      <tr><td>Joseph Lowery</td><td>Religious Leader</td>
+          <td class="num">98</td>
+          <td class="dt">2020-04-02</td>
+          <td><a href="https://www.economist.com/obituary/2020/04/02/joseph-lowery-died-on-march-27th" target="_blank" rel="noopener">Joseph Lowery died on March 27th</a></td></tr>
+      <tr><td>Joseph Lowery</td><td>Religious Leader</td>
+          <td class="num">98</td>
+          <td class="dt">2020-04-01</td>
+          <td><a href="https://www.economist.com/obituary/2020/04/01/joseph-lowery-died-on-march-27th" target="_blank" rel="noopener">Joseph Lowery died on March 27th</a></td></tr>
+      <tr><td>Falafel</td><td>Other</td>
+          <td class="num">51</td>
+          <td class="dt">2020-03-19</td>
+          <td><a href="https://www.economist.com/obituary/2020/03/19/falafel-died-on-february-14th" target="_blank" rel="noopener">Falafel died on February 14th</a></td></tr>
+      <tr><td>Li Wenliang</td><td>Physician/Medical Professional</td>
+          <td class="num">33</td>
+          <td class="dt">2020-02-13</td>
+          <td><a href="https://www.economist.com/obituary/2020/02/13/li-wenliang-died-on-february-7th" target="_blank" rel="noopener">Li Wenliang died on February 7th</a></td></tr>
+      <tr><td>Homero Gómez</td><td>Royalty/Nobility</td>
+          <td class="num">50</td>
+          <td class="dt">2020-02-08</td>
+          <td><a href="https://www.economist.com/obituary/2020/02/08/homero-gomez-was-apparently-murdered-on-january-13th" target="_blank" rel="noopener">Homero Gómez was apparently murdered on January 13th</a></td></tr>
+      <tr><td>Kobe Bryant</td><td>Athlete/Sportsperson</td>
+          <td class="num">41</td>
+          <td class="dt">2020-02-01</td>
+          <td><a href="https://www.economist.com/obituary/2020/02/01/kobe-bryant-died-on-january-26th" target="_blank" rel="noopener">Kobe Bryant died on January 26th</a></td></tr>
+      <tr><td>Nell Gifford</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">46</td>
+          <td class="dt">2020-01-25</td>
+          <td><a href="https://www.economist.com/obituary/2020/01/25/nell-gifford-died-on-december-8th" target="_blank" rel="noopener">Nell Gifford died on December 8th</a></td></tr>
+      <tr><td>Qassem Suleimani</td><td>Other</td>
+          <td class="num">62</td>
+          <td class="dt">2020-01-09</td>
+          <td><a href="https://www.economist.com/obituary/2020/01/09/obituary-qassem-suleimani-was-assassinated-on-january-3rd" target="_blank" rel="noopener">Obituary: Qassem Suleimani was assassinated on January 3rd</a></td></tr>
+      <tr><td>Yuri Luzhkov</td><td>Politician/Statesman</td>
+          <td class="num">83</td>
+          <td class="dt">2020-01-02</td>
+          <td><a href="https://www.economist.com/obituary/2020/01/02/obituary-yuri-luzhkov-died-on-december-10th" target="_blank" rel="noopener">Obituary: Yuri Luzhkov died on December 10th</a></td></tr>
+      <tr><td>Paul Volcker</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">92</td>
+          <td class="dt">2019-12-12</td>
+          <td><a href="https://www.economist.com/obituary/2019/12/12/obituary-paul-volcker-died-on-december-8th" target="_blank" rel="noopener">Obituary: Paul Volcker died on December 8th</a></td></tr>
+      <tr><td>Anwar Congo</td><td>Criminal/Gangster</td>
+          <td class="num">78</td>
+          <td class="dt">2019-11-14</td>
+          <td><a href="https://www.economist.com/obituary/2019/11/14/obituary-anwar-congo-died-on-october-25th" target="_blank" rel="noopener">Obituary: Anwar Congo died on October 25th</a></td></tr>
+      <tr><td>Alexei Leonov</td><td>Explorer/Adventurer</td>
+          <td class="num">85</td>
+          <td class="dt">2019-10-17</td>
+          <td><a href="https://www.economist.com/obituary/2019/10/17/obituary-alexei-leonov-died-on-october-11th" target="_blank" rel="noopener">Obituary: Alexei Leonov died on October 11th</a></td></tr>
+      <tr><td>Okjökull</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2019-09-21</td>
+          <td><a href="https://www.economist.com/obituary/2019/09/21/obituary-okjokull-was-declared-dead-in-2014" target="_blank" rel="noopener">Obituary: Okjökull was declared dead in 2014</a></td></tr>
+      <tr><td>Jan Ruff O’Herne</td><td>Military/War Hero</td>
+          <td class="num">96</td>
+          <td class="dt">2019-09-05</td>
+          <td><a href="https://www.economist.com/obituary/2019/09/05/obituary-jan-ruff-oherne-died-on-august-19th" target="_blank" rel="noopener">Obituary: Jan Ruff O’Herne died on August 19th</a></td></tr>
+      <tr><td>Sutopo Purwo Nugroho</td><td>Other</td>
+          <td class="num">49</td>
+          <td class="dt">2019-08-10</td>
+          <td><a href="https://www.economist.com/obituary/2019/08/10/obituary-sutopo-purwo-nugroho-died-on-july-7th" target="_blank" rel="noopener">Obituary: Sutopo Purwo Nugroho died on July 7th</a></td></tr>
+      <tr><td>Pierre Mambele</td><td>Other</td>
+          <td class="num">74</td>
+          <td class="dt">2019-07-18</td>
+          <td><a href="https://www.economist.com/obituary/2019/07/18/obituary-pierre-mambele-died-on-june-8th" target="_blank" rel="noopener">Obituary: Pierre Mambele died on June 8th</a></td></tr>
+      <tr><td>Jennie Litvack</td><td>Other</td>
+          <td class="num">55</td>
+          <td class="dt">2019-07-11</td>
+          <td><a href="https://www.economist.com/obituary/2019/07/11/obituary-jennie-litvack-died-on-june-27th" target="_blank" rel="noopener">Obituary: Jennie Litvack died on June 27th</a></td></tr>
+      <tr><td>I.M.Pei</td><td>Architect/Designer</td>
+          <td class="num">102</td>
+          <td class="dt">2019-05-30</td>
+          <td><a href="https://www.economist.com/obituary/2019/05/30/obituary-impei-died-on-may-16th" target="_blank" rel="noopener">Obituary: I.M.Pei died on May 16th</a></td></tr>
+      <tr><td>Atta Elayyan</td><td>Other</td>
+          <td class="num">33</td>
+          <td class="dt">2019-03-21</td>
+          <td><a href="https://www.economist.com/obituary/2019/03/21/obituary-atta-elayyan-was-killed-on-march-15th" target="_blank" rel="noopener">Obituary: Atta Elayyan was killed on March 15th</a></td></tr>
+      <tr><td>Mags Portman</td><td>Activist/Humanitarian</td>
+          <td class="num">44</td>
+          <td class="dt">2019-03-16</td>
+          <td><a href="https://www.economist.com/obituary/2019/03/16/obituary-mags-portman-died-on-february-6th" target="_blank" rel="noopener">Obituary: Mags Portman died on February 6th</a></td></tr>
+      <tr><td>James McManus</td><td>Politician/Statesman</td>
+          <td class="num">84</td>
+          <td class="dt">2019-02-16</td>
+          <td><a href="https://www.economist.com/obituary/2019/02/16/obituary-james-mcmanus-died-on-february-4th" target="_blank" rel="noopener">Obituary: James McManus died on February 4th</a></td></tr>
+      <tr><td>Opportunity,</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2019-02-15</td>
+          <td><a href="https://www.economist.com/obituary/2019/02/15/obituary-opportunity-a-rover-on-mars-was-declared-lost-on-february-12th" target="_blank" rel="noopener">Obituary: Opportunity, a rover on Mars, was declared lost on February 12th</a></td></tr>
+      <tr><td>Lamia al-Gailani</td><td>Other</td>
+          <td class="num">80</td>
+          <td class="dt">2019-02-09</td>
+          <td><a href="https://www.economist.com/obituary/2019/02/09/obituary-lamia-al-gailani-died-on-january-18th" target="_blank" rel="noopener">Obituary: Lamia al-Gailani died on January 18th</a></td></tr>
+      <tr><td>Marcel Azzola</td><td>Musician/Composer</td>
+          <td class="num">91</td>
+          <td class="dt">2019-01-26</td>
+          <td><a href="https://www.economist.com/obituary/2019/01/26/obituary-marcel-azzola-died-on-january-21st" target="_blank" rel="noopener">Obituary: Marcel Azzola died on January 21st</a></td></tr>
+      <tr><td>George H.W. Bush</td><td>Politician/Statesman</td>
+          <td class="num">94</td>
+          <td class="dt">2018-12-08</td>
+          <td><a href="https://www.economist.com/obituary/2018/12/08/obituary-george-hw-bush-died-on-november-30th" target="_blank" rel="noopener">Obituary: George H.W. Bush died on November 30th</a></td></tr>
+      <tr><td>Raed Fares</td><td>Activist/Humanitarian</td>
+          <td class="num">46</td>
+          <td class="dt">2018-12-01</td>
+          <td><a href="https://www.economist.com/obituary/2018/12/01/obituary-raed-fares-was-shot-dead-on-november-23rd" target="_blank" rel="noopener">Obituary: Raed Fares was shot dead on November 23rd</a></td></tr>
+      <tr><td>George H.W. Bush</td><td>Politician/Statesman</td>
+          <td class="num">94</td>
+          <td class="dt">2018-12-01</td>
+          <td><a href="https://www.economist.com/obituary/2018/12/01/obituary-george-hw-bush-died-on-november-30th" target="_blank" rel="noopener">Obituary: George H.W. Bush died on November 30th</a></td></tr>
+      <tr><td>Jamal Khashoggi</td><td>Journalist/Editor</td>
+          <td class="num">59</td>
+          <td class="dt">2018-10-27</td>
+          <td><a href="https://www.economist.com/obituary/2018/10/27/obituary-jamal-khashoggi" target="_blank" rel="noopener">Obituary: Jamal Khashoggi</a></td></tr>
+      <tr><td>Johnny Kingdom</td><td>Activist/Humanitarian</td>
+          <td class="num">79</td>
+          <td class="dt">2018-09-20</td>
+          <td><a href="https://www.economist.com/obituary/2018/09/20/obituary-johnny-kingdom" target="_blank" rel="noopener">Obituary: Johnny Kingdom</a></td></tr>
+      <tr><td>Luca Cavalli-Sforza</td><td>Scientist/Researcher</td>
+          <td class="num">96</td>
+          <td class="dt">2018-09-13</td>
+          <td><a href="https://www.economist.com/obituary/2018/09/13/obituary-luca-cavalli-sforza" target="_blank" rel="noopener">Obituary: Luca Cavalli-Sforza</a></td></tr>
+      <tr><td>Chicha Mariani</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">94</td>
+          <td class="dt">2018-09-06</td>
+          <td><a href="https://www.economist.com/obituary/2018/09/06/obituary-chicha-mariani" target="_blank" rel="noopener">Obituary: Chicha Mariani</a></td></tr>
+      <tr><td>Luc Nkulula</td><td>Other</td>
+          <td class="num">32</td>
+          <td class="dt">2018-08-09</td>
+          <td><a href="https://www.economist.com/obituary/2018/08/09/luc-nkulula-died-on-june-10th" target="_blank" rel="noopener">Luc Nkulula died on June 10th</a></td></tr>
+      <tr><td>Mary Ellis, née Wilkins,</td><td>Other</td>
+          <td class="num">101</td>
+          <td class="dt">2018-08-02</td>
+          <td><a href="https://www.economist.com/obituary/2018/08/02/mary-ellis-nee-wilkins-died-on-july-24th" target="_blank" rel="noopener">Mary Ellis, née Wilkins, died on July 24th</a></td></tr>
+      <tr><td>Cardinal Miguel Obando</td><td>Religious Leader</td>
+          <td class="num">92</td>
+          <td class="dt">2018-06-23</td>
+          <td><a href="https://www.economist.com/obituary/2018/06/23/obituary-cardinal-miguel-obando-y-bravo-the-first-native-born-cardinal-from-central-america" target="_blank" rel="noopener">Obituary: Cardinal Miguel Obando y Bravo, the first native-born cardinal from Central America</a></td></tr>
+      <tr><td>Lini Puthussery</td><td>Physician/Medical Professional</td>
+          <td class="num">28</td>
+          <td class="dt">2018-06-02</td>
+          <td><a href="https://www.economist.com/obituary/2018/06/02/lini-puthussery-died-of-the-nipah-virus-on-may-21st" target="_blank" rel="noopener">Lini Puthussery died of the Nipah virus on May 21st</a></td></tr>
+      <tr><td>Bassam Ghraoui</td><td>Politician/Statesman</td>
+          <td class="num">63</td>
+          <td class="dt">2018-05-10</td>
+          <td><a href="https://www.economist.com/obituary/2018/05/10/bassam-ghraoui-died-on-may-1st" target="_blank" rel="noopener">Bassam Ghraoui died on May 1st</a></td></tr>
+      <tr><td>Michael Martin (Lord Martin of Springburn)</td><td>Royalty/Nobility</td>
+          <td class="num">72</td>
+          <td class="dt">2018-05-03</td>
+          <td><a href="https://www.economist.com/obituary/2018/05/03/michael-martin-lord-martin-of-springburn-died-on-april-29th" target="_blank" rel="noopener">Michael Martin (Lord Martin of Springburn) died on April 29th</a></td></tr>
+      <tr><td>Avicii (Tim Bergling)</td><td>Musician/Composer</td>
+          <td class="num">28</td>
+          <td class="dt">2018-04-26</td>
+          <td><a href="https://www.economist.com/obituary/2018/04/26/avicii-tim-bergling-died-on-april-20th" target="_blank" rel="noopener">Avicii (Tim Bergling) died on April 20th</a></td></tr>
+      <tr><td>Louie Kamookak</td><td>Academic/Educator</td>
+          <td class="num">58</td>
+          <td class="dt">2018-04-12</td>
+          <td><a href="https://www.economist.com/obituary/2018/04/12/louie-kamookak-died-on-march-22nd" target="_blank" rel="noopener">Louie Kamookak died on March 22nd</a></td></tr>
+      <tr><td>Winnie Mandela</td><td>Activist/Humanitarian</td>
+          <td class="num">81</td>
+          <td class="dt">2018-04-05</td>
+          <td><a href="https://www.economist.com/obituary/2018/04/05/winnie-mandela-died-on-april-2nd" target="_blank" rel="noopener">Winnie Mandela died on April 2nd</a></td></tr>
+      <tr><td>José Abreu</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">78</td>
+          <td class="dt">2018-03-31</td>
+          <td><a href="https://www.economist.com/obituary/2018/03/31/jose-abreu-died-on-march-24th" target="_blank" rel="noopener">José Abreu died on March 24th</a></td></tr>
+      <tr><td>Ken Dodd</td><td>Comedian/Entertainer</td>
+          <td class="num">90</td>
+          <td class="dt">2018-03-22</td>
+          <td><a href="https://www.economist.com/obituary/2018/03/22/ken-dodd-died-on-march-11th" target="_blank" rel="noopener">Ken Dodd died on March 11th</a></td></tr>
+      <tr><td>Sridevi</td><td>Actor/Performer</td>
+          <td class="num">54</td>
+          <td class="dt">2018-03-08</td>
+          <td><a href="https://www.economist.com/obituary/2018/03/08/sridevi-died-on-february-24th" target="_blank" rel="noopener">Sridevi died on February 24th</a></td></tr>
+      <tr><td>Antonio Carluccio</td><td>Politician/Statesman</td>
+          <td class="num">80</td>
+          <td class="dt">2017-12-02</td>
+          <td><a href="https://www.economist.com/obituary/2017/12/02/antonio-carluccio-died-on-november-8th" target="_blank" rel="noopener">Antonio Carluccio died on November 8th</a></td></tr>
+      <tr><td>Derek Robinson</td><td>Activist/Humanitarian</td>
+          <td class="num">90</td>
+          <td class="dt">2017-11-09</td>
+          <td><a href="https://www.economist.com/obituary/2017/11/09/obituary-derek-robinson-died-on-october-31st" target="_blank" rel="noopener">Obituary: Derek Robinson died on October 31st</a></td></tr>
+      <tr><td>Stanislav Petrov was declared to have</td><td>Other</td>
+          <td class="num">77</td>
+          <td class="dt">2017-09-30</td>
+          <td><a href="https://www.economist.com/obituary/2017/09/30/obituary-stanislav-petrov-was-declared-to-have-died-on-september-18th" target="_blank" rel="noopener">Obituary: Stanislav Petrov was declared to have died on September 18th</a></td></tr>
+      <tr><td>Peter Hall</td><td>Royalty/Nobility</td>
+          <td class="num">86</td>
+          <td class="dt">2017-09-23</td>
+          <td><a href="https://www.economist.com/obituary/2017/09/23/obituary-peter-hall-died-on-september-11th" target="_blank" rel="noopener">Obituary: Peter Hall died on September 11th</a></td></tr>
+      <tr><td>Nancy Dupree</td><td>Other</td>
+          <td class="num">89</td>
+          <td class="dt">2017-09-14</td>
+          <td><a href="https://www.economist.com/obituary/2017/09/14/obituary-nancy-dupree-died-on-september-10th" target="_blank" rel="noopener">Obituary: Nancy Dupree died on September 10th</a></td></tr>
+      <tr><td>Richard “Dick” Gregory</td><td>Activist/Humanitarian</td>
+          <td class="num">84</td>
+          <td class="dt">2017-09-07</td>
+          <td><a href="https://www.economist.com/obituary/2017/09/07/obituary-richard-dick-gregory-died-on-august-19th" target="_blank" rel="noopener">Obituary: Richard “Dick” Gregory died on August 19th</a></td></tr>
+      <tr><td>Wayne Lotter</td><td>Activist/Humanitarian</td>
+          <td class="num">51</td>
+          <td class="dt">2017-08-31</td>
+          <td><a href="https://www.economist.com/obituary/2017/08/31/obituary-wayne-lotter-was-killed-on-august-16th" target="_blank" rel="noopener">Obituary: Wayne Lotter was killed on August 16th</a></td></tr>
+      <tr><td>Bruce Forsyth</td><td>Comedian/Entertainer</td>
+          <td class="num">89</td>
+          <td class="dt">2017-08-26</td>
+          <td><a href="https://www.economist.com/obituary/2017/08/26/obituary-bruce-forsyth-died-on-august-18th" target="_blank" rel="noopener">Obituary: Bruce Forsyth died on August 18th</a></td></tr>
+      <tr><td>Heather Heyer</td><td>Judge/Lawyer</td>
+          <td class="num">32</td>
+          <td class="dt">2017-08-19</td>
+          <td><a href="https://www.economist.com/obituary/2017/08/19/obituary-heather-heyer-died-on-august-12th" target="_blank" rel="noopener">Obituary: Heather Heyer died on August 12th</a></td></tr>
+      <tr><td>Liu Xiaobo, China’s</td><td>Activist/Humanitarian</td>
+          <td class="num">61</td>
+          <td class="dt">2017-07-13</td>
+          <td><a href="https://www.economist.com/obituary/2017/07/13/obituary-liu-xiaobo-chinas-leading-human-rights-campaigner" target="_blank" rel="noopener">Obituary: Liu Xiaobo, China’s leading human-rights campaigner</a></td></tr>
+      <tr><td>Joel Joffe</td><td>Judge/Lawyer</td>
+          <td class="num">85</td>
+          <td class="dt">2017-07-06</td>
+          <td><a href="https://www.economist.com/obituary/2017/07/06/obituary-joel-joffe-died-on-june-18th" target="_blank" rel="noopener">Obituary: Joel Joffe died on June 18th</a></td></tr>
+      <tr><td>Yu Zhijian</td><td>Other</td>
+          <td class="num">53</td>
+          <td class="dt">2017-06-08</td>
+          <td><a href="https://www.economist.com/obituary/2017/06/08/obituary-yu-zhijian-died-on-march-30th" target="_blank" rel="noopener">Obituary: Yu Zhijian died on March 30th</a></td></tr>
+      <tr><td>Miriam Rodríguez Martínez</td><td>Activist/Humanitarian</td>
+          <td class="num">50</td>
+          <td class="dt">2017-05-20</td>
+          <td><a href="https://www.economist.com/obituary/2017/05/20/obituary-miriam-rodriguez-martinez-died-on-may-10th" target="_blank" rel="noopener">Obituary: Miriam Rodríguez Martínez died on May 10th</a></td></tr>
+      <tr><td>Ueli Steck</td><td>Explorer/Adventurer</td>
+          <td class="num">40</td>
+          <td class="dt">2017-05-11</td>
+          <td><a href="https://www.economist.com/obituary/2017/05/11/obituary-ueli-steck-died-on-april-30th" target="_blank" rel="noopener">Obituary: Ueli Steck died on April 30th</a></td></tr>
+      <tr><td>Emma Morano</td><td>Other</td>
+          <td class="num">117</td>
+          <td class="dt">2017-04-27</td>
+          <td><a href="https://www.economist.com/obituary/2017/04/27/obituary-emma-morano-died-on-april-15th" target="_blank" rel="noopener">Obituary: Emma Morano died on April 15th</a></td></tr>
+      <tr><td>Adrian Coles</td><td>Other</td>
+          <td class="num">86</td>
+          <td class="dt">2017-04-12</td>
+          <td><a href="https://www.economist.com/obituary/2017/04/12/obituary-adrian-coles-died-on-march-23rd" target="_blank" rel="noopener">Obituary: Adrian Coles died on March 23rd</a></td></tr>
+      <tr><td>Brunhilde Pomsel, Joseph Goebbels’s</td><td>Military/War Hero</td>
+          <td class="num">106</td>
+          <td class="dt">2017-02-18</td>
+          <td><a href="https://www.economist.com/obituary/2017/02/18/obituary-brunhilde-pomsel-joseph-goebbelss-secretary" target="_blank" rel="noopener">Obituary: Brunhilde Pomsel, Joseph Goebbels’s secretary</a></td></tr>
+      <tr><td>Ken Morrison</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">85</td>
+          <td class="dt">2017-02-11</td>
+          <td><a href="https://www.economist.com/obituary/2017/02/11/obituary-ken-morrison-died-on-february-1st" target="_blank" rel="noopener">Obituary: Ken Morrison died on February 1st</a></td></tr>
+      <tr><td>J.S.G.Boggs</td><td>Artist/Painter/Sculptor</td>
+          <td class="num">62</td>
+          <td class="dt">2017-02-04</td>
+          <td><a href="https://www.economist.com/obituary/2017/02/04/obituary-jsgboggs-was-found-dead-on-january-23rd" target="_blank" rel="noopener">Obituary: J.S.G.Boggs was found dead on January 23rd</a></td></tr>
+      <tr><td>Arthur Manuel</td><td>Activist/Humanitarian</td>
+          <td class="num">65</td>
+          <td class="dt">2017-01-28</td>
+          <td><a href="https://www.economist.com/obituary/2017/01/28/obituary-arthur-manuel-died-on-january-11th" target="_blank" rel="noopener">Obituary: Arthur Manuel died on January 11th</a></td></tr>
+      <tr><td>Akbar Hashemi Rafsanjani</td><td>Politician/Statesman</td>
+          <td class="num">82</td>
+          <td class="dt">2017-01-14</td>
+          <td><a href="https://www.economist.com/obituary/2017/01/14/obituary-akbar-hashemi-rafsanjani-died-on-january-8th" target="_blank" rel="noopener">Obituary: Akbar Hashemi Rafsanjani died on January 8th</a></td></tr>
+      <tr><td>Whitney Smith, vexillologist,</td><td>Academic/Educator</td>
+          <td class="num">76</td>
+          <td class="dt">2016-12-10</td>
+          <td><a href="https://www.economist.com/obituary/2016/12/10/obituary-whitney-smith-vexillologist-died-on-november-17th" target="_blank" rel="noopener">Obituary: Whitney Smith, vexillologist, died on November 17th</a></td></tr>
+      <tr><td>Jia Jinglong</td><td>Other</td>
+          <td class="num">30</td>
+          <td class="dt">2016-11-26</td>
+          <td><a href="https://www.economist.com/obituary/2016/11/26/obituary-jia-jinglong-died-on-november-15th" target="_blank" rel="noopener">Obituary: Jia Jinglong died on November 15th</a></td></tr>
+      <tr><td>Raoul Wallenberg</td><td>Holocaust/WWII Survivor</td>
+          <td class="num">—</td>
+          <td class="dt">2016-11-12</td>
+          <td><a href="https://www.economist.com/obituary/2016/11/12/raoul-wallenberg-was-at-last-declared-dead-on-october-26th" target="_blank" rel="noopener">Raoul Wallenberg was, at last, declared dead on October 26th</a></td></tr>
+      <tr><td>Valerie Hunter Gordon and Junko Tabei</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2016-11-05</td>
+          <td><a href="https://www.economist.com/obituary/2016/11/05/obituary-valerie-hunter-gordon-and-junko-tabei-died-on-october-16th-and-20th-respectively" target="_blank" rel="noopener">Obituary: Valerie Hunter Gordon and Junko Tabei died on October 16th and 20th respectively</a></td></tr>
+      <tr><td>Hanoi Hannah</td><td>Journalist/Editor</td>
+          <td class="num">87</td>
+          <td class="dt">2016-10-15</td>
+          <td><a href="https://www.economist.com/obituary/2016/10/15/obituary-hanoi-hannah-died-on-september-30th" target="_blank" rel="noopener">Obituary: Hanoi Hannah died on September 30th</a></td></tr>
+      <tr><td>Roly Bain</td><td>Religious Leader</td>
+          <td class="num">62</td>
+          <td class="dt">2016-09-03</td>
+          <td><a href="https://www.economist.com/obituary/2016/09/03/obituary-roly-bain-died-on-august-11th" target="_blank" rel="noopener">Obituary: Roly Bain died on August 11th</a></td></tr>
+      <tr><td>Donald Henderson</td><td>Scientist/Researcher</td>
+          <td class="num">87</td>
+          <td class="dt">2016-08-27</td>
+          <td><a href="https://www.economist.com/obituary/2016/08/27/obituary-donald-henderson-died-on-august-19th" target="_blank" rel="noopener">Obituary: Donald Henderson died on August 19th</a></td></tr>
+      <tr><td>Qusai Abtini</td><td>Actor/Performer</td>
+          <td class="num">14</td>
+          <td class="dt">2016-08-13</td>
+          <td><a href="https://www.economist.com/obituary/2016/08/13/obituary-qusai-abtini-was-killed-on-july-8th" target="_blank" rel="noopener">Obituary: Qusai Abtini was killed on July 8th</a></td></tr>
+      <tr><td>Luc Hoffmann</td><td>Scientist/Researcher</td>
+          <td class="num">93</td>
+          <td class="dt">2016-08-06</td>
+          <td><a href="https://www.economist.com/obituary/2016/08/06/obituary-luc-hoffmann" target="_blank" rel="noopener">Obituary: Luc Hoffmann</a></td></tr>
+      <tr><td>Johnny Barnes</td><td>Other</td>
+          <td class="num">93</td>
+          <td class="dt">2016-07-23</td>
+          <td><a href="https://www.economist.com/obituary/2016/07/23/obituary-johnny-barnes-and-datta-phuge" target="_blank" rel="noopener">Obituary: Johnny Barnes and Datta Phuge</a></td></tr>
+      <tr><td>Amjad Sabri</td><td>Musician/Composer</td>
+          <td class="num">45</td>
+          <td class="dt">2016-07-02</td>
+          <td><a href="https://www.economist.com/obituary/2016/07/02/obituary-amjad-sabri" target="_blank" rel="noopener">Obituary: Amjad Sabri</a></td></tr>
+      <tr><td>Jo Cox</td><td>Politician/Statesman</td>
+          <td class="num">41</td>
+          <td class="dt">2016-06-25</td>
+          <td><a href="https://www.economist.com/obituary/2016/06/25/obituary-jo-cox" target="_blank" rel="noopener">Obituary: Jo Cox</a></td></tr>
+      <tr><td>Jane Fawcett (née Janet Caroline Hughes)</td><td>Other</td>
+          <td class="num">95</td>
+          <td class="dt">2016-06-04</td>
+          <td><a href="https://www.economist.com/obituary/2016/06/04/obituary-jane-fawcett" target="_blank" rel="noopener">Obituary: Jane Fawcett</a></td></tr>
+      <tr><td>Daniel Berrigan SJ</td><td>Religious Leader</td>
+          <td class="num">94</td>
+          <td class="dt">2016-05-21</td>
+          <td><a href="https://www.economist.com/obituary/2016/05/21/blessed-are-the-peacemakers" target="_blank" rel="noopener">Blessed are the peacemakers</a></td></tr>
+      <tr><td>Lucy Kibaki</td><td>Royalty/Nobility</td>
+          <td class="num">82</td>
+          <td class="dt">2016-05-14</td>
+          <td><a href="https://www.economist.com/obituary/2016/05/14/cherchez-lautre-femme" target="_blank" rel="noopener">Cherchez l’autre femme</a></td></tr>
+      <tr><td>Harry Wu (Wu Hongda)</td><td>Activist/Humanitarian</td>
+          <td class="num">79</td>
+          <td class="dt">2016-05-07</td>
+          <td><a href="https://www.economist.com/obituary/2016/05/07/beyond-the-wire" target="_blank" rel="noopener">Beyond the wire</a></td></tr>
+      <tr><td>Prince Rogers Nelson</td><td>Royalty/Nobility</td>
+          <td class="num">57</td>
+          <td class="dt">2016-04-30</td>
+          <td><a href="https://www.economist.com/obituary/2016/04/30/music-like-a-river" target="_blank" rel="noopener">Music like a river</a></td></tr>
+      <tr><td>Eric “Winkle” Brown</td><td>Military/War Hero</td>
+          <td class="num">97</td>
+          <td class="dt">2016-03-05</td>
+          <td><a href="https://www.economist.com/obituary/2016/03/05/know-your-enemy" target="_blank" rel="noopener">Know your enemy</a></td></tr>
+      <tr><td>Harper Lee and Umberto Eco</td><td>Author/Writer</td>
+          <td class="num">89</td>
+          <td class="dt">2016-02-27</td>
+          <td><a href="https://www.economist.com/obituary/2016/02/27/the-finger-of-fame" target="_blank" rel="noopener">The finger of fame</a></td></tr>
+      <tr><td>George</td><td>Royalty/Nobility</td>
+          <td class="num">96</td>
+          <td class="dt">2016-01-30</td>
+          <td><a href="https://www.economist.com/obituary/2016/01/30/a-world-of-friends" target="_blank" rel="noopener">A world of friends</a></td></tr>
+      <tr><td>Tancrède Melet</td><td>Explorer/Adventurer</td>
+          <td class="num">32</td>
+          <td class="dt">2016-01-23</td>
+          <td><a href="https://www.economist.com/obituary/2016/01/23/the-artist-of-the-void" target="_blank" rel="noopener">The artist of the void</a></td></tr>
+      <tr><td>Ian “Lemmy” Kilmister</td><td>Musician/Composer</td>
+          <td class="num">70</td>
+          <td class="dt">2016-01-09</td>
+          <td><a href="https://www.economist.com/obituary/2016/01/09/live-fast-die-old" target="_blank" rel="noopener">Live fast, die old</a></td></tr>
+      <tr><td>Elsie Tu</td><td>Religious Leader</td>
+          <td class="num">102</td>
+          <td class="dt">2016-01-02</td>
+          <td><a href="https://www.economist.com/obituary/2016/01/02/from-missionary-to-firebrand" target="_blank" rel="noopener">From missionary to firebrand</a></td></tr>
+      <tr><td>Brajraj Kshatriya Birbar Chamupati Singh Mahapatra</td><td>Royalty/Nobility</td>
+          <td class="num">94</td>
+          <td class="dt">2015-12-19</td>
+          <td><a href="https://www.economist.com/obituary/2015/12/19/king-of-mud-king-of-rain" target="_blank" rel="noopener">King of mud, king of rain</a></td></tr>
+      <tr><td>Charles Cawley</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">75</td>
+          <td class="dt">2015-12-12</td>
+          <td><a href="https://www.economist.com/obituary/2015/12/12/the-man-from-mbna" target="_blank" rel="noopener">The man from MBNA</a></td></tr>
+      <tr><td>Cynthia Payne</td><td>Other</td>
+          <td class="num">82</td>
+          <td class="dt">2015-11-28</td>
+          <td><a href="https://www.economist.com/obituary/2015/11/28/sex-in-streatham" target="_blank" rel="noopener">Sex in Streatham</a></td></tr>
+      <tr><td>Lord Healey</td><td>Royalty/Nobility</td>
+          <td class="num">98</td>
+          <td class="dt">2015-10-10</td>
+          <td><a href="https://www.economist.com/obituary/2015/10/10/a-fighting-life" target="_blank" rel="noopener">A fighting life</a></td></tr>
+      <tr><td>Lawrence Peter (“Yogi”) Berra</td><td>Philosopher/Intellectual</td>
+          <td class="num">90</td>
+          <td class="dt">2015-10-03</td>
+          <td><a href="https://www.economist.com/obituary/2015/10/03/it-aint-over-til-its-over" target="_blank" rel="noopener">It ain’t over til it’s over</a></td></tr>
+      <tr><td>Claus Moser</td><td>Other</td>
+          <td class="num">92</td>
+          <td class="dt">2015-09-10</td>
+          <td><a href="https://www.economist.com/obituary/2015/09/10/outside-in" target="_blank" rel="noopener">Outside in</a></td></tr>
+      <tr><td>Armando (Padre Pietro) Lavini</td><td>Other</td>
+          <td class="num">88</td>
+          <td class="dt">2015-08-22</td>
+          <td><a href="https://www.economist.com/obituary/2015/08/22/stone-by-stone" target="_blank" rel="noopener">Stone by stone</a></td></tr>
+      <tr><td>Tama</td><td>Politician/Statesman</td>
+          <td class="num">16</td>
+          <td class="dt">2015-07-02</td>
+          <td><a href="https://www.economist.com/obituary/2015/07/02/the-cats-miaow" target="_blank" rel="noopener">The cat’s miaow</a></td></tr>
+      <tr><td>Nek Chand Saini</td><td>Other</td>
+          <td class="num">90</td>
+          <td class="dt">2015-06-27</td>
+          <td><a href="https://www.economist.com/obituary/2015/06/27/from-rubbish-beauty" target="_blank" rel="noopener">From rubbish, beauty</a></td></tr>
+      <tr><td>Bob Randall</td><td>Activist/Humanitarian</td>
+          <td class="num">—</td>
+          <td class="dt">2015-06-13</td>
+          <td><a href="https://www.economist.com/obituary/2015/06/13/the-stealing-time" target="_blank" rel="noopener">The stealing time</a></td></tr>
+      <tr><td>John Nash</td><td>Other</td>
+          <td class="num">86</td>
+          <td class="dt">2015-05-30</td>
+          <td><a href="https://www.economist.com/obituary/2015/05/30/lost-and-found" target="_blank" rel="noopener">Lost and found</a></td></tr>
+      <tr><td>Ann Barr</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2015-05-21</td>
+          <td><a href="https://www.economist.com/obituary/2015/05/21/who-sloanes-wins" target="_blank" rel="noopener">Who Sloanes Wins</a></td></tr>
+      <tr><td>Brian Beedham</td><td>Economist/Financier</td>
+          <td class="num">87</td>
+          <td class="dt">2015-05-16</td>
+          <td><a href="https://www.economist.com/obituary/2015/05/16/the-pipe-smoking-warrior" target="_blank" rel="noopener">The pipe-smoking warrior</a></td></tr>
+      <tr><td>Karachi’s</td><td>Activist/Humanitarian</td>
+          <td class="num">40</td>
+          <td class="dt">2015-05-02</td>
+          <td><a href="https://www.economist.com/obituary/2015/05/02/karachis-wild-child" target="_blank" rel="noopener">Karachi’s wild child</a></td></tr>
+      <tr><td>Richard (Richie) Benaud</td><td>Journalist/Editor</td>
+          <td class="num">84</td>
+          <td class="dt">2015-04-25</td>
+          <td><a href="https://www.economist.com/obituary/2015/04/25/the-voice-of-cricket" target="_blank" rel="noopener">The voice of cricket</a></td></tr>
+      <tr><td>Frederic Brandt</td><td>Other</td>
+          <td class="num">65</td>
+          <td class="dt">2015-04-11</td>
+          <td><a href="https://www.economist.com/obituary/2015/04/11/fredric-brandt" target="_blank" rel="noopener">Fredric Brandt</a></td></tr>
+      <tr><td>Oliver Rackham</td><td>Physician/Medical Professional</td>
+          <td class="num">75</td>
+          <td class="dt">2015-03-12</td>
+          <td><a href="https://www.economist.com/obituary/2015/03/12/into-the-woods" target="_blank" rel="noopener">Into the woods</a></td></tr>
+      <tr><td>John Piña Craven</td><td>Other</td>
+          <td class="num">90</td>
+          <td class="dt">2015-02-26</td>
+          <td><a href="https://www.economist.com/obituary/2015/02/26/20000-feet-under-the-sea" target="_blank" rel="noopener">20,000 feet under the sea</a></td></tr>
+      <tr><td>Darrell Winfield</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2015-01-22</td>
+          <td><a href="https://www.economist.com/obituary/2015/01/22/the-man-of-make-believe" target="_blank" rel="noopener">The man of make-believe</a></td></tr>
+      <tr><td>Mightier</td><td>Journalist/Editor</td>
+          <td class="num">47</td>
+          <td class="dt">2015-01-15</td>
+          <td><a href="https://www.economist.com/obituary/2015/01/15/mightier-than-the-sword" target="_blank" rel="noopener">Mightier than the sword</a></td></tr>
+      <tr><td>Tashi Tsering</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2014-12-17</td>
+          <td><a href="https://www.economist.com/obituary/2014/12/17/between-two-worlds" target="_blank" rel="noopener">Between two worlds</a></td></tr>
+      <tr><td>Phyllis Dorothy (P.D.) James</td><td>Author/Writer</td>
+          <td class="num">94</td>
+          <td class="dt">2014-12-04</td>
+          <td><a href="https://www.economist.com/obituary/2014/12/04/murder-most-intricate" target="_blank" rel="noopener">Murder most intricate</a></td></tr>
+      <tr><td>Donald Stookey</td><td>Scientist/Researcher</td>
+          <td class="num">99</td>
+          <td class="dt">2014-11-20</td>
+          <td><a href="https://www.economist.com/obituary/2014/11/20/the-joy-of-glass" target="_blank" rel="noopener">The joy of glass</a></td></tr>
+      <tr><td>Manitas de Plata (born Ricardo Baliardo)</td><td>Musician/Composer</td>
+          <td class="num">93</td>
+          <td class="dt">2014-11-15</td>
+          <td><a href="https://www.economist.com/obituary/2014/11/15/the-gypsy-wonder" target="_blank" rel="noopener">The gypsy wonder</a></td></tr>
+      <tr><td>Jean-Claude (Baby Doc) Duvalier</td><td>Other</td>
+          <td class="num">63</td>
+          <td class="dt">2014-10-11</td>
+          <td><a href="https://www.economist.com/obituary/2014/10/11/like-father-like-son" target="_blank" rel="noopener">Like father, like son</a></td></tr>
+      <tr><td>Lady</td><td>Royalty/Nobility</td>
+          <td class="num">94</td>
+          <td class="dt">2014-10-02</td>
+          <td><a href="https://www.economist.com/obituary/2014/10/02/lady-of-the-house" target="_blank" rel="noopener">Lady of the house</a></td></tr>
+      <tr><td>William Oliver</td><td>Other</td>
+          <td class="num">67</td>
+          <td class="dt">2014-09-29</td>
+          <td><a href="https://www.economist.com/obituary/2014/09/29/william-oliver" target="_blank" rel="noopener">William Oliver</a></td></tr>
+      <tr><td>Harold Finney</td><td>Other</td>
+          <td class="num">58</td>
+          <td class="dt">2014-09-09</td>
+          <td><a href="https://www.economist.com/obituary/2014/09/09/hal-finney" target="_blank" rel="noopener">Hal Finney</a></td></tr>
+      <tr><td>Pierre Ryckmans (Simon Leys)</td><td>Other</td>
+          <td class="num">78</td>
+          <td class="dt">2014-08-23</td>
+          <td><a href="https://www.economist.com/obituary/2014/08/23/pierre-ryckmans" target="_blank" rel="noopener">Pierre Ryckmans</a></td></tr>
+      <tr><td>Eduardo Campos</td><td>Politician/Statesman</td>
+          <td class="num">49</td>
+          <td class="dt">2014-08-14</td>
+          <td><a href="https://www.economist.com/obituary/2014/08/14/eduardo-campos" target="_blank" rel="noopener">Eduardo Campos</a></td></tr>
+      <tr><td>Robert Panara</td><td>Author/Writer</td>
+          <td class="num">94</td>
+          <td class="dt">2014-08-01</td>
+          <td><a href="https://www.economist.com/obituary/2014/08/01/robert-panara" target="_blank" rel="noopener">Robert Panara</a></td></tr>
+      <tr><td>Joseph Marie Albert Lange</td><td>Other</td>
+          <td class="num">59</td>
+          <td class="dt">2014-07-24</td>
+          <td><a href="https://www.economist.com/obituary/2014/07/24/joep-lange" target="_blank" rel="noopener">Joep Lange</a></td></tr>
+      <tr><td>Isaac “Ike” Patch</td><td>Military/War Hero</td>
+          <td class="num">101</td>
+          <td class="dt">2014-06-28</td>
+          <td><a href="https://www.economist.com/obituary/2014/06/28/isaac-patch" target="_blank" rel="noopener">Isaac Patch</a></td></tr>
+      <tr><td>Sócrates Brasileiro Sampaio de Souza Vieira de Oliveira</td><td>Athlete/Sportsperson</td>
+          <td class="num">57</td>
+          <td class="dt">2014-06-11</td>
+          <td><a href="https://www.economist.com/obituary/2014/06/11/socrates" target="_blank" rel="noopener">Sócrates</a></td></tr>
+      <tr><td>Win Tin</td><td>Activist/Humanitarian</td>
+          <td class="num">85</td>
+          <td class="dt">2014-05-03</td>
+          <td><a href="https://www.economist.com/obituary/2014/05/03/myanmars-conscience" target="_blank" rel="noopener">Myanmar’s conscience</a></td></tr>
+      <tr><td>Eleanor Drew (née Nellie Darlison)</td><td>Other</td>
+          <td class="num">91</td>
+          <td class="dt">2014-04-19</td>
+          <td><a href="https://www.economist.com/obituary/2014/04/19/rags-riches-and-salad-days" target="_blank" rel="noopener">Rags, riches and “Salad Days”</a></td></tr>
+      <tr><td>Anthony Wedgwood Benn</td><td>Other</td>
+          <td class="num">88</td>
+          <td class="dt">2014-03-22</td>
+          <td><a href="https://www.economist.com/obituary/2014/03/22/tony-benn" target="_blank" rel="noopener">Tony Benn</a></td></tr>
+      <tr><td>Huber Matos Benítez</td><td>Other</td>
+          <td class="num">95</td>
+          <td class="dt">2014-03-15</td>
+          <td><a href="https://www.economist.com/obituary/2014/03/15/huber-matos" target="_blank" rel="noopener">Huber Matos</a></td></tr>
+      <tr><td>Mike Parker</td><td>Other</td>
+          <td class="num">84</td>
+          <td class="dt">2014-03-08</td>
+          <td><a href="https://www.economist.com/obituary/2014/03/08/mike-parker" target="_blank" rel="noopener">Mike Parker</a></td></tr>
+      <tr><td>Irving (Ignac) Milchberg</td><td>Other</td>
+          <td class="num">86</td>
+          <td class="dt">2014-02-22</td>
+          <td><a href="https://www.economist.com/obituary/2014/02/22/irving-milchberg" target="_blank" rel="noopener">Irving Milchberg</a></td></tr>
+      <tr><td>Mikhail Timofeyevich Kalashnikov</td><td>Scientist/Researcher</td>
+          <td class="num">94</td>
+          <td class="dt">2014-01-11</td>
+          <td><a href="https://www.economist.com/obituary/2014/01/11/mikhail-kalashnikov" target="_blank" rel="noopener">Mikhail Kalashnikov</a></td></tr>
+      <tr><td>Ronald Arthur (Ronnie) Biggs</td><td>Other</td>
+          <td class="num">84</td>
+          <td class="dt">2014-01-04</td>
+          <td><a href="https://www.economist.com/obituary/2014/01/04/ronnie-biggs" target="_blank" rel="noopener">Ronnie Biggs</a></td></tr>
+      <tr><td>Natalia Gorbanevskaya</td><td>Activist/Humanitarian</td>
+          <td class="num">77</td>
+          <td class="dt">2013-12-07</td>
+          <td><a href="https://www.economist.com/obituary/2013/12/07/natalia-gorbanevskaya" target="_blank" rel="noopener">Natalia Gorbanevskaya</a></td></tr>
+      <tr><td>Lou Reed</td><td>Musician/Composer</td>
+          <td class="num">71</td>
+          <td class="dt">2013-10-31</td>
+          <td><a href="https://www.economist.com/obituary/2013/10/31/a-walk-on-the-wild-side" target="_blank" rel="noopener">A walk on the wild side</a></td></tr>
+      <tr><td>Norman John Gillies</td><td>Other</td>
+          <td class="num">88</td>
+          <td class="dt">2013-10-19</td>
+          <td><a href="https://www.economist.com/obituary/2013/10/19/norman-john-gillies" target="_blank" rel="noopener">Norman John Gillies</a></td></tr>
+      <tr><td>Robert Ford</td><td>Other</td>
+          <td class="num">90</td>
+          <td class="dt">2013-10-03</td>
+          <td><a href="https://www.economist.com/obituary/2013/10/03/robert-ford" target="_blank" rel="noopener">Robert Ford</a></td></tr>
+      <tr><td>Robert Capon</td><td>Religious Leader</td>
+          <td class="num">87</td>
+          <td class="dt">2013-09-21</td>
+          <td><a href="https://www.economist.com/obituary/2013/09/21/robert-capon" target="_blank" rel="noopener">Robert Capon</a></td></tr>
+      <tr><td>Narendra Dabholkar</td><td>Other</td>
+          <td class="num">67</td>
+          <td class="dt">2013-09-14</td>
+          <td><a href="https://www.economist.com/obituary/2013/09/14/narendra-dabholkar" target="_blank" rel="noopener">Narendra Dabholkar</a></td></tr>
+      <tr><td>Jacques Vergès</td><td>Judge/Lawyer</td>
+          <td class="num">88</td>
+          <td class="dt">2013-08-28</td>
+          <td><a href="https://www.economist.com/obituary/2013/08/28/jacques-verges" target="_blank" rel="noopener">Jacques Vergès</a></td></tr>
+      <tr><td>Nicolae Gheorghe</td><td>Activist/Humanitarian</td>
+          <td class="num">66</td>
+          <td class="dt">2013-08-20</td>
+          <td><a href="https://www.economist.com/obituary/2013/08/20/nicolae-gheorghe" target="_blank" rel="noopener">Nicolae Gheorghe</a></td></tr>
+      <tr><td>Wu Dengming</td><td>Activist/Humanitarian</td>
+          <td class="num">73</td>
+          <td class="dt">2013-08-10</td>
+          <td><a href="https://www.economist.com/obituary/2013/08/10/wu-dengming" target="_blank" rel="noopener">Wu Dengming</a></td></tr>
+      <tr><td>Lindy Boggs and Helen Thomas</td><td>Other</td>
+          <td class="num">97</td>
+          <td class="dt">2013-08-03</td>
+          <td><a href="https://www.economist.com/obituary/2013/08/03/a-tale-of-two-women" target="_blank" rel="noopener">A tale of two women</a></td></tr>
+      <tr><td>Nadezhda (Nadia) Popova</td><td>Other</td>
+          <td class="num">91</td>
+          <td class="dt">2013-07-20</td>
+          <td><a href="https://www.economist.com/obituary/2013/07/20/nadia-popova" target="_blank" rel="noopener">Nadia Popova</a></td></tr>
+      <tr><td>Doug Engelbart</td><td>Other</td>
+          <td class="num">88</td>
+          <td class="dt">2013-07-13</td>
+          <td><a href="https://www.economist.com/obituary/2013/07/13/doug-engelbart" target="_blank" rel="noopener">Doug Engelbart</a></td></tr>
+      <tr><td>Father Lancelote Miguel Rodrigues</td><td>Religious Leader</td>
+          <td class="num">89</td>
+          <td class="dt">2013-06-29</td>
+          <td><a href="https://www.economist.com/obituary/2013/06/29/lancelote-rodrigues" target="_blank" rel="noopener">Lancelote Rodrigues</a></td></tr>
+      <tr><td>Sir Henry Cecil</td><td>Other</td>
+          <td class="num">70</td>
+          <td class="dt">2013-06-22</td>
+          <td><a href="https://www.economist.com/obituary/2013/06/22/henry-cecil" target="_blank" rel="noopener">Henry Cecil</a></td></tr>
+      <tr><td>Tim Samaras</td><td>Other</td>
+          <td class="num">55</td>
+          <td class="dt">2013-06-15</td>
+          <td><a href="https://www.economist.com/obituary/2013/06/15/tim-samaras" target="_blank" rel="noopener">Tim Samaras</a></td></tr>
+      <tr><td>Andrew Greeley</td><td>Religious Leader</td>
+          <td class="num">85</td>
+          <td class="dt">2013-06-08</td>
+          <td><a href="https://www.economist.com/obituary/2013/06/08/andrew-greeley" target="_blank" rel="noopener">Andrew Greeley</a></td></tr>
+      <tr><td>Bill O’Hagan</td><td>Other</td>
+          <td class="num">68</td>
+          <td class="dt">2013-05-25</td>
+          <td><a href="https://www.economist.com/obituary/2013/05/25/bill-ohagan" target="_blank" rel="noopener">Bill O’Hagan</a></td></tr>
+      <tr><td>Kenneth Appel</td><td>Scientist/Researcher</td>
+          <td class="num">80</td>
+          <td class="dt">2013-05-04</td>
+          <td><a href="https://www.economist.com/obituary/2013/05/04/kenneth-appel" target="_blank" rel="noopener">Kenneth Appel</a></td></tr>
+      <tr><td>Marcella Pattyn</td><td>Other</td>
+          <td class="num">92</td>
+          <td class="dt">2013-04-27</td>
+          <td><a href="https://www.economist.com/obituary/2013/04/27/marcella-pattyn" target="_blank" rel="noopener">Marcella Pattyn</a></td></tr>
+      <tr><td>Víctor Carranza Niño</td><td>Royalty/Nobility</td>
+          <td class="num">77</td>
+          <td class="dt">2013-04-20</td>
+          <td><a href="https://www.economist.com/obituary/2013/04/20/victor-carranza" target="_blank" rel="noopener">Víctor Carranza</a></td></tr>
+      <tr><td>Ray Cusick</td><td>Other</td>
+          <td class="num">84</td>
+          <td class="dt">2013-03-02</td>
+          <td><a href="https://www.economist.com/obituary/2013/03/02/ray-cusick" target="_blank" rel="noopener">Ray Cusick</a></td></tr>
+      <tr><td>Zhuang Zedong</td><td>Athlete/Sportsperson</td>
+          <td class="num">72</td>
+          <td class="dt">2013-02-23</td>
+          <td><a href="https://www.economist.com/obituary/2013/02/23/zhuang-zedong" target="_blank" rel="noopener">Zhuang Zedong</a></td></tr>
+      <tr><td>Richard III</td><td>Royalty/Nobility</td>
+          <td class="num">—</td>
+          <td class="dt">2013-02-09</td>
+          <td><a href="https://www.economist.com/obituary/2013/02/09/richard-iii" target="_blank" rel="noopener">Richard III</a></td></tr>
+      <tr><td>Fred Turner (left)</td><td>Other</td>
+          <td class="num">80</td>
+          <td class="dt">2013-01-26</td>
+          <td><a href="https://www.economist.com/obituary/2013/01/26/fred-turner" target="_blank" rel="noopener">Fred Turner</a></td></tr>
+      <tr><td>Beate Sirota Gordon</td><td>Other</td>
+          <td class="num">89</td>
+          <td class="dt">2013-01-12</td>
+          <td><a href="https://www.economist.com/obituary/2013/01/12/beate-gordon" target="_blank" rel="noopener">Beate Gordon</a></td></tr>
+      <tr><td>Oscar Ribiero de Almeida de Niemeyer Soares Filho</td><td>Architect/Designer</td>
+          <td class="num">104</td>
+          <td class="dt">2012-12-22</td>
+          <td><a href="https://www.economist.com/obituary/2012/12/22/oscar-niemeyer" target="_blank" rel="noopener">Oscar Niemeyer</a></td></tr>
+      <tr><td>María Santos Gorrostieta</td><td>Politician/Statesman</td>
+          <td class="num">36</td>
+          <td class="dt">2012-12-08</td>
+          <td><a href="https://www.economist.com/obituary/2012/12/08/maria-santos-gorrostieta" target="_blank" rel="noopener">María Santos Gorrostieta</a></td></tr>
+      <tr><td>Brian Cobby</td><td>Other</td>
+          <td class="num">83</td>
+          <td class="dt">2012-12-01</td>
+          <td><a href="https://www.economist.com/obituary/2012/12/01/brian-cobby" target="_blank" rel="noopener">Brian Cobby</a></td></tr>
+      <tr><td>Bal Thackeray</td><td>Other</td>
+          <td class="num">86</td>
+          <td class="dt">2012-11-24</td>
+          <td><a href="https://www.economist.com/obituary/2012/11/24/bal-thackeray" target="_blank" rel="noopener">Bal Thackeray</a></td></tr>
+      <tr><td>Eric Hobsbawm</td><td>Academic/Educator</td>
+          <td class="num">95</td>
+          <td class="dt">2012-10-06</td>
+          <td><a href="https://www.economist.com/obituary/2012/10/06/eric-hobsbawm" target="_blank" rel="noopener">Eric Hobsbawm</a></td></tr>
+      <tr><td>Roger Fisher</td><td>Judge/Lawyer</td>
+          <td class="num">90</td>
+          <td class="dt">2012-09-15</td>
+          <td><a href="https://www.economist.com/obituary/2012/09/15/roger-fisher" target="_blank" rel="noopener">Roger Fisher</a></td></tr>
+      <tr><td>Neil Alden Armstrong</td><td>Other</td>
+          <td class="num">82</td>
+          <td class="dt">2012-09-01</td>
+          <td><a href="https://www.economist.com/obituary/2012/09/01/neil-armstrong" target="_blank" rel="noopener">Neil Armstrong</a></td></tr>
+      <tr><td>Winnie Johnson</td><td>Other</td>
+          <td class="num">78</td>
+          <td class="dt">2012-08-25</td>
+          <td><a href="https://www.economist.com/obituary/2012/08/25/winnie-johnson" target="_blank" rel="noopener">Winnie Johnson</a></td></tr>
+      <tr><td>Eugene Louis “Gore” Vidal</td><td>Author/Writer</td>
+          <td class="num">86</td>
+          <td class="dt">2012-08-11</td>
+          <td><a href="https://www.economist.com/obituary/2012/08/11/gore-vidal" target="_blank" rel="noopener">Gore Vidal</a></td></tr>
+      <tr><td>Lakshmi Sehgal (“Captain Lakshmi”)</td><td>Physician/Medical Professional</td>
+          <td class="num">97</td>
+          <td class="dt">2012-08-04</td>
+          <td><a href="https://www.economist.com/obituary/2012/08/04/captain-lakshmi" target="_blank" rel="noopener">Captain Lakshmi</a></td></tr>
+      <tr><td>Sir Alastair Burnet</td><td>Economist/Financier</td>
+          <td class="num">84</td>
+          <td class="dt">2012-07-28</td>
+          <td><a href="https://www.economist.com/obituary/2012/07/28/alastair-burnet" target="_blank" rel="noopener">Alastair Burnet</a></td></tr>
+      <tr><td>Roger Payne</td><td>Explorer/Adventurer</td>
+          <td class="num">55</td>
+          <td class="dt">2012-07-21</td>
+          <td><a href="https://www.economist.com/obituary/2012/07/21/roger-payne" target="_blank" rel="noopener">Roger Payne</a></td></tr>
+      <tr><td>Thomas “Amarillo Slim” Preston</td><td>Other</td>
+          <td class="num">83</td>
+          <td class="dt">2012-05-12</td>
+          <td><a href="https://www.economist.com/obituary/2012/05/12/amarillo-slim" target="_blank" rel="noopener">Amarillo Slim</a></td></tr>
+      <tr><td>Sydney Wignall</td><td>Military/War Hero</td>
+          <td class="num">89</td>
+          <td class="dt">2012-05-05</td>
+          <td><a href="https://www.economist.com/obituary/2012/05/05/sydney-wignall" target="_blank" rel="noopener">Sydney Wignall</a></td></tr>
+      <tr><td>Charles Colson</td><td>Other</td>
+          <td class="num">80</td>
+          <td class="dt">2012-04-28</td>
+          <td><a href="https://www.economist.com/obituary/2012/04/28/chuck-colson" target="_blank" rel="noopener">Chuck Colson</a></td></tr>
+      <tr><td>Jocky Wilson</td><td>Other</td>
+          <td class="num">62</td>
+          <td class="dt">2012-04-07</td>
+          <td><a href="https://www.economist.com/obituary/2012/04/07/braveheart-of-darts" target="_blank" rel="noopener">Braveheart of darts</a></td></tr>
+      <tr><td>Lyn Lusi</td><td>Other</td>
+          <td class="num">62</td>
+          <td class="dt">2012-03-31</td>
+          <td><a href="https://www.economist.com/obituary/2012/03/31/lyn-lusi" target="_blank" rel="noopener">Lyn Lusi</a></td></tr>
+      <tr><td>Ivan John Demjanjuk</td><td>Other</td>
+          <td class="num">91</td>
+          <td class="dt">2012-03-24</td>
+          <td><a href="https://www.economist.com/obituary/2012/03/24/john-demjanjuk" target="_blank" rel="noopener">John Demjanjuk</a></td></tr>
+      <tr><td>Sailendra Nath Manna</td><td>Other</td>
+          <td class="num">87</td>
+          <td class="dt">2012-03-17</td>
+          <td><a href="https://www.economist.com/obituary/2012/03/17/sailen-manna" target="_blank" rel="noopener">Sailen Manna</a></td></tr>
+      <tr><td>Michael Richard Daniell Foot</td><td>Academic/Educator</td>
+          <td class="num">92</td>
+          <td class="dt">2012-03-03</td>
+          <td><a href="https://www.economist.com/obituary/2012/03/03/mrd-foot" target="_blank" rel="noopener">M.R.D. Foot</a></td></tr>
+      <tr><td>Anwar Kamal Khan Marwat</td><td>Politician/Statesman</td>
+          <td class="num">64</td>
+          <td class="dt">2012-02-25</td>
+          <td><a href="https://www.economist.com/obituary/2012/02/25/anwar-kamal" target="_blank" rel="noopener">Anwar Kamal</a></td></tr>
+      <tr><td>Whitney Elizabeth Houston</td><td>Musician/Composer</td>
+          <td class="num">48</td>
+          <td class="dt">2012-02-18</td>
+          <td><a href="https://www.economist.com/obituary/2012/02/18/whitney-houston" target="_blank" rel="noopener">Whitney Houston</a></td></tr>
+      <tr><td>Jonathan Keith “Jack” Idema</td><td>Other</td>
+          <td class="num">55</td>
+          <td class="dt">2012-02-04</td>
+          <td><a href="https://www.economist.com/obituary/2012/02/04/jonathan-keith-jack-idema" target="_blank" rel="noopener">Jonathan Keith “Jack” Idema</a></td></tr>
+      <tr><td>Kim Jong Il</td><td>Politician/Statesman</td>
+          <td class="num">69</td>
+          <td class="dt">2011-12-31</td>
+          <td><a href="https://www.economist.com/obituary/2011/12/31/kim-jong-il" target="_blank" rel="noopener">Kim Jong Il</a></td></tr>
+      <tr><td>Emeka Ojukwu</td><td>Other</td>
+          <td class="num">78</td>
+          <td class="dt">2011-12-03</td>
+          <td><a href="https://www.economist.com/obituary/2011/12/03/emeka-ojukwu" target="_blank" rel="noopener">Emeka Ojukwu</a></td></tr>
+      <tr><td>George Daniels</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2011-11-26</td>
+          <td><a href="https://www.economist.com/obituary/2011/11/26/george-daniels" target="_blank" rel="noopener">George Daniels</a></td></tr>
+      <tr><td>“Smokin Joe” Frazier</td><td>Athlete/Sportsperson</td>
+          <td class="num">67</td>
+          <td class="dt">2011-11-19</td>
+          <td><a href="https://www.economist.com/obituary/2011/11/19/joe-frazier" target="_blank" rel="noopener">Joe Frazier</a></td></tr>
+      <tr><td>Lord Gould of Brookwood</td><td>Royalty/Nobility</td>
+          <td class="num">61</td>
+          <td class="dt">2011-11-12</td>
+          <td><a href="https://www.economist.com/obituary/2011/11/12/philip-gould" target="_blank" rel="noopener">Philip Gould</a></td></tr>
+      <tr><td>Dennis Ritchie and John McCarthy</td><td>Other</td>
+          <td class="num">70</td>
+          <td class="dt">2011-11-05</td>
+          <td><a href="https://www.economist.com/obituary/2011/11/05/dennis-ritchie-and-john-mccarthy" target="_blank" rel="noopener">Dennis Ritchie and John McCarthy</a></td></tr>
+      <tr><td>Muammar Qaddafi</td><td>Other</td>
+          <td class="num">69</td>
+          <td class="dt">2011-10-22</td>
+          <td><a href="https://www.economist.com/obituary/2011/10/22/muammar-qaddafi" target="_blank" rel="noopener">Muammar Qaddafi</a></td></tr>
+      <tr><td>Bill Smith</td><td>Other</td>
+          <td class="num">75</td>
+          <td class="dt">2011-10-22</td>
+          <td><a href="https://www.economist.com/obituary/2011/10/22/bill-smith" target="_blank" rel="noopener">Bill Smith</a></td></tr>
+      <tr><td>Dan Warren and Fred Shuttlesworth</td><td>Activist/Humanitarian</td>
+          <td class="num">85</td>
+          <td class="dt">2011-10-15</td>
+          <td><a href="https://www.economist.com/obituary/2011/10/15/dan-warren-and-fred-shuttlesworth" target="_blank" rel="noopener">Dan Warren and Fred Shuttlesworth</a></td></tr>
+      <tr><td>Mansur Ali Khan Pataudi</td><td>Royalty/Nobility</td>
+          <td class="num">70</td>
+          <td class="dt">2011-10-01</td>
+          <td><a href="https://www.economist.com/obituary/2011/10/01/king-of-indian-cricket" target="_blank" rel="noopener">King of Indian cricket</a></td></tr>
+      <tr><td>Shamsher Raj Kapoor</td><td>Actor/Performer</td>
+          <td class="num">79</td>
+          <td class="dt">2011-08-27</td>
+          <td><a href="https://www.economist.com/obituary/2011/08/27/shammi-kapoor" target="_blank" rel="noopener">Shammi Kapoor</a></td></tr>
+      <tr><td>Ghulam Haider Hamidi</td><td>Politician/Statesman</td>
+          <td class="num">64</td>
+          <td class="dt">2011-08-06</td>
+          <td><a href="https://www.economist.com/obituary/2011/08/06/ghulam-haider-hamidi" target="_blank" rel="noopener">Ghulam Haider Hamidi</a></td></tr>
+      <tr><td>Betty Bloomer Ford</td><td>Royalty/Nobility</td>
+          <td class="num">93</td>
+          <td class="dt">2011-07-21</td>
+          <td><a href="https://www.economist.com/obituary/2011/07/21/betty-ford" target="_blank" rel="noopener">Betty Ford</a></td></tr>
+      <tr><td>Archduke Otto von Habsburg</td><td>Royalty/Nobility</td>
+          <td class="num">98</td>
+          <td class="dt">2011-07-14</td>
+          <td><a href="https://www.economist.com/obituary/2011/07/14/otto-von-habsburg" target="_blank" rel="noopener">Otto von Habsburg</a></td></tr>
+      <tr><td>Robert Oakeshott</td><td>Other</td>
+          <td class="num">77</td>
+          <td class="dt">2011-07-07</td>
+          <td><a href="https://www.economist.com/obituary/2011/07/07/robert-oakeshott" target="_blank" rel="noopener">Robert Oakeshott</a></td></tr>
+      <tr><td>Yelena Bonner</td><td>Activist/Humanitarian</td>
+          <td class="num">88</td>
+          <td class="dt">2011-06-23</td>
+          <td><a href="https://www.economist.com/obituary/2011/06/23/yelena-bonner" target="_blank" rel="noopener">Yelena Bonner</a></td></tr>
+      <tr><td>Nasser Hejazi</td><td>Athlete/Sportsperson</td>
+          <td class="num">61</td>
+          <td class="dt">2011-06-02</td>
+          <td><a href="https://www.economist.com/obituary/2011/06/02/nasser-hejazi" target="_blank" rel="noopener">Nasser Hejazi</a></td></tr>
+      <tr><td>Severiano Ballesteros</td><td>Athlete/Sportsperson</td>
+          <td class="num">54</td>
+          <td class="dt">2011-05-19</td>
+          <td><a href="https://www.economist.com/obituary/2011/05/19/seve-ballesteros" target="_blank" rel="noopener">Seve Ballesteros</a></td></tr>
+      <tr><td>Sathya Sai Baba (Satyanarayana Raju)</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2011-05-12</td>
+          <td><a href="https://www.economist.com/obituary/2011/05/12/sai-baba" target="_blank" rel="noopener">Sai Baba</a></td></tr>
+      <tr><td>Osama bin Laden</td><td>Other</td>
+          <td class="num">54</td>
+          <td class="dt">2011-05-05</td>
+          <td><a href="https://www.economist.com/obituary/2011/05/05/osama-bin-laden" target="_blank" rel="noopener">Osama bin Laden</a></td></tr>
+      <tr><td>Baruch (Barry) Blumberg</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2011-04-28</td>
+          <td><a href="https://www.economist.com/obituary/2011/04/28/barry-blumberg" target="_blank" rel="noopener">Barry Blumberg</a></td></tr>
+      <tr><td>Juliano Mer-Khamis</td><td>Activist/Humanitarian</td>
+          <td class="num">52</td>
+          <td class="dt">2011-04-14</td>
+          <td><a href="https://www.economist.com/obituary/2011/04/14/juliano-mer-khamis" target="_blank" rel="noopener">Juliano Mer-Khamis</a></td></tr>
+      <tr><td>Edward Stobart</td><td>Royalty/Nobility</td>
+          <td class="num">56</td>
+          <td class="dt">2011-04-07</td>
+          <td><a href="https://www.economist.com/obituary/2011/04/07/edward-stobart" target="_blank" rel="noopener">Edward Stobart</a></td></tr>
+      <tr><td>Ernestine Jane Geraldine Russell</td><td>Actor/Performer</td>
+          <td class="num">89</td>
+          <td class="dt">2011-03-10</td>
+          <td><a href="https://www.economist.com/obituary/2011/03/10/jane-russell" target="_blank" rel="noopener">Jane Russell</a></td></tr>
+      <tr><td>Thomas DeBaggio</td><td>Other</td>
+          <td class="num">69</td>
+          <td class="dt">2011-03-03</td>
+          <td><a href="https://www.economist.com/obituary/2011/03/03/tom-debaggio" target="_blank" rel="noopener">Tom DeBaggio</a></td></tr>
+      <tr><td>David Kato Kisule</td><td>Activist/Humanitarian</td>
+          <td class="num">46</td>
+          <td class="dt">2011-02-10</td>
+          <td><a href="https://www.economist.com/obituary/2011/02/10/david-kato" target="_blank" rel="noopener">David Kato</a></td></tr>
+      <tr><td>Bhimsen Joshi</td><td>Musician/Composer</td>
+          <td class="num">88</td>
+          <td class="dt">2011-02-03</td>
+          <td><a href="https://www.economist.com/obituary/2011/02/03/bhimsen-joshi" target="_blank" rel="noopener">Bhimsen Joshi</a></td></tr>
+      <tr><td>Alfred Kahn</td><td>Other</td>
+          <td class="num">93</td>
+          <td class="dt">2011-01-20</td>
+          <td><a href="https://www.economist.com/obituary/2011/01/20/alfred-kahn" target="_blank" rel="noopener">Alfred Kahn</a></td></tr>
+      <tr><td>Gene Smith</td><td>Other</td>
+          <td class="num">74</td>
+          <td class="dt">2011-01-13</td>
+          <td><a href="https://www.economist.com/obituary/2011/01/13/gene-smith" target="_blank" rel="noopener">Gene Smith</a></td></tr>
+      <tr><td>Hendrik Coetzee</td><td>Explorer/Adventurer</td>
+          <td class="num">35</td>
+          <td class="dt">2010-12-29</td>
+          <td><a href="https://www.economist.com/obituary/2010/12/29/hendrik-coetzee" target="_blank" rel="noopener">Hendrik Coetzee</a></td></tr>
+      <tr><td>Richard Holbrooke</td><td>Politician/Statesman</td>
+          <td class="num">69</td>
+          <td class="dt">2010-12-16</td>
+          <td><a href="https://www.economist.com/obituary/2010/12/16/richard-holbrooke" target="_blank" rel="noopener">Richard Holbrooke</a></td></tr>
+      <tr><td>Emilio Eduardo Massera</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2010-11-25</td>
+          <td><a href="https://www.economist.com/obituary/2010/11/25/emilio-massera" target="_blank" rel="noopener">Emilio Massera</a></td></tr>
+      <tr><td>Purushottama Lal</td><td>Author/Writer</td>
+          <td class="num">81</td>
+          <td class="dt">2010-11-11</td>
+          <td><a href="https://www.economist.com/obituary/2010/11/11/p-lal" target="_blank" rel="noopener">P. Lal</a></td></tr>
+      <tr><td>Garson Miller</td><td>Other</td>
+          <td class="num">90</td>
+          <td class="dt">2010-11-08</td>
+          <td><a href="https://www.economist.com/obituary/2010/11/08/garson-miller" target="_blank" rel="noopener">Garson Miller</a></td></tr>
+      <tr><td>Michael Lassen</td><td>Artist/Painter/Sculptor</td>
+          <td class="num">61</td>
+          <td class="dt">2010-10-07</td>
+          <td><a href="https://www.economist.com/obituary/2010/10/07/michael-lassen" target="_blank" rel="noopener">Michael Lassen</a></td></tr>
+      <tr><td>Bärbel Bohley</td><td>Politician/Statesman</td>
+          <td class="num">65</td>
+          <td class="dt">2010-09-23</td>
+          <td><a href="https://www.economist.com/obituary/2010/09/23/barbel-bohley" target="_blank" rel="noopener">Bärbel Bohley</a></td></tr>
+      <tr><td>Tom Bingham (Baron Bingham of Cornhill)</td><td>Royalty/Nobility</td>
+          <td class="num">76</td>
+          <td class="dt">2010-09-16</td>
+          <td><a href="https://www.economist.com/obituary/2010/09/16/lord-bingham" target="_blank" rel="noopener">Lord Bingham</a></td></tr>
+      <tr><td>Colin Tennant</td><td>Royalty/Nobility</td>
+          <td class="num">83</td>
+          <td class="dt">2010-09-09</td>
+          <td><a href="https://www.economist.com/obituary/2010/09/09/colin-tennant-and-vladimir-raitz" target="_blank" rel="noopener">Colin Tennant and Vladimir Raitz</a></td></tr>
+      <tr><td>Graham “Mont” Liggins</td><td>Other</td>
+          <td class="num">84</td>
+          <td class="dt">2010-09-02</td>
+          <td><a href="https://www.economist.com/obituary/2010/09/02/mont-liggins" target="_blank" rel="noopener">Mont Liggins</a></td></tr>
+      <tr><td>Robert Francis Boyle</td><td>Other</td>
+          <td class="num">100</td>
+          <td class="dt">2010-08-19</td>
+          <td><a href="https://www.economist.com/obituary/2010/08/19/robert-boyle" target="_blank" rel="noopener">Robert Boyle</a></td></tr>
+      <tr><td>Alex “Hurricane” Higgins</td><td>Other</td>
+          <td class="num">61</td>
+          <td class="dt">2010-08-05</td>
+          <td><a href="https://www.economist.com/obituary/2010/08/05/alex-higgins" target="_blank" rel="noopener">Alex Higgins</a></td></tr>
+      <tr><td>Stephen Schneider</td><td>Scientist/Researcher</td>
+          <td class="num">65</td>
+          <td class="dt">2010-07-29</td>
+          <td><a href="https://www.economist.com/obituary/2010/07/29/steve-schneider" target="_blank" rel="noopener">Steve Schneider</a></td></tr>
+      <tr><td>Pius Mau Piailug</td><td>Explorer/Adventurer</td>
+          <td class="num">78</td>
+          <td class="dt">2010-07-22</td>
+          <td><a href="https://www.economist.com/obituary/2010/07/22/mau-piailug" target="_blank" rel="noopener">Mau Piailug</a></td></tr>
+      <tr><td>Wynne Godley</td><td>Economist/Financier</td>
+          <td class="num">83</td>
+          <td class="dt">2010-05-27</td>
+          <td><a href="https://www.economist.com/obituary/2010/05/27/wynne-godley" target="_blank" rel="noopener">Wynne Godley</a></td></tr>
+      <tr><td>Fred Halliday</td><td>Other</td>
+          <td class="num">64</td>
+          <td class="dt">2010-05-06</td>
+          <td><a href="https://www.economist.com/obituary/2010/05/06/fred-halliday" target="_blank" rel="noopener">Fred Halliday</a></td></tr>
+      <tr><td>Lech Kaczynski</td><td>Politician/Statesman</td>
+          <td class="num">60</td>
+          <td class="dt">2010-04-15</td>
+          <td><a href="https://www.economist.com/obituary/2010/04/15/lech-kaczynski" target="_blank" rel="noopener">Lech Kaczynski</a></td></tr>
+      <tr><td>Eugene Ney Terre’Blanche</td><td>Other</td>
+          <td class="num">69</td>
+          <td class="dt">2010-04-08</td>
+          <td><a href="https://www.economist.com/obituary/2010/04/08/eugene-terreblanche" target="_blank" rel="noopener">Eugene Terre&#x27;Blanche</a></td></tr>
+      <tr><td>Doris “Granny D” Haddock</td><td>Activist/Humanitarian</td>
+          <td class="num">100</td>
+          <td class="dt">2010-03-25</td>
+          <td><a href="https://www.economist.com/obituary/2010/03/25/doris-haddock" target="_blank" rel="noopener">Doris Haddock</a></td></tr>
+      <tr><td>Emile Fradin</td><td>Other</td>
+          <td class="num">103</td>
+          <td class="dt">2010-03-11</td>
+          <td><a href="https://www.economist.com/obituary/2010/03/11/emile-fradin" target="_blank" rel="noopener">Emile Fradin</a></td></tr>
+      <tr><td>Philip Walter Archer</td><td>Other</td>
+          <td class="num">81</td>
+          <td class="dt">2010-03-03</td>
+          <td><a href="https://www.economist.com/obituary/2010/03/03/phil-archer" target="_blank" rel="noopener">Phil Archer</a></td></tr>
+      <tr><td>Alexander Meigs Haig</td><td>Military/War Hero</td>
+          <td class="num">85</td>
+          <td class="dt">2010-02-25</td>
+          <td><a href="https://www.economist.com/obituary/2010/02/25/alexander-haig" target="_blank" rel="noopener">Alexander Haig</a></td></tr>
+      <tr><td>Charles Nesbitt Wilson</td><td>Politician/Statesman</td>
+          <td class="num">76</td>
+          <td class="dt">2010-02-18</td>
+          <td><a href="https://www.economist.com/obituary/2010/02/18/charlie-wilson" target="_blank" rel="noopener">Charlie Wilson</a></td></tr>
+      <tr><td>Sir Percy Cradock</td><td>Politician/Statesman</td>
+          <td class="num">86</td>
+          <td class="dt">2010-02-11</td>
+          <td><a href="https://www.economist.com/obituary/2010/02/11/percy-cradock" target="_blank" rel="noopener">Percy Cradock</a></td></tr>
+      <tr><td>Jerome David Salinger</td><td>Author/Writer</td>
+          <td class="num">91</td>
+          <td class="dt">2010-02-04</td>
+          <td><a href="https://www.economist.com/obituary/2010/02/04/jd-salinger" target="_blank" rel="noopener">J.D. Salinger</a></td></tr>
+      <tr><td>Abdurrahman Wahid (Gus Dur)</td><td>Politician/Statesman</td>
+          <td class="num">69</td>
+          <td class="dt">2010-01-07</td>
+          <td><a href="https://www.economist.com/obituary/2010/01/07/gus-dur" target="_blank" rel="noopener">Gus Dur</a></td></tr>
+      <tr><td>Yegor Timurovich Gaidar</td><td>Other</td>
+          <td class="num">53</td>
+          <td class="dt">2009-12-17</td>
+          <td><a href="https://www.economist.com/obituary/2009/12/17/yegor-gaidar" target="_blank" rel="noopener">Yegor Gaidar</a></td></tr>
+      <tr><td>Samak Sundaravej</td><td>Politician/Statesman</td>
+          <td class="num">74</td>
+          <td class="dt">2009-12-03</td>
+          <td><a href="https://www.economist.com/obituary/2009/12/03/samak-sundaravej" target="_blank" rel="noopener">Samak Sundaravej</a></td></tr>
+      <tr><td>Alan Peters</td><td>Other</td>
+          <td class="num">76</td>
+          <td class="dt">2009-11-05</td>
+          <td><a href="https://www.economist.com/obituary/2009/11/05/alan-peters" target="_blank" rel="noopener">Alan Peters</a></td></tr>
+      <tr><td>Richard Sonnenfeldt</td><td>Other</td>
+          <td class="num">86</td>
+          <td class="dt">2009-10-29</td>
+          <td><a href="https://www.economist.com/obituary/2009/10/29/richard-sonnenfeldt" target="_blank" rel="noopener">Richard Sonnenfeldt</a></td></tr>
+      <tr><td>Ludovic Kennedy</td><td>Activist/Humanitarian</td>
+          <td class="num">89</td>
+          <td class="dt">2009-10-22</td>
+          <td><a href="https://www.economist.com/obituary/2009/10/22/ludovic-kennedy" target="_blank" rel="noopener">Ludovic Kennedy</a></td></tr>
+      <tr><td>Stanley Robertson</td><td>Other</td>
+          <td class="num">69</td>
+          <td class="dt">2009-09-03</td>
+          <td><a href="https://www.economist.com/obituary/2009/09/03/stanley-robertson" target="_blank" rel="noopener">Stanley Robertson</a></td></tr>
+      <tr><td>Benson</td><td>Other</td>
+          <td class="num">—</td>
+          <td class="dt">2009-08-13</td>
+          <td><a href="https://www.economist.com/obituary/2009/08/13/benson" target="_blank" rel="noopener">Benson</a></td></tr>
+      <tr><td>Robert McNamara</td><td>Other</td>
+          <td class="num">93</td>
+          <td class="dt">2009-07-09</td>
+          <td><a href="https://www.economist.com/obituary/2009/07/09/robert-mcnamara" target="_blank" rel="noopener">Robert McNamara</a></td></tr>
+      <tr><td>Ralf</td><td>Royalty/Nobility</td>
+          <td class="num">80</td>
+          <td class="dt">2009-06-25</td>
+          <td><a href="https://www.economist.com/obituary/2009/06/25/ralf-dahrendorf" target="_blank" rel="noopener">Ralf Dahrendorf</a></td></tr>
+      <tr><td>Omar Bongo Ondimba</td><td>Politician/Statesman</td>
+          <td class="num">73</td>
+          <td class="dt">2009-06-18</td>
+          <td><a href="https://www.economist.com/obituary/2009/06/18/omar-bongo" target="_blank" rel="noopener">Omar Bongo</a></td></tr>
+      <tr><td>Daniel Carroll (Danny La Rue)</td><td>Other</td>
+          <td class="num">81</td>
+          <td class="dt">2009-06-11</td>
+          <td><a href="https://www.economist.com/obituary/2009/06/11/danny-la-rue" target="_blank" rel="noopener">Danny La Rue</a></td></tr>
+      <tr><td>Pattabhi Jois</td><td>Academic/Educator</td>
+          <td class="num">93</td>
+          <td class="dt">2009-06-04</td>
+          <td><a href="https://www.economist.com/obituary/2009/06/04/pattabhi-jois" target="_blank" rel="noopener">Pattabhi Jois</a></td></tr>
+      <tr><td>Roh Moo-hyun</td><td>Politician/Statesman</td>
+          <td class="num">62</td>
+          <td class="dt">2009-05-28</td>
+          <td><a href="https://www.economist.com/obituary/2009/05/28/roh-moo-hyun" target="_blank" rel="noopener">Roh Moo-hyun</a></td></tr>
+      <tr><td>Velupillai Prabhakaran</td><td>Other</td>
+          <td class="num">54</td>
+          <td class="dt">2009-05-21</td>
+          <td><a href="https://www.economist.com/obituary/2009/05/21/prabhakaran" target="_blank" rel="noopener">Prabhakaran</a></td></tr>
+      <tr><td>Margaret Gelling</td><td>Other</td>
+          <td class="num">84</td>
+          <td class="dt">2009-05-14</td>
+          <td><a href="https://www.economist.com/obituary/2009/05/14/margaret-gelling" target="_blank" rel="noopener">Margaret Gelling</a></td></tr>
+      <tr><td>Samuel Beer</td><td>Academic/Educator</td>
+          <td class="num">97</td>
+          <td class="dt">2009-04-30</td>
+          <td><a href="https://www.economist.com/obituary/2009/04/30/samuel-beer" target="_blank" rel="noopener">Samuel Beer</a></td></tr>
+      <tr><td>Lord George of St Tudy</td><td>Royalty/Nobility</td>
+          <td class="num">70</td>
+          <td class="dt">2009-04-23</td>
+          <td><a href="https://www.economist.com/obituary/2009/04/23/eddie-george" target="_blank" rel="noopener">Eddie George</a></td></tr>
+      <tr><td>Ali Bongo (William Oliver Wallace)</td><td>Other</td>
+          <td class="num">79</td>
+          <td class="dt">2009-03-19</td>
+          <td><a href="https://www.economist.com/obituary/2009/03/19/ali-bongo" target="_blank" rel="noopener">Ali Bongo</a></td></tr>
+      <tr><td>Conchita Cintrón Verill</td><td>Other</td>
+          <td class="num">86</td>
+          <td class="dt">2009-03-05</td>
+          <td><a href="https://www.economist.com/obituary/2009/03/05/conchita-cintron" target="_blank" rel="noopener">Conchita Cintrón</a></td></tr>
+      <tr><td>Rose Dean-Davis</td><td>Activist/Humanitarian</td>
+          <td class="num">67</td>
+          <td class="dt">2009-02-12</td>
+          <td><a href="https://www.economist.com/obituary/2009/02/12/rose-davis" target="_blank" rel="noopener">Rose Davis</a></td></tr>
+      <tr><td>Anastasia Baburova</td><td>Journalist/Editor</td>
+          <td class="num">25</td>
+          <td class="dt">2009-02-05</td>
+          <td><a href="https://www.economist.com/obituary/2009/02/05/anastasia-baburova" target="_blank" rel="noopener">Anastasia Baburova</a></td></tr>
+      <tr><td>Gaston-Albert-Célestin Lenôtre</td><td>Royalty/Nobility</td>
+          <td class="num">88</td>
+          <td class="dt">2009-01-22</td>
+          <td><a href="https://www.economist.com/obituary/2009/01/22/gaston-lenotre" target="_blank" rel="noopener">Gaston Lenôtre</a></td></tr>
+      <tr><td>Richard Neuhaus</td><td>Religious Leader</td>
+          <td class="num">72</td>
+          <td class="dt">2009-01-15</td>
+          <td><a href="https://www.economist.com/obituary/2009/01/15/richard-neuhaus" target="_blank" rel="noopener">Richard Neuhaus</a></td></tr>
+      <tr><td>Joan Bright Astley</td><td>Economist/Financier</td>
+          <td class="num">—</td>
+          <td class="dt">2009-01-15</td>
+          <td><a href="https://www.economist.com/obituary/2009/01/15/joan-bright-astley" target="_blank" rel="noopener">Joan Bright Astley</a></td></tr>
+      <tr><td>Henry Molaison</td><td>Other</td>
+          <td class="num">82</td>
+          <td class="dt">2008-12-18</td>
+          <td><a href="https://www.economist.com/obituary/2008/12/18/hm" target="_blank" rel="noopener">H.M.</a></td></tr>
+      <tr><td>Jack Scott and Reg Varney</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2008-12-04</td>
+          <td><a href="https://www.economist.com/obituary/2008/12/04/jack-scott-and-reg-varney" target="_blank" rel="noopener">Jack Scott and Reg Varney</a></td></tr>
+      <tr><td>Miriam “Zenzi” Makeba</td><td>Other</td>
+          <td class="num">76</td>
+          <td class="dt">2008-11-13</td>
+          <td><a href="https://www.economist.com/obituary/2008/11/13/miriam-makeba" target="_blank" rel="noopener">Miriam Makeba</a></td></tr>
+      <tr><td>Louis “Studs” Terkel</td><td>Other</td>
+          <td class="num">96</td>
+          <td class="dt">2008-11-06</td>
+          <td><a href="https://www.economist.com/obituary/2008/11/06/studs-terkel" target="_blank" rel="noopener">Studs Terkel</a></td></tr>
+      <tr><td>Frank “Lefty” Rosenthal</td><td>Criminal/Gangster</td>
+          <td class="num">79</td>
+          <td class="dt">2008-10-30</td>
+          <td><a href="https://www.economist.com/obituary/2008/10/30/frank-lefty-rosenthal" target="_blank" rel="noopener">Frank “Lefty” Rosenthal</a></td></tr>
+      <tr><td>Edward Albert (“Ted”) Briggs</td><td>Other</td>
+          <td class="num">85</td>
+          <td class="dt">2008-10-23</td>
+          <td><a href="https://www.economist.com/obituary/2008/10/23/ted-briggs" target="_blank" rel="noopener">Ted Briggs</a></td></tr>
+      <tr><td>Joshua “Ben” Jeyaretnam</td><td>Politician/Statesman</td>
+          <td class="num">82</td>
+          <td class="dt">2008-10-09</td>
+          <td><a href="https://www.economist.com/obituary/2008/10/09/jb-jeyaretnam" target="_blank" rel="noopener">J.B. Jeyaretnam</a></td></tr>
+      <tr><td>Martin Tytell</td><td>Other</td>
+          <td class="num">94</td>
+          <td class="dt">2008-09-18</td>
+          <td><a href="https://www.economist.com/obituary/2008/09/18/martin-tytell" target="_blank" rel="noopener">Martin Tytell</a></td></tr>
+      <tr><td>Ian Hibell</td><td>Athlete/Sportsperson</td>
+          <td class="num">74</td>
+          <td class="dt">2008-09-11</td>
+          <td><a href="https://www.economist.com/obituary/2008/09/11/ian-hibell" target="_blank" rel="noopener">Ian Hibell</a></td></tr>
+      <tr><td>Yuri Ivanovich Nosenko</td><td>Other</td>
+          <td class="num">80</td>
+          <td class="dt">2008-09-04</td>
+          <td><a href="https://www.economist.com/obituary/2008/09/04/yuri-nosenko" target="_blank" rel="noopener">Yuri Nosenko</a></td></tr>
+      <tr><td>Antoine Wendo Kolosoy</td><td>Musician/Composer</td>
+          <td class="num">82</td>
+          <td class="dt">2008-08-14</td>
+          <td><a href="https://www.economist.com/obituary/2008/08/14/papa-wendo" target="_blank" rel="noopener">Papa Wendo</a></td></tr>
+      <tr><td>Alexander Solzhenitsyn</td><td>Activist/Humanitarian</td>
+          <td class="num">89</td>
+          <td class="dt">2008-08-07</td>
+          <td><a href="https://www.economist.com/obituary/2008/08/07/alexander-solzhenitsyn" target="_blank" rel="noopener">Alexander Solzhenitsyn</a></td></tr>
+      <tr><td>Sarah Conlon</td><td>Activist/Humanitarian</td>
+          <td class="num">82</td>
+          <td class="dt">2008-07-31</td>
+          <td><a href="https://www.economist.com/obituary/2008/07/31/sarah-conlon" target="_blank" rel="noopener">Sarah Conlon</a></td></tr>
+      <tr><td>Sir John Marks Templeton</td><td>Other</td>
+          <td class="num">95</td>
+          <td class="dt">2008-07-17</td>
+          <td><a href="https://www.economist.com/obituary/2008/07/17/john-templeton" target="_blank" rel="noopener">John Templeton</a></td></tr>
+      <tr><td>Sam Manekshaw</td><td>Military/War Hero</td>
+          <td class="num">94</td>
+          <td class="dt">2008-07-03</td>
+          <td><a href="https://www.economist.com/obituary/2008/07/03/sam-manekshaw" target="_blank" rel="noopener">Sam Manekshaw</a></td></tr>
+      <tr><td>John Reginald Surdeval Routh</td><td>Other</td>
+          <td class="num">80</td>
+          <td class="dt">2008-06-19</td>
+          <td><a href="https://www.economist.com/obituary/2008/06/19/jonathan-routh" target="_blank" rel="noopener">Jonathan Routh</a></td></tr>
+      <tr><td>Jack Simplot</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">99</td>
+          <td class="dt">2008-06-12</td>
+          <td><a href="https://www.economist.com/obituary/2008/06/12/jack-simplot" target="_blank" rel="noopener">Jack Simplot</a></td></tr>
+      <tr><td>Ollie Johnston</td><td>Other</td>
+          <td class="num">95</td>
+          <td class="dt">2008-04-24</td>
+          <td><a href="https://www.economist.com/obituary/2008/04/24/ollie-johnston" target="_blank" rel="noopener">Ollie Johnston</a></td></tr>
+      <tr><td>Pedro Zaragoza Orts</td><td>Politician/Statesman</td>
+          <td class="num">85</td>
+          <td class="dt">2008-04-17</td>
+          <td><a href="https://www.economist.com/obituary/2008/04/17/pedro-zaragoza" target="_blank" rel="noopener">Pedro Zaragoza</a></td></tr>
+      <tr><td>Ernest Gary Gygax</td><td>Other</td>
+          <td class="num">69</td>
+          <td class="dt">2008-03-13</td>
+          <td><a href="https://www.economist.com/obituary/2008/03/13/gary-gygax" target="_blank" rel="noopener">Gary Gygax</a></td></tr>
+      <tr><td>Murlidhar Devidas (“Baba”) Amte</td><td>Other</td>
+          <td class="num">93</td>
+          <td class="dt">2008-02-28</td>
+          <td><a href="https://www.economist.com/obituary/2008/02/28/baba-amte" target="_blank" rel="noopener">Baba Amte</a></td></tr>
+      <tr><td>Marie Smith</td><td>Other</td>
+          <td class="num">89</td>
+          <td class="dt">2008-02-07</td>
+          <td><a href="https://www.economist.com/obituary/2008/02/07/marie-smith" target="_blank" rel="noopener">Marie Smith</a></td></tr>
+      <tr><td>Sir John Harvey-Jones</td><td>Other</td>
+          <td class="num">83</td>
+          <td class="dt">2008-01-17</td>
+          <td><a href="https://www.economist.com/obituary/2008/01/17/john-harvey-jones" target="_blank" rel="noopener">John Harvey-Jones</a></td></tr>
+      <tr><td>Robert Craig (Evel) Knievel</td><td>Other</td>
+          <td class="num">69</td>
+          <td class="dt">2007-12-06</td>
+          <td><a href="https://www.economist.com/obituary/2007/12/06/evel-knievel" target="_blank" rel="noopener">Evel Knievel</a></td></tr>
+      <tr><td>Khun Sa (Chang Chi-fu)</td><td>Other</td>
+          <td class="num">73</td>
+          <td class="dt">2007-11-08</td>
+          <td><a href="https://www.economist.com/obituary/2007/11/08/khun-sa" target="_blank" rel="noopener">Khun Sa</a></td></tr>
+      <tr><td>Ronald Brooks Kitaj</td><td>Artist/Painter/Sculptor</td>
+          <td class="num">74</td>
+          <td class="dt">2007-11-01</td>
+          <td><a href="https://www.economist.com/obituary/2007/11/01/rb-kitaj" target="_blank" rel="noopener">R.B. Kitaj</a></td></tr>
+      <tr><td>Lucky Dube</td><td>Musician/Composer</td>
+          <td class="num">43</td>
+          <td class="dt">2007-10-25</td>
+          <td><a href="https://www.economist.com/obituary/2007/10/25/lucky-dube" target="_blank" rel="noopener">Lucky Dube</a></td></tr>
+      <tr><td>Jim Michaels</td><td>Businessperson/Entrepreneur</td>
+          <td class="num">86</td>
+          <td class="dt">2007-10-11</td>
+          <td><a href="https://www.economist.com/obituary/2007/10/11/jim-michaels" target="_blank" rel="noopener">Jim Michaels</a></td></tr>
+      <tr><td>Bip</td><td>Comedian/Entertainer</td>
+          <td class="num">—</td>
+          <td class="dt">2007-09-27</td>
+          <td><a href="https://www.economist.com/obituary/2007/09/27/bip" target="_blank" rel="noopener">Bip</a></td></tr>
+      <tr><td>Alex</td><td>Other</td>
+          <td class="num">31</td>
+          <td class="dt">2007-09-20</td>
+          <td><a href="https://www.economist.com/obituary/2007/09/20/alex-the-african-grey" target="_blank" rel="noopener">Alex the African Grey</a></td></tr>
+      <tr><td>Paul MacCready</td><td>Other</td>
+          <td class="num">81</td>
+          <td class="dt">2007-09-06</td>
+          <td><a href="https://www.economist.com/obituary/2007/09/06/paul-maccready" target="_blank" rel="noopener">Paul MacCready</a></td></tr>
+      <tr><td>Brooke Astor and Leona Helmsley</td><td>Other</td>
+          <td class="num">105</td>
+          <td class="dt">2007-08-23</td>
+          <td><a href="https://www.economist.com/obituary/2007/08/23/brooke-astor-and-leona-helmsley" target="_blank" rel="noopener">Brooke Astor and Leona Helmsley</a></td></tr></tbody></table>
+  </div>
+  <p class="note">"Not in the NYT" means no obituary under that name within 90 days
+  either side, across all 65,570 of them. A name spelled differently in the two
+  papers can slip through, so treat this as a close lower bound on the overlap rather
+  than a perfect census.</p>
+</section>
+
+<p class="note" style="border:none">
+Sources: The Economist obituary archive (1994–2026) and the New York Times Archive API
+(1900–2026). Match is on a normalised name plus a 90-day publication window; the window
+is what separates people who share a name — Billy Graham the evangelist from Billy
+Graham the welterweight boxer. Three matched pairs still disagree about age at death by
+more than two years; that is source error, and the build reports it on every run.
+</p>
+
+</div>
+<script>
+// Crosshair + tooltip on the line charts.
+document.querySelectorAll('.chart').forEach(fig => {
+  const svg = fig.querySelector('svg'), tip = fig.querySelector('.tooltip');
+  const cross = fig.querySelector('.crosshair');
+  if (!tip || !cross) return;
+  fig.querySelectorAll('.hit').forEach(hit => {
+    const show = e => {
+      const x = hit.dataset.x;
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x);
+      cross.style.display = '';
+      tip.textContent = hit.dataset.tip; tip.hidden = false;
+      const r = svg.getBoundingClientRect(), f = fig.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      tip.style.left = (r.left - f.left + (x / vb.width) * r.width) + 'px';
+      tip.style.top  = (r.top  - f.top  + 0.42 * r.height) + 'px';
+    };
+    hit.addEventListener('mouseenter', show);
+    hit.addEventListener('mousemove', show);
+  });
+  fig.addEventListener('mouseleave', () => { cross.style.display='none'; tip.hidden = true; });
+});
+// Table filter.
+const q = document.getElementById('q');
+if (q) q.addEventListener('input', () => {
+  const v = q.value.toLowerCase();
+  document.querySelectorAll('#tbl tbody tr').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(v) ? '' : 'none';
+  });
+});
+</script>
+</body></html>

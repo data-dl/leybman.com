@@ -1,0 +1,1276 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Counterexample Engine</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Schibsted+Grotesk:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a long-form essay. Wide screens get a sticky contents rail beside one reading column; phones get one column with a collapsible contents list. Light only, by the reader's stated preference. Case colours encode the type of move: ochre = Gettier-type, violet = Frankfurt-type, teal = other moves. */
+:root{
+  --paper:#F4F6F9;
+  --surface:#FFFFFF;
+  --ink:#1B2333;
+  --muted:#586377;
+  --rule:#D7DDE6;
+  --accent:#2C4AA0;
+  --accent-soft:#E5EAF7;
+  --gettier:#8A5600;
+  --gettier-soft:#F5EAD3;
+  --frank:#5A3D9E;
+  --frank-soft:#ECE6F7;
+  --other:#1D6B5D;
+  --other-soft:#DFF0EB;
+  --known-soft:#E9ECF1;
+  --display:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"Literata",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",Consolas,"Courier New",monospace;
+  color-scheme:light;
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--body);font-size:1.0625rem;line-height:1.68;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 5rem;
+}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:2px}
+
+/* Hero */
+.hero{max-width:1180px;margin:0 auto;padding-block:4.5rem 3rem;border-bottom:1px solid var(--rule)}
+.eyebrow{font-family:var(--display);font-weight:700;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 1rem}
+.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(2.1rem,8vw,4.6rem);line-height:1.02;letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:14ch;overflow-wrap:break-word}
+.dek{font-size:clamp(1.1rem,2.2vw,1.3rem);line-height:1.55;color:var(--muted);max-width:42rem;margin:1.4rem 0 0}
+.formula-strip{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:2rem}
+.formula-strip span{font-family:var(--mono);font-size:.85rem;padding:.4rem .7rem;border:1px solid var(--rule);background:var(--surface);border-radius:3px}
+.formula-strip .g{border-color:var(--gettier);color:var(--gettier)}
+.formula-strip .f{border-color:var(--frank);color:var(--frank)}
+.formula-strip .o{border-color:var(--other);color:var(--other)}
+.meta{font-family:var(--display);font-size:.85rem;color:var(--muted);margin-top:1.6rem}
+
+/* Two-column frame */
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding-top:2.5rem}
+@media (max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-family:var(--display);font-size:.86rem}
+.toc p{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:.72rem;color:var(--muted);margin:0 0 .7rem}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:1.7rem 1fr}
+.toc a:hover{color:var(--accent)}
+.toc a span{color:var(--muted);font-variant-numeric:tabular-nums}
+.toc-mobile{display:none}
+@media (max-width:1000px){
+  .toc{display:none}
+  .toc-mobile{display:block;margin:0 0 2rem;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:.8rem 1rem;font-family:var(--display);font-size:.92rem}
+  .toc-mobile summary{cursor:pointer;font-weight:700}
+  .toc-mobile ol{margin:.6rem 0 0;padding-left:1.3rem;display:grid;gap:.3rem}
+}
+
+article{min-width:0;max-width:44rem}
+article > section{scroll-margin-top:24px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,3.6vw,2.3rem);line-height:1.12;letter-spacing:-.01em;margin:4.5rem 0 1rem;text-wrap:balance}
+h2 .num{display:block;font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+h3{font-family:var(--display);font-weight:700;font-size:1.3rem;line-height:1.25;margin:2.6rem 0 .6rem;text-wrap:balance}
+h4{font-family:var(--display);font-weight:700;font-size:1.02rem;margin:1.8rem 0 .4rem}
+p{margin:0 0 1rem}
+.lead{font-size:1.16rem;line-height:1.6}
+ul,ol{padding-left:1.35rem;margin:0 0 1rem}
+li{margin-bottom:.35rem}
+strong{font-weight:600}
+em{font-style:italic}
+
+/* Plain boxes */
+.note{background:var(--accent-soft);border-radius:4px;padding:1rem 1.2rem;margin:1.5rem 0;font-size:.98rem}
+.note p:last-child,.note ul:last-child{margin:0}
+.note .t{font-family:var(--display);font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 .4rem}
+.story{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:1.1rem 1.3rem;margin:1.2rem 0}
+.story p:last-child{margin:0}
+.story .t{font-family:var(--display);font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 .4rem}
+.check{display:grid;gap:.4rem;margin:1rem 0 1.2rem;padding:0;list-style:none}
+.check li{display:grid;grid-template-columns:5.5rem 1fr;gap:.8rem;margin:0;font-size:.98rem}
+.check li b{font-family:var(--display);font-weight:700;font-size:.85rem;color:var(--muted);padding-top:.1rem}
+
+/* Tables */
+.tbl{overflow-x:auto;margin:1.4rem 0;border:1px solid var(--rule);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.93rem;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:.65rem .8rem;border-bottom:1px solid var(--rule)}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--display);font-weight:700;font-size:.8rem;letter-spacing:.04em;background:var(--paper)}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);width:2.6rem}
+.tbl.wide table{min-width:640px}
+td.yes,td.no{font-family:var(--mono);font-size:.85rem;text-align:center;white-space:nowrap}
+td.yes{color:var(--other);font-weight:500}
+td.no{color:var(--muted)}
+tr.hit td{background:var(--gettier-soft)}
+
+/* Chips */
+.chip{display:inline-block;font-family:var(--display);font-weight:700;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:.2rem .5rem;border-radius:3px;white-space:nowrap}
+.chip.g{background:var(--gettier-soft);color:var(--gettier)}
+.chip.f{background:var(--frank-soft);color:var(--frank)}
+.chip.o{background:var(--other-soft);color:var(--other)}
+.chip.new{background:var(--ink);color:var(--surface)}
+.chip.known{background:var(--known-soft);color:var(--muted)}
+
+/* Case cards */
+.case{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:1.4rem 1.4rem 1rem;margin:1.6rem 0;scroll-margin-top:24px}
+.case-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem .6rem;margin-bottom:.9rem}
+.case-head .code{font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.case-head h3{margin:0;font-size:1.25rem;flex:1 1 14rem}
+.case-head .chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.lbl{font-family:var(--display);font-weight:700;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:1.1rem 0 .3rem}
+.case .lbl:first-of-type{margin-top:0}
+.case.g .case-head h3{color:var(--gettier)}
+.case.f .case-head h3{color:var(--frank)}
+.case.o .case-head h3{color:var(--other)}
+.yield{background:var(--paper);border-radius:3px;padding:.7rem .9rem;margin:.3rem 0 .6rem}
+.yield p:last-child{margin:0}
+
+/* Moves grid */
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem;margin:1.5rem 0}
+.move{background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:1rem 1.1rem;min-width:0}
+.move h4{margin:0 0 .2rem;font-size:1.05rem}
+.move .formal{font-family:var(--display);font-size:.8rem;color:var(--muted);margin:0 0 .6rem}
+.move p{font-size:.94rem;margin:0 0 .5rem}
+.move p:last-child{margin:0}
+.move .ex{color:var(--muted)}
+.move.g h4{color:var(--gettier)}
+.move.f h4{color:var(--frank)}
+.move.o h4{color:var(--other)}
+
+/* Engine */
+.engine{border:2px solid var(--ink);border-radius:6px;background:var(--surface);padding:1.4rem;margin:1.6rem 0}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:1rem;counter-reset:s}
+.steps li{display:grid;grid-template-columns:2.4rem 1fr;gap:.8rem;margin:0;counter-increment:s}
+.steps li::before{content:counter(s);font-family:var(--display);font-weight:800;font-size:1.2rem;width:2.1rem;height:2.1rem;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center}
+.steps li div{min-width:0}
+.steps b{font-family:var(--display);font-weight:700}
+.fill{font-family:var(--mono);font-size:.9rem;line-height:1.6;background:var(--paper);border:1px dashed var(--rule);border-radius:3px;padding:.7rem .9rem;margin:.5rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.fill .b{color:var(--accent);font-weight:500}
+.tmpl{margin:1rem 0 1.4rem}
+.tmpl h4{margin:0 0 .3rem}
+.draw{border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:1.2rem;margin:1.5rem 0}
+.draw-out{font-family:var(--mono);font-size:.92rem;line-height:1.6;background:var(--paper);border-radius:3px;padding:1rem;margin:.8rem 0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:8rem}
+.draw-out b{font-weight:500;color:var(--accent)}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+button{font-family:var(--display);font-weight:700;font-size:.92rem;padding:.6rem 1rem;border-radius:4px;border:1px solid var(--ink);background:var(--ink);color:var(--surface);cursor:pointer}
+button.sec{background:var(--surface);color:var(--ink)}
+button:hover{opacity:.9}
+.status{font-family:var(--display);font-size:.85rem;color:var(--muted)}
+
+/* Score */
+.score td:last-child{font-family:var(--mono);font-size:.85rem;white-space:nowrap}
+
+/* Run */
+.run{border-top:1px solid var(--rule);padding-top:.4rem;margin-top:2.4rem}
+.roll{font-family:var(--mono);font-size:.86rem;color:var(--muted);margin:-.2rem 0 1rem}
+
+/* Glossary + sources */
+dl.gloss{display:grid;grid-template-columns:minmax(9rem,13rem) minmax(0,1fr);gap:.6rem 1.2rem;margin:1.4rem 0}
+dl.gloss dt{font-family:var(--display);font-weight:700;font-size:.95rem}
+dl.gloss dd{margin:0;font-size:.97rem}
+@media (max-width:560px){dl.gloss{grid-template-columns:minmax(0,1fr)} dl.gloss dd{margin-bottom:.6rem}}
+ol.sources{font-size:.9rem;line-height:1.5;padding-left:1.4rem}
+ol.sources li{margin-bottom:.5rem}
+.end{margin-top:4rem;padding-top:1.5rem;border-top:1px solid var(--rule);font-family:var(--display);font-size:.88rem;color:var(--muted)}
+</style>
+
+<header class="hero">
+  <p class="eyebrow">An essay and a working method</p>
+  <h1>The Counterexample Engine</h1>
+  <p class="dek">How two short papers, Edmund Gettier's of 1963 and Harry Frankfurt's of 1969, overturned definitions that philosophers had trusted for generations, and how the method behind them can become an engine for testing the categories that economics, philosophy, law, accounting and medicine take for granted.</p>
+  <div class="formula-strip" aria-label="The three core formulas">
+    <span class="g">Gettier: every condition met, yet the category fails</span>
+    <span class="f">Frankfurt: a condition missing, yet the category holds</span>
+    <span class="o">The grid: one or two of three</span>
+  </div>
+  <p class="meta">About seventy minutes to read. Cases marked <span class="chip new">New</span> are original to this essay; cases marked <span class="chip known">Known</span> come from published work.</p>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <p>Contents</p>
+    <ol>
+      <li><a href="#s1"><span>1</span>Two short papers</a></li>
+      <li><a href="#s2"><span>2</span>The two stories</a></li>
+      <li><a href="#s3"><span>3</span>Twelve ingredients</a></li>
+      <li><a href="#s4"><span>4</span>Three kinds of definition</a></li>
+      <li><a href="#s5"><span>5</span>Ten moves</a></li>
+      <li><a href="#s6"><span>6</span>The engine</a></li>
+      <li><a href="#s7"><span>7</span>Economics</a></li>
+      <li><a href="#s8"><span>8</span>Philosophy</a></li>
+      <li><a href="#s9"><span>9</span>Law and medicine</a></li>
+      <li><a href="#s10"><span>10</span>One or two out of three</a></li>
+      <li><a href="#s11"><span>11</span>What economics teaches back</a></li>
+      <li><a href="#s12"><span>12</span>Map of new categories</a></li>
+      <li><a href="#s13"><span>13</span>Glossary</a></li>
+      <li><a href="#s14"><span>14</span>Sources</a></li>
+    </ol>
+  </nav>
+
+  <article>
+    <details class="toc-mobile">
+      <summary>Contents</summary>
+      <ol>
+        <li><a href="#s1">Two short papers</a></li>
+        <li><a href="#s2">The two stories</a></li>
+        <li><a href="#s3">Twelve ingredients</a></li>
+        <li><a href="#s4">Three kinds of definition</a></li>
+        <li><a href="#s5">Ten moves</a></li>
+        <li><a href="#s6">The engine</a></li>
+        <li><a href="#s7">Economics</a></li>
+        <li><a href="#s8">Philosophy</a></li>
+        <li><a href="#s9">Law and medicine</a></li>
+        <li><a href="#s10">One or two out of three</a></li>
+        <li><a href="#s11">What economics teaches back</a></li>
+        <li><a href="#s12">Map of new categories</a></li>
+        <li><a href="#s13">Glossary</a></li>
+        <li><a href="#s14">Sources</a></li>
+      </ol>
+    </details>
+
+<!-- 1 -->
+<section id="s1">
+<h2><span class="num">Part 1</span>Two short papers</h2>
+<p class="lead">In 1963 a young philosopher named Edmund Gettier published a paper of barely three pages, and in 1969 Harry Frankfurt published one of about ten. Each told a short, carefully constructed story, and each story overturned a definition that serious thinkers had accepted for a very long time.</p>
+<p>Gettier's story undermined the traditional definition of <em>knowledge</em>, while Frankfurt's undermined a widely accepted principle about <em>moral responsibility</em>. Neither relied on mathematics, specialized evidence or exotic science fiction. Both used ordinary people in ordinary situations, such as a job application, a handful of coins and a decision someone reaches entirely on their own.</p>
+<p>The stories succeeded because readers recognized the answer almost immediately. No philosophical training is required to sense that Gettier's character does not really know what he believes, or that Frankfurt's character really is responsible for what he did. In each case the official definition delivers one verdict, ordinary judgment delivers another, and on reflection nearly everyone concludes that ordinary judgment is right.</p>
+<p>This essay has three purposes:</p>
+<ol>
+  <li><strong>Explain how the stories work</strong>, identifying each component and the role it plays in persuading the reader.</li>
+  <li><strong>Turn that analysis into an engine</strong>: a written method, complete with templates, tables and a scoring system, that anyone can use to construct new stories of the same kind.</li>
+  <li><strong>Apply the engine</strong> to disciplines that pride themselves on exact definitions, especially economics, and show where their accepted categories begin to crack, including the many cases in which only one or two of a definition's conditions are met.</li>
+</ol>
+<div class="note">
+  <p class="t">The central claim</p>
+  <p>Fields that care most about precise definitions, including law, accounting, economics, statistics, medicine and analytic philosophy, need definitions that an outsider can check, and that requirement is both their strength and their vulnerability. A definition that can be checked from the outside usually measures something that sits beside the thing we actually care about rather than the thing itself, and a well-built story can locate the gap between the two.</p>
+</div>
+<p><strong>How to read this essay.</strong> Parts 2 through 5 explain the method, Part 6 presents the engine, and Parts 7 through 9 apply it to economics, philosophy, law and medicine. Part 10 examines definitions whose conditions are only partly met. Part 11 describes what economics can teach the builder of thought experiments in return, and the essay closes with a map of the new categories, a glossary of technical terms and a list of sources.</p>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+<h2><span class="num">Part 2</span>The two stories</h2>
+
+<h3>Gettier: the right answer for the wrong reason</h3>
+<p><strong>The traditional definition.</strong> For centuries many philosophers accepted, at least implicitly, that knowing something requires three conditions to hold at the same time:</p>
+<ol>
+  <li>The statement must be true.</li>
+  <li>You must believe it.</li>
+  <li>You must have good reasons for believing it, which philosophers describe by saying that your belief is "justified."</li>
+</ol>
+<p>This account is known as the "justified true belief" definition, usually abbreviated JTB, and it seems almost self-evident. If you believe something false, you plainly do not know it, and if you believe something true for no reason at all, you have merely guessed correctly. Knowledge therefore appears to be true belief supported by adequate reasons.</p>
+
+<div class="story">
+  <p class="t">Gettier's first story, retold</p>
+  <p>Smith and Jones have both applied for the same job. The company's president assures Smith that Jones will be hired, and Smith has also just watched Jones count ten coins from his pocket. On the strength of this evidence, Smith concludes that the man who will get the job has ten coins in his pocket.</p>
+  <p>Then comes the twist: Smith, not Jones, is offered the position, and, without realizing it, Smith also happens to have ten coins in his own pocket.</p>
+</div>
+<ul class="check">
+  <li><b>True?</b><span>Yes, because the man who got the job, Smith himself, has ten coins.</span></li>
+  <li><b>Believed?</b><span>Yes, since Smith sincerely believes it.</span></li>
+  <li><b>Good reasons?</b><span>Yes. The president's assurance and his own count are strong evidence.</span></li>
+  <li><b>Knowledge?</b><span>Almost everyone says no, because Smith was simply lucky.</span></li>
+</ul>
+<p><strong>What went wrong.</strong> Every one of Smith's reasons concerned Jones, yet the fact that actually made his belief true concerned Smith, so his evidence and the truth never made contact. The traditional definition confirms that you have good reasons and that you are right, but it never confirms that you are right <em>because of</em> those reasons, and that missing connection is precisely what knowledge seems to require.</p>
+<p>Gettier's second story follows the same pattern. Smith has strong evidence that Jones owns a Ford, so, choosing a city at random, he infers that either Jones owns a Ford or Brown is in Barcelona. A statement of this "either-or" form is true whenever either part is true. Jones, it turns out, does not own a Ford, since he has merely been renting one, but by pure coincidence Brown really is in Barcelona. Smith's belief is true, sincerely held and justified, and once again it falls short of knowledge.</p>
+<p><strong>What happened next.</strong> Philosophers spent decades attempting to repair the definition, and one popular proposal added a fourth condition requiring that a person's reasoning not pass through any false belief along the way. That repair was undermined by the "fake barn" case, credited to Carl Ginet and published by Alvin Goldman in 1976. A man driving through the countryside looks at a barn and thinks, accurately, that he is looking at a barn. Unknown to him, however, the county is filled with convincing barn facades, flat fronts built to look genuine from the road, and he happens to have glanced at the only real one. His reasoning contains no false step, yet most readers judge that he does not know he is looking at a barn, so the repair fails.</p>
+<p>In 1994 Linda Zagzebski explained why such repairs keep failing. She described a recipe that works against almost any definition of this type. Begin with a case in which someone has good reasons but ends up mistaken through bad luck. Then introduce a second stroke of good luck that makes the belief true after all. Because the good luck cancels the bad, every condition of the definition is satisfied while the person still lacks knowledge, and that recipe becomes the first component of the engine developed later in this essay.</p>
+
+<h3>Frankfurt: no way out, and still responsible</h3>
+<p><strong>The traditional principle.</strong> Philosophers call it the Principle of Alternate Possibilities, or PAP, and it holds that a person is morally responsible for an action only if they could have done otherwise. The principle seems obviously correct, since we do not ordinarily blame people who had no choice: if someone shoves you into a crowd and you knock a stranger over, the collision is not your fault.</p>
+
+<div class="story">
+  <p class="t">Frankfurt's story, retold</p>
+  <p>Black wants Jones to perform a particular action, such as voting for a certain candidate, and he possesses some means of controlling Jones's decision. Frankfurt imagined something like a device or a drug. Black intends to use it only if Jones shows any sign of deciding the other way, because he would much prefer not to intervene.</p>
+  <p>Jones deliberates and, for reasons entirely his own, decides to do exactly what Black wanted, so Black does nothing. He never needed to act.</p>
+</div>
+<ul class="check">
+  <li><b>Options?</b><span>None, since Black would have intervened the moment Jones began to decide otherwise.</span></li>
+  <li><b>Responsible?</b><span>Almost everyone says yes, because Jones chose independently and for his own reasons.</span></li>
+  <li><b>Black's role?</b><span>None in what actually happened, because his power remained unused.</span></li>
+</ul>
+<p><strong>What went wrong.</strong> The traditional principle examines Jones's <em>options</em>, but responsibility seems to depend instead on how the action <em>actually came about</em>. Frankfurt's lesson, stated roughly, is that a factor which made no difference to why you acted cannot make a difference to whether you are responsible. Black restricted what Jones could do, yet he contributed nothing to what Jones did.</p>
+<p>Frankfurt's story has a notable ancestor. In 1690 John Locke described a man who is carried into a room while asleep and locked inside. When he wakes, he finds an old friend there and happily decides to stay. He could not have left, yet he remains willingly, and Frankfurt essentially replaced Locke's locked door with a hidden controller and turned the scenario toward the question of responsibility.</p>
+<p><strong>What happened next.</strong> Critics replied that Jones still possessed a small residual freedom, namely the freedom to <em>begin</em> deciding otherwise, which is the very sign Black watches for. This objection is known as the "flicker of freedom" reply. Others, including Robert Kane and David Widerker, asked what that sign could possibly be and argued that the story either fails or quietly assumes what it sets out to prove. Later versions, such as Derk Pereboom's "tax evasion" case, were designed to eliminate the sign altogether, and although the debate continues, most philosophers now accept that the traditional principle is in serious trouble.</p>
+
+<h3>What the two stories share</h3>
+<div class="tbl wide"><table>
+  <thead><tr><th></th><th>Gettier</th><th>Frankfurt</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Target</strong></td><td>Knowledge = true + believed + justified</td><td>Responsible only if you could have done otherwise</td></tr>
+    <tr><td><strong>What the definition checks</strong></td><td>The result (is it true?) and the reasons (are they good?)</td><td>The options (was there another path?)</td></tr>
+    <tr><td><strong>What it misses</strong></td><td>Whether the reasons are what made you right</td><td>Whether the act came from the person</td></tr>
+    <tr><td><strong>Story trick</strong></td><td>Bad luck, then good luck</td><td>A backup that never acts</td></tr>
+    <tr><td><strong>Shape of the counterexample</strong></td><td>All conditions met, category fails</td><td>A condition missing, category holds</td></tr>
+    <tr><td><strong>Lesson left behind</strong></td><td>Being right must not be an accident</td><td>Only what actually explains the act matters</td></tr>
+  </tbody>
+</table></div>
+<p>The deeper lesson is that knowledge and responsibility both concern a <strong>connection that runs through what actually happened</strong>, whether from evidence to fact or from a person's will to an action. The traditional definitions tried to capture that connection by means of features that are easier to verify, such as whether a belief turned out true or whether alternatives existed. The stories work by prying those convenient features apart from the connection itself.</p>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+<h2><span class="num">Part 3</span>Twelve ingredients</h2>
+<p>The components that make these stories effective fall into three groups: what the story targets, how it is constructed and how it affects the reader.</p>
+
+<h3>What the story targets</h3>
+<h4>1. A stand-in</h4>
+<p>Each definition names a feature that ordinarily accompanies the real thing: good reasons usually accompany knowledge, and available options usually accompany free action. The definition performs well as long as the two travel together, so the story's task is to separate them.</p>
+<h4>2. What happened versus what could have happened</h4>
+<p>Every story holds one of these fixed while varying the other. Frankfurt keeps Jones's actual conduct exactly the same and removes his alternatives, whereas Gettier keeps everything Smith could check exactly the same and alters what actually made him right.</p>
+<h4>3. Two routes to one result</h4>
+<p>In each story the result can arrive by two different paths, only one of which is active. In Gettier's case the broken path (Smith's reasons about Jones) is replaced by a lucky one (Smith's own coins), while in Frankfurt's case the active path is Jones's own decision and Black's device remains an unused alternative. When two paths lead to the same destination, a definition that inspects only the destination cannot distinguish between them.</p>
+
+<h3>How the story is constructed</h3>
+<h4>4. Bad luck, then good luck</h4>
+<p>Zagzebski's recipe first severs the normal link through bad luck and then restores the result through good luck. Because the two cancel, the outcome looks entirely normal even though the underlying connection has disappeared.</p>
+<h4>5. The same view from inside</h4>
+<p>Smith's experience is exactly what it would be if he genuinely knew, and Jones's deliberation is exactly what it would be if Black did not exist. The decisive difference lies entirely outside the person's perspective, which prevents anyone from explaining the verdict away as confusion or carelessness on the character's part.</p>
+<h4>6. Every box ticked</h4>
+<p>Gettier demonstrates, condition by condition, that each requirement of the definition has been met. The definition is therefore defeated by its own standards, and its defenders cannot dismiss the case on the grounds that it fails to qualify.</p>
+<h4>7. One change only</h4>
+<p>Compared with an ordinary case, exactly one feature differs. Linguists call such a comparison a "minimal pair," two examples identical in every respect but one, so that any difference in judgment can be traced to that single feature.</p>
+<h4>8. A secret backup</h4>
+<p>Jones must not know about Black, because if he did, Black would enter Jones's deliberation as a reason or a fear and the story would collapse. This detail appears minor, but a great deal depends on it, and Part 11 shows how economics exposes its importance.</p>
+
+<h3>How the story affects the reader</h3>
+<h4>9. The reader is the measuring instrument</h4>
+<p>People apply words such as "know" and "responsible" far more reliably than they can define them. A good story pits that practical competence against the written definition, and the reader's verdict typically arrives within a second or two. Researchers have tested this claim directly: a large 2017 study led by Edouard Machery found that people across many countries and languages share the Gettier verdict.</p>
+<h4>10. A calm, ordinary tone</h4>
+<p>Coins in a pocket carry no emotional charge, and that neutrality matters. In 2003 the philosopher Joshua Knobe showed that whether people describe an action as "intentional" depends partly on whether its side effect was good or bad, which demonstrates that moral feelings distort judgments about apparently unrelated matters. A story featuring a villain or a tragedy therefore produces noisy verdicts, so effective cases keep the stakes low and the characters morally neutral.</p>
+<h4>11. A lesson left behind</h4>
+<p>A great story does more than announce that a definition is wrong. It indicates what the definition is missing. Frankfurt's leaves behind the principle that only what actually explains an action bears on responsibility, while Gettier's leaves behind the requirement that being right must not be an accident.</p>
+<h4>12. A recipe that generates more</h4>
+<p>The most powerful stories can be converted into formulas that generate entire families of new cases. That is why both papers launched long-running research programs and why their method can be turned into an engine.</p>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+<h2><span class="num">Part 4</span>Three kinds of definition</h2>
+<p class="lead">Nearly every definition in philosophy, economics and law belongs to one of three kinds, and identifying the kind tells you which sort of story is most likely to break it.</p>
+
+<h3>An everyday example: what makes a good driver?</h3>
+<ul>
+  <li><strong>A result definition</strong> says that a good driver is someone who never crashes.</li>
+  <li><strong>An option definition</strong> says that a good driver is someone who could avoid crashing, thanks to good brakes, quick reflexes and room to swerve.</li>
+  <li><strong>A process definition</strong> says that a good driver is someone who pays attention, reads the road and responds sensibly.</li>
+</ul>
+<p>Two short stories show how the first two definitions fail.</p>
+<div class="story">
+  <p class="t">The lucky driver (Gettier-type)</p>
+  <p>Sam texts while driving every day and has never had an accident, but only because the roads near his home are nearly empty. According to the result definition he is a good driver, yet nobody would seriously say so.</p>
+</div>
+<div class="story">
+  <p class="t">The student with the second brake (Frankfurt-type)</p>
+  <p>A student driver completes a test route flawlessly while her instructor sits beside her with a second brake pedal, ready to stop any mistake, which he never needs to touch. She could not have crashed, yet she clearly drove well, so the ability to crash cannot be part of what makes driving good.</p>
+</div>
+<p>The process definition is the one we actually mean, but it is also the hardest to verify, which explains why people so often write the other two.</p>
+
+<div class="tbl wide"><table>
+  <thead><tr><th>Kind</th><th>Something counts if…</th><th>Examples</th><th>Easy to check?</th><th>Broken by</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Result</strong></td><td>the outcome has the right features</td><td>justified <em>true</em> belief; a choice that maximizes; a price that equals value; statements without errors</td><td>Yes, afterward</td><td><span class="chip g">Gettier-type</span></td></tr>
+    <tr><td><strong>Option</strong></td><td>the right alternatives were available</td><td>could have done otherwise; a budget set; consent after alternatives are offered; a human who can stop the machine</td><td>Yes, by looking at the setup</td><td><span class="chip f">Frankfurt-type</span></td></tr>
+    <tr><td><strong>Process</strong></td><td>the right connection ran through what actually happened</td><td>knowing <em>because of</em> the evidence; acting <em>from</em> your own reasons; earning <em>through</em> skill</td><td>Hard</td><td><span class="chip o">Copies, strange paths</span></td></tr>
+  </tbody>
+</table></div>
+
+<h3>Why exact fields are the most exposed</h3>
+<p>This observation supports the central claim of the essay, which can be stated in four steps:</p>
+<ol>
+  <li>A field that values precision needs definitions that an outsider, such as a judge, an auditor, a referee or a statistician, can apply.</li>
+  <li>Features that can be verified from outside are usually results or options.</li>
+  <li>What the field actually cares about is usually a process.</li>
+  <li>Consequently, the more precise the field, the more of its definitions function as stand-ins, and the more gaps a well-built story can find.</li>
+</ol>
+<p>Economics, which attempts to measure almost everything, is therefore the richest territory, followed closely by law and accounting, which write tests that outsiders must apply.</p>
+
+<div class="note">
+  <p class="t">Four signs that a definition is ripe for a counterexample</p>
+  <ul>
+    <li>It is written as a complete list of conditions, in the form "X if and only if Y."</li>
+    <li>Someone outside the situation, such as a court, an auditor, a regulator or a standardized test, applies it.</li>
+    <li>It has been patched repeatedly with exceptions and special rules.</li>
+    <li>Practitioners quietly rely on a different test in practice. For example, a written hiring rule may say one thing while managers decide on another basis entirely (see case E8).</li>
+  </ul>
+</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+<h2><span class="num">Part 5</span>Ten moves</h2>
+<p>Gettier and Frankfurt each made a single move, but philosophers have since developed roughly ten related moves. Each receives a plain name below, with its formal name beneath it, and the colours indicate the family: ochre for Gettier-type moves, violet for Frankfurt-type moves and teal for the others. Part 10 adds a further technique, the grid, for definitions whose conditions are only partly met.</p>
+
+<div class="moves">
+  <div class="move g">
+    <h4>1. Wrong-route win</h4>
+    <p class="formal">Gettier case; with Zagzebski's double luck</p>
+    <p>Every condition is satisfied, but by a route that bypasses the very thing the definition was meant to capture.</p>
+    <p class="ex">Everyday example: a weather app displays rain because of a software bug, and it happens to rain anyway.</p>
+  </div>
+  <div class="move f">
+    <h4>2. Silent backup</h4>
+    <p class="formal">Frankfurt case; counterfactual intervener</p>
+    <p>A backup mechanism would force the same result if necessary but never acts, so the options disappear while what actually happens remains untouched.</p>
+    <p class="ex">Everyday example: the driving instructor's second brake pedal.</p>
+  </div>
+  <div class="move f">
+    <h4>3. Bluff</h4>
+    <p class="formal">Empty threat; credibility</p>
+    <p>The backup would never actually act, although nobody else knows this, and the question is whether its emptiness changes anything.</p>
+    <p class="ex">Everyday example: a parent threatens to cancel a holiday trip but would never really do it.</p>
+  </div>
+  <div class="move f">
+    <h4>4. Known backup</h4>
+    <p class="formal">Leaking intervener</p>
+    <p>The arrangement resembles the silent backup, except that the person knows about it, so it may alter their thinking and thereby become part of what happens.</p>
+    <p class="ex">Everyday example: a "speed camera ahead" sign with no camera behind it still slows drivers down.</p>
+  </div>
+  <div class="move g">
+    <h4>5. Fake neighbourhood</h4>
+    <p class="formal">Fake barns; safety failure</p>
+    <p>The actual case succeeds, but nearby cases that look identical would fail, so being right here is fragile.</p>
+    <p class="ex">Everyday example: you correctly recognize a friend in a crowd that also contains her identical twin.</p>
+  </div>
+  <div class="move o">
+    <h4>6. Hidden helper</h4>
+    <p class="formal">Guardian case; Pritchard's "Temp"</p>
+    <p>The process is broken, but someone secretly adjusts the world so that the result comes out right.</p>
+    <p class="ex">Everyday example: a broken thermostat whose reading a roommate secretly matches by adjusting the heat.</p>
+  </div>
+  <div class="move o">
+    <h4>7. Perfect copy</h4>
+    <p class="formal">Twin; Swampman; Borges's "Pierre Menard"</p>
+    <p>Two things are identical in every respect the definition examines, yet they have different histories.</p>
+    <p class="ex">Everyday example: a forgery that matches the original painting stroke for stroke.</p>
+  </div>
+  <div class="move o">
+    <h4>8. Self-cancelling trigger</h4>
+    <p class="formal">Fink (C.B. Martin, 1994)</p>
+    <p>Whatever would test a property also removes that property just before the test takes place.</p>
+    <p class="ex">Everyday example: a smoke alarm wired to switch itself off whenever smoke appears.</p>
+  </div>
+  <div class="move o">
+    <h4>9. Strange path</h4>
+    <p class="formal">Deviant causal chain (Davidson)</p>
+    <p>The right cause produces the right result, but through an unusual and accidental route.</p>
+    <p class="ex">Everyday example: you intend to wave to a friend, become nervous, and your arm jerks in a way that looks exactly like a wave.</p>
+  </div>
+  <div class="move g">
+    <h4>10. Lazy optimizer</h4>
+    <p class="formal">Selection pressure; Goodhart's law</p>
+    <p>Ask what a clever but lazy agent would do to satisfy the definition at the lowest possible cost. Whatever it does is your counterexample.</p>
+    <p class="ex">Everyday example: a school rewarded for test scores teaches nothing except the test.</p>
+  </div>
+</div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+<h2><span class="num">Part 6</span>The engine</h2>
+<p class="lead">The engine consists of a written procedure and three tables. You choose, or roll for, one item from each table, follow the eight steps and then score the result. The whole process works on paper, although the drawing tool below can make the selections for you.</p>
+
+<h3>The eight steps</h3>
+<div class="engine">
+<ol class="steps">
+  <li><div><b>Write the definition as a single sentence.</b>
+    <div class="fill">X counts as <span class="b">[concept]</span> if and only if <span class="b">[condition 1]</span>, <span class="b">[condition 2]</span> and <span class="b">[condition 3]</span>.</div></div></li>
+  <li><div><b>Label each condition as a Result, an Option or a Process</b>, using the categories from Part 4. Because most definitions mix kinds, label each condition separately. If the definition has two to four conditions, also draw its grid of combinations, as described in Part 10, and mark any combination the field has no name for.</div></li>
+  <li><div><b>Identify the link</b> by asking why this condition normally accompanies the real thing, and write that link down.
+    <div class="fill">Normally, <span class="b">[condition]</span> goes with <span class="b">[concept]</span> because <span class="b">[link]</span>.</div></div></li>
+  <li><div><b>Choose the move that cuts the link</b>: a result condition calls for move 1, 5 or 10, an option condition for move 2, 3 or 4, and a process condition for move 6, 7, 8 or 9. An unnamed cell in the grid calls for a story set in that cell.</div></li>
+  <li><div><b>Find the field's own sources of luck or backup</b> in Table 3, since every field has characteristic ones: printing errors in publishing, dormant contract clauses in business, software defaults in technology and harmless errors in law.</div></li>
+  <li><div><b>Write the story in fewer than 200 words</b> and check it against the rules: exactly one change, an inside view identical to that of an ordinary case, a calm tone, a secret backup and a demonstration that every condition is met.</div></li>
+  <li><div><b>Attack the story</b> with the five standard replies listed below, then revise it until it survives the strongest one.</div></li>
+  <li><div><b>Name what remains</b> by stating the lesson in one sentence and giving the new idea a name. If you cannot name a new idea, you have produced a puzzle rather than a contribution.</div></li>
+</ol>
+</div>
+
+<h3>Fill-in templates for each move</h3>
+<p>Each template is a single paragraph to complete, with the bracketed words marking the slots.</p>
+<div class="tmpl"><h4 style="color:var(--gettier)">1. Wrong-route win</h4>
+<div class="fill"><span class="b">[Person]</span> meets every condition of <span class="b">[definition]</span>: <span class="b">[condition 1]</span>, <span class="b">[condition 2]</span>, <span class="b">[condition 3]</span>. Condition 1 is met through <span class="b">[route A]</span>. But what actually makes the result right is <span class="b">[route B]</span>, which has nothing to do with route A.
+Double-luck version: first, <span class="b">[bad luck]</span> breaks the normal link. Then <span class="b">[good luck]</span> makes the result come out right anyway.</div></div>
+<div class="tmpl"><h4 style="color:var(--frank)">2. Silent backup</h4>
+<div class="fill"><span class="b">[Person]</span> does <span class="b">[act]</span> for <span class="b">[their own reasons]</span>. Unknown to them, <span class="b">[backup]</span> would have forced the same act if they had started to <span class="b">[do otherwise]</span>. The backup never acts.</div></div>
+<div class="tmpl"><h4 style="color:var(--frank)">3. Bluff</h4>
+<div class="fill">Same as the silent backup, but <span class="b">[backup]</span> would never really act, because <span class="b">[reason it lacks the will]</span>. Nobody knows this. Ask: does anything about <span class="b">[concept]</span> change?</div></div>
+<div class="tmpl"><h4 style="color:var(--frank)">4. Known backup</h4>
+<div class="fill">Same as the silent backup, but <span class="b">[person]</span> knows about <span class="b">[backup]</span>. Describe how that knowledge enters their thinking: as a reason, a fear or a price. Ask: is it still their choice?</div></div>
+<div class="tmpl"><h4 style="color:var(--gettier)">5. Fake neighbourhood</h4>
+<div class="fill"><span class="b">[Person]</span> gets it right through a good process. But in <span class="b">[setting]</span>, most nearby cases that look the same are <span class="b">[fakes or failures]</span>. A small change, such as <span class="b">[small change]</span>, would have made the same process fail.</div></div>
+<div class="tmpl"><h4 style="color:var(--other)">6. Hidden helper</h4>
+<div class="fill"><span class="b">[Person]</span>'s process is broken because <span class="b">[defect]</span>. Unknown to them, <span class="b">[helper]</span> adjusts the world so the result comes out right.</div></div>
+<div class="tmpl"><h4 style="color:var(--other)">7. Perfect copy</h4>
+<div class="fill">Make <span class="b">[copy]</span> identical to <span class="b">[original]</span> in everything <span class="b">[definition]</span> looks at. Give it a different <span class="b">[history, origin or setting]</span>. Ask: does the concept apply to both?</div></div>
+<div class="tmpl"><h4 style="color:var(--other)">8. Self-cancelling trigger</h4>
+<div class="fill">Whenever <span class="b">[test or trigger]</span> would happen, <span class="b">[fink]</span> removes <span class="b">[property]</span> just before it. Ask: did the thing have the property?</div></div>
+<div class="tmpl"><h4 style="color:var(--other)">9. Strange path</h4>
+<div class="fill"><span class="b">[Intention or cause]</span> produces <span class="b">[result]</span>, but through <span class="b">[odd path]</span> instead of the normal one. Ask: does the concept still apply?</div></div>
+<div class="tmpl"><h4 style="color:var(--gettier)">10. Lazy optimizer</h4>
+<div class="fill">Tell a clever, lazy agent: "Meet <span class="b">[definition]</span> at the lowest possible cost." Describe exactly what it does. Ask: is that still <span class="b">[concept]</span>?</div></div>
+
+<h3>The three tables</h3>
+<p>Roll dice or simply choose: Table 1 uses a twenty-sided die, Table 2 a ten-sided die and Table 3 a twelve-sided die. Table 1 lists accepted definitions, simplified for clarity, from fields known for careful definitions.</p>
+
+<div class="tbl" id="t1"><table>
+  <thead><tr><th>d20</th><th>Accepted definition</th><th>Field</th></tr></thead>
+  <tbody>
+    <tr><td class="n">1</td><td>You know something if it is true, you believe it, and you have good reasons.</td><td>Epistemology</td></tr>
+    <tr><td class="n">2</td><td>You are responsible only if you could have done otherwise.</td><td>Ethics</td></tr>
+    <tr><td class="n">3</td><td>A choice reveals that you prefer what you chose over the other options available.</td><td>Economics</td></tr>
+    <tr><td class="n">4</td><td>A market is efficient when prices reflect all available information.</td><td>Finance</td></tr>
+    <tr><td class="n">5</td><td>A set of rules works if telling the truth is each person's best strategy.</td><td>Mechanism design</td></tr>
+    <tr><td class="n">6</td><td>A contract exists when there is an offer, an acceptance and agreement on the terms.</td><td>Contract law</td></tr>
+    <tr><td class="n">7</td><td>A confession can be used in court only if it was given voluntarily.</td><td>Criminal law</td></tr>
+    <tr><td class="n">8</td><td>Revenue belongs in the period when it was earned.</td><td>Accounting</td></tr>
+    <tr><td class="n">9</td><td>Financial statements "present fairly" if they contain no material misstatement.</td><td>Auditing</td></tr>
+    <tr><td class="n">10</td><td>Consent is informed if the patient was told the reasonable alternatives.</td><td>Medical law</td></tr>
+    <tr><td class="n">11</td><td>A diagnosis is correct if it names the disease the patient has.</td><td>Medicine</td></tr>
+    <tr><td class="n">12</td><td>A result is significant if its p-value is below 0.05.</td><td>Statistics</td></tr>
+    <tr><td class="n">13</td><td>A theory is confirmed when its predictions come true.</td><td>Philosophy of science</td></tr>
+    <tr><td class="n">14</td><td>You are free if no one interferes with you.</td><td>Political philosophy</td></tr>
+    <tr><td class="n">15</td><td>What you own is just if it came to you through fair steps.</td><td>Theories of justice</td></tr>
+    <tr><td class="n">16</td><td>An act has moral worth if it is done from duty.</td><td>Kantian ethics</td></tr>
+    <tr><td class="n">17</td><td>A name refers to whoever fits the description we attach to it.</td><td>Philosophy of language</td></tr>
+    <tr><td class="n">18</td><td>A system is under human control if a human can stop it.</td><td>AI governance</td></tr>
+    <tr><td class="n">19</td><td>A text means what its author intended.</td><td>Literary theory</td></tr>
+    <tr><td class="n">20</td><td>A market is competitive if firms face real rivals.</td><td>Antitrust law</td></tr>
+  </tbody>
+</table></div>
+
+<div class="tbl" id="t2"><table>
+  <thead><tr><th>d10</th><th>Move</th><th>Short formula</th></tr></thead>
+  <tbody>
+    <tr><td class="n">1</td><td>Wrong-route win</td><td>All conditions met, but by a route that bypasses the target; or bad luck cancelled by good luck.</td></tr>
+    <tr><td class="n">2</td><td>Silent backup</td><td>A hidden backup would force the same result but never acts.</td></tr>
+    <tr><td class="n">3</td><td>Bluff</td><td>The backup would never really act, and nobody knows it.</td></tr>
+    <tr><td class="n">4</td><td>Known backup</td><td>The person knows about the backup, so it enters their thinking.</td></tr>
+    <tr><td class="n">5</td><td>Fake neighbourhood</td><td>Right here, but nearby look-alike cases would fail.</td></tr>
+    <tr><td class="n">6</td><td>Hidden helper</td><td>A broken process, secretly rescued by someone adjusting the world.</td></tr>
+    <tr><td class="n">7</td><td>Perfect copy</td><td>Identical in everything the definition checks, different in history.</td></tr>
+    <tr><td class="n">8</td><td>Self-cancelling trigger</td><td>Whatever would test the property removes it first.</td></tr>
+    <tr><td class="n">9</td><td>Strange path</td><td>The right cause reaches the right result by an odd route.</td></tr>
+    <tr><td class="n">10</td><td>Lazy optimizer</td><td>Meet the definition at the lowest cost and see what's left.</td></tr>
+  </tbody>
+</table></div>
+
+<div class="tbl" id="t3"><table>
+  <thead><tr><th>d12</th><th>Source of luck or backup</th></tr></thead>
+  <tbody>
+    <tr><td class="n">1</td><td>A clerical or printing error</td></tr>
+    <tr><td class="n">2</td><td>Two errors that cancel each other out</td></tr>
+    <tr><td class="n">3</td><td>A secret rule or contract clause that never triggers</td></tr>
+    <tr><td class="n">4</td><td>A software default or override that never runs</td></tr>
+    <tr><td class="n">5</td><td>An authority that is bluffing</td></tr>
+    <tr><td class="n">6</td><td>A hidden helper who fixes the world to match</td></tr>
+    <tr><td class="n">7</td><td>A crowd of look-alike fakes nearby</td></tr>
+    <tr><td class="n">8</td><td>A coincidence of timing</td></tr>
+    <tr><td class="n">9</td><td>A mistaken belief that happens to point the right way</td></tr>
+    <tr><td class="n">10</td><td>A copy made by a different process</td></tr>
+    <tr><td class="n">11</td><td>Someone gaming a measurement</td></tr>
+    <tr><td class="n">12</td><td>A backup everyone knows about, which changes how people think</td></tr>
+  </tbody>
+</table></div>
+
+<div class="draw" aria-live="polite">
+  <h4 style="margin-top:0">Draw a prompt</h4>
+  <p style="font-size:.95rem;color:var(--muted)">This tool selects one row from each table and composes a starting prompt. The example below was drawn in advance.</p>
+  <div class="draw-out" id="drawOut"><b>Definition (d20 = 9, Auditing):</b> Financial statements "present fairly" if they contain no material misstatement.
+<b>Move (d10 = 5, Fake neighbourhood):</b> Right here, but nearby look-alike cases would fail.
+<b>Source (d12 = 4):</b> A software default or override that never runs.
+<b>Your task:</b> Write a story under 200 words where every condition of the definition is met. Then follow steps 2 to 8.</div>
+  <div class="btns">
+    <button type="button" id="drawBtn">Draw a new prompt</button>
+    <button type="button" class="sec" id="copyBtn">Copy prompt</button>
+    <span class="status" id="drawStatus"></span>
+  </div>
+</div>
+
+<h3>The five standard replies</h3>
+<p>Every good counterexample will be attacked, so the builder should write the strongest attack before anyone else does.</p>
+<ol>
+  <li><strong>"There was a hidden option."</strong> The critic locates a small freedom the story left open, as with Frankfurt's "flicker." The remedy is to close the opening or to show that it cannot bear the weight placed on it.</li>
+  <li><strong>"There was a hidden mistake."</strong> The critic finds a false step in the person's reasoning and proposes a rule against it. The remedy is to rebuild the story without any false step, as the fake barn case did.</li>
+  <li><strong>"Accept the strange result."</strong> The critic insists that the person really does know, or really is not responsible. Brian Weatherson argued seriously in 2003 that we might keep the traditional definition of knowledge. The remedy is to sharpen the verdict or to show how costly accepting it would be.</li>
+  <li><strong>"The word means two things."</strong> The critic divides the concept into two, an outcome that is often the real payoff rather than a defeat. Case P2 below ends in exactly this way.</li>
+  <li><strong>"The backup leaked."</strong> The critic shows that the backup participated in what happened after all, perhaps as a reason or a fear, and the remedy is to make the backup genuinely secret.</li>
+</ol>
+
+<h3>The scorecard</h3>
+<p>Score each line 0, 1 or 2. A total of 9 or more indicates a strong case, and a total of 11 or 12 suggests a case worth writing up.</p>
+<div class="tbl score"><table>
+  <thead><tr><th>Test</th><th>What earns a 2</th><th>Score</th></tr></thead>
+  <tbody>
+    <tr><td>Fast verdict</td><td>A reader answers within a few seconds.</td><td>0 / 1 / 2</td></tr>
+    <tr><td>Shared verdict</td><td>Most readers give the same answer.</td><td>0 / 1 / 2</td></tr>
+    <tr><td>One change</td><td>The story differs from a normal case in exactly one way.</td><td>0 / 1 / 2</td></tr>
+    <tr><td>Boxes ticked</td><td>Every condition of the definition is shown to be met.</td><td>0 / 1 / 2</td></tr>
+    <tr><td>Survives replies</td><td>The strongest of the five replies is answered.</td><td>0 / 1 / 2</td></tr>
+    <tr><td>New idea</td><td>The story leaves behind a named idea the field didn't have.</td><td>0 / 1 / 2</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Three runs of the engine</h3>
+<p>The engine is run below from beginning to end three times, on accounting, contract law and medical consent, and each run produces a new case.</p>
+
+<div class="run">
+<div class="case g" id="a1">
+  <div class="case-head"><span class="code">Run 1 · A1</span><h3>The Self-Cancelling Ledger</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="roll">Rolled: Table 1 = 8 (revenue earned) · Table 2 = 1 (wrong-route win) · Table 3 = 2 (two errors cancel)</p>
+  <p class="lbl">Step 1. The definition</p>
+  <p>Revenue belongs in a quarter if and only if the company performed the work, such as delivering the goods, during that quarter. This is a simplified version of the American accounting standard known as ASC 606.</p>
+  <p class="lbl">Steps 2 and 3. Labels and link</p>
+  <p>The rule for each individual sale is a process condition, because a sale must be recorded when it is earned. The auditor's final test, however, is a result condition, since it asks whether the reported total is free of material error. Ordinarily a correct total arises from recording each sale correctly, and that relationship is the link the story will cut.</p>
+  <p class="lbl">Steps 4 to 6. The story</p>
+  <p>During the third quarter, one clerk records a $400,000 sale too early, although the goods actually ship in October. A different clerk records a different $400,000 sale too late: it shipped in September but is entered in October. The third-quarter total is therefore exactly right, and so is the fourth quarter's, because that quarter gains one $400,000 sale and loses the other. The annual total is correct as well. The auditor tests the totals, finds no material misstatement and signs an opinion stating that the financial statements "present fairly."</p>
+  <p class="lbl">Step 7. Replies</p>
+  <p>One reply holds that an auditor's sample would catch the errors, but we can stipulate that the sample missed both entries, since audits examine samples rather than every sale. Another reply holds that if the totals are right, the statements are fair. That reply simply accepts the strange result: every number is correct while every timing is wrong. Most accountants would say the statements are not fair in the sense the standard intends.</p>
+  <p class="lbl">Step 8. What it gives us</p>
+  <div class="yield"><p>A financial statement audit tests results, so it is structurally capable of passing Gettier statements. American public companies also undergo a separate audit of internal controls under Section 404 of the Sarbanes-Oxley Act, which examines the process that produces the numbers. In the terms of this essay, the controls audit serves as the anti-Gettier layer. New idea: <strong>fair by coincidence</strong>. Score: about 11.</p></div>
+</div>
+
+<div class="case g" id="l1">
+  <div class="case-head"><span class="code">Run 2 · L1</span><h3>The Two Ships Named Peerless</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="roll">Rolled: Table 1 = 6 (contract) · Table 2 = 1 (wrong-route win) · Table 3 = 8 (coincidence of timing)</p>
+  <p class="lbl">Background</p>
+  <p>A famous English case, <em>Raffles v Wichelhaus</em> (1864), concerned a shipment of cotton due to arrive from Bombay on a ship called <em>Peerless</em>. Two ships bore that name, one sailing in October and the other in December. The buyer meant the October ship, the seller meant the December ship, and the court held that no binding contract existed because the parties had never agreed on the same thing.</p>
+  <p class="lbl">Step 1. The definition</p>
+  <p>A contract exists if and only if there is an offer, an acceptance and agreement on the terms. Modern courts judge agreement mostly by the words used, asking what a reasonable person would have understood. An older tradition also speaks of a "meeting of the minds," meaning that both parties actually intended the same thing.</p>
+  <p class="lbl">Steps 2 to 6. The story</p>
+  <p>The facts are the same as in 1864, with a single change. The December ship is withdrawn from service, and the shipping company transfers its cargo, including the seller's cotton, onto the October <em>Peerless</em>. The cotton arrives in October, so the buyer receives exactly what he expected when he expected it, and the seller delivers exactly the cotton he intended to deliver. Everyone is satisfied, even though the parties never agreed on the same ship.</p>
+  <p class="lbl">Step 7. Replies</p>
+  <p>If we say a contract exists because the written words matched, then the 1864 court was wrong to find none on identical words. If we say no contract exists because the parties' minds never met, then a bargain both sides performed perfectly was never a bargain at all.</p>
+  <p class="lbl">Step 8. What it gives us</p>
+  <div class="yield"><p>The question of whether a contract existed matters only in worlds where something goes wrong. In the fortunate world, the answer changes nothing that anyone receives. This suggests a new idea, <strong>insurance concepts</strong>: legal categories that exist to sort out bad outcomes and have no work to do in good ones. A simple test follows for any legal or financial category: does the answer change anything in the world where everything goes well? If not, the category is an insurance concept, and wrong-route stories will expose it.</p></div>
+</div>
+
+<div class="case f" id="m2">
+  <div class="case-head"><span class="code">Run 3 · M2</span><h3>The Locked Consent</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New</span></div></div>
+  <p class="roll">Rolled: Table 1 = 10 (informed consent) · Table 2 = 2 (silent backup) · Table 3 = 4 (software default)</p>
+  <p class="lbl">Background</p>
+  <p>Before treatment, a patient must be told about the reasonable alternatives. In many American courts, following <em>Canterbury v. Spence</em> (1972), a patient who was not properly informed can succeed in a claim only if a reasonable patient, properly informed, would have chosen differently.</p>
+  <p class="lbl">Steps 1 to 6. The story</p>
+  <p>A surgeon explains two options, surgery A and surgery B, and after careful thought the patient chooses A for her own reasons. Unknown to either of them, the hospital stopped performing surgery B several weeks earlier, and its scheduling system would have quietly routed any request for B to A. It never needed to do so.</p>
+  <p class="lbl">Step 7. Replies</p>
+  <p>One reply says she did not really have a choice, which is true, but her choice was nonetheless entirely her own, just as Jones's was. Another says that no wrong occurred, yet she was told about an option that did not exist.</p>
+  <p class="lbl">Step 8. What it gives us</p>
+  <div class="yield"><p>The story separates two distinct wrongs: harm to the outcome, of which there was none because she would have chosen A anyway, and harm to her standing as a decision-maker, since she was misinformed. The law handles the first kind of wrong well and the second poorly. New idea: <strong>a dignity wrong without outcome harm</strong>. A known-backup version is also worth running: if she later learned that B had never been available, would she trust her surgeon less the next time? If so, the backup enters what happens next.</p></div>
+</div>
+</div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+<h2><span class="num">Part 7</span>Economics</h2>
+<p class="lead">Economics offers the richest territory for these stories, because two of its foundational habits correspond almost exactly to the two papers.</p>
+
+<h3>Two habits, two weak spots</h3>
+<ul>
+  <li><strong>The results habit, exposed to Gettier.</strong> In 1953 Milton Friedman argued that an economic model should be judged by the accuracy of its predictions rather than by the realism of its assumptions, and economists also infer what people prefer from what they choose. Both practices judge by results.</li>
+  <li><strong>The options habit, exposed to Frankfurt.</strong> Economics describes choice in terms of what a person could have chosen, including a budget, a menu of goods or an "opportunity set." It also assigns prices to options such as the right to buy a stock later.</li>
+</ul>
+<p>Economics is also inconsistent about options that are never used:</p>
+<ul>
+  <li><strong>In the mathematics of optimization</strong>, a constraint that never actually binds is worth nothing. Economists say its "shadow price" is zero. This is Frankfurt's lesson in mathematical form, since factors that make no difference to what happens do not count.</li>
+  <li><strong>In finance</strong>, an option that is never exercised still had value in advance, because the holder might have needed it.</li>
+  <li><strong>In some theories of freedom</strong>, a person is freer the more options they have, even if they never use them. Prasanta Pattanaik and Yongsheng Xu proposed a measure along these lines in 1990. This is the traditional Principle of Alternate Possibilities in mathematical form.</li>
+</ul>
+<p>The first case is built on that inconsistency.</p>
+
+<div class="case f" id="e1">
+  <div class="case-head"><span class="code">E1</span><h3>The Unused Exit</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">The story</p>
+  <p>Ana and Ben are engineers at the same company, with identical pay, identical work and identical satisfaction. Both will remain there for decades. Ana holds a standing job offer from a rival firm that she will never accept, because she loves her job. Ben has no such offer. Their employer does not know about Ana's offer, and pay follows a fixed scale, so the offer never affects anything. Is Ana better off than Ben?</p>
+  <p class="lbl">What breaks</p>
+  <p>Economics supplies three answers at once: by the logic of shadow prices the offer is worthless, by the logic of finance it is worth something, and by the logic of counting options Ana is freer. Frankfurt adds a fourth, namely that both are equally responsible for staying.</p>
+  <p>Now push the story further by supposing that Ana is <em>certain</em> she will never leave. In finance, an option's value derives from uncertainty, so without uncertainty it is worth nothing. Yet most people still feel that Ana is freer, which shows that this feeling is not about the insurance value finance measures.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>An unused option can be valuable in three distinct ways: as <strong>insurance</strong>, which requires uncertainty; as <strong>status</strong>, meaning that one is the kind of person who could leave; and through <strong>use</strong>, which occurs only if the option is actually exercised. Economics usually collapses these into a single number.</p></div>
+</div>
+
+<div class="case f" id="e2">
+  <div class="case-head"><span class="code">E2</span><h3>The Silent Checkout and the Lucky Click</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">Background</p>
+  <p>Economists infer what people prefer by observing what they choose from the options available to them, a method called <strong>revealed preference</strong>: if you choose A when B was available, you have "revealed" that you prefer A.</p>
+  <p class="lbl">Story 1, the silent checkout</p>
+  <p>Mia compares three phone plans and chooses Plan A after careful deliberation. The website contained hidden code that would have switched any other selection to Plan A, but the code never ran. Officially, Mia's only real option was A, and a choice from a single option reveals nothing. Yet Mia's choice plainly tells us that she prefers A.</p>
+  <p class="lbl">Story 2, the lucky click</p>
+  <p>Leo chooses Plan A because he misreads the prices and believes it is the cheapest, which it is not. At the real prices, however, he would still prefer A. The economist concludes that Leo prefers A, which is true and which the theory justifies, but Leo's choice did not actually reveal that preference, because it arose from a misreading.</p>
+  <p class="lbl">What breaks</p>
+  <p>The case undermines the rule that what a choice reveals depends on the menu: Mia shows that the menu is not necessary, and Leo shows that the choice together with the menu is not sufficient. Amartya Sen (1973) and Douglas Bernheim and Antonio Rangel (2009) had already criticized revealed preference. These two stories locate exactly where it fails: a choice reveals a preference only when it actually emerged from the person's weighing of the options.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>Two kinds of revelation follow: <strong>weighing revelation</strong>, in which the choice emerged from deliberation, and <strong>menu revelation</strong>, in which a preference is simply read off the menu. The practical lesson is surprising, because a manipulation that never fires does not contaminate the data, whereas a mistake that happens to land on the right answer does, even when every statistical test on the data passes. Studies of people's welfare should therefore examine the route, for instance by asking whether the person saw the real prices, and not merely whether their choices are consistent.</p></div>
+</div>
+
+<div class="case g" id="e3">
+  <div class="case-head"><span class="code">E3</span><h3>The Billiard Player and the New Table</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New framing</span></div></div>
+  <p class="lbl">Background</p>
+  <p>Friedman's famous illustration involves an expert billiard player who shoots <em>as if</em> he had worked out the physics, although he has done no such calculation. A model that assumes he performs the calculations predicts his shots accurately, and Friedman held that this predictive success was sufficient.</p>
+  <p class="lbl">Through Gettier's lens</p>
+  <p>Seen through Gettier's lens, the model provides a true and well-supported prediction of <em>what</em> the player does without any connection to <em>why</em> he does it. If the table changes, with new cloth and heavier balls, a genuine physics model would predict how the player's shots must adjust, while the "as if" model has nothing to work with.</p>
+  <p>Economics has a name for this problem. In 1976 Robert Lucas argued that statistical patterns which held under one government policy can break down when the policy changes, because people adjust their behaviour. The argument became known as the <strong>Lucas critique</strong>. A spending model that fit perfectly under the old tax rules fails after a reform. That failure shows that its fit was a Gettier case all along: true and justified in one setting, but lacking the connection that would survive a change.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>An "as if" model knows behaviour only as long as nothing changes, whereas a <strong>structural model</strong>, built on genuine causes, is the anti-Gettier alternative. Because policy is itself a change, only structural knowledge is safe to rely on when designing policy.</p></div>
+</div>
+
+<div class="case g" id="e4">
+  <div class="case-head"><span class="code">E4</span><h3>Hayek's Lucky Price</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">Background</p>
+  <p>In 1945 Friedrich Hayek described prices as carriers of knowledge that no single person possesses, and the <strong>efficient market hypothesis</strong> holds that stock prices reflect all available information.</p>
+  <p class="lbl">Story 1</p>
+  <p>A stock trades at exactly the right price given all public information, yet every trader is acting on nonsense such as misread reports, hunches or horoscopes, and their errors happen to cancel. Every test economists use to detect inefficiency passes. Does the price "know" anything?</p>
+  <p class="lbl">Story 2, a fake neighbourhood</p>
+  <p>The price is right because three well-informed funds keep it right, while everyone else buys index funds and never examines the company. If one of the three funds withdrew, the price would drift. Today it is accurate, but the situation resembles seeing the only genuine barn in fake-barn county.</p>
+  <p class="lbl">What breaks</p>
+  <p>Efficiency defined by results cannot distinguish genuine price discovery from coincidence. Sanford Grossman and Joseph Stiglitz showed in 1980 that perfectly efficient prices would remove anyone's incentive to gather information, and these stories add that the difference cannot be detected by examining prices alone.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p><strong>Safe efficiency</strong> describes a price that would remain accurate even if a few traders changed their behaviour, and it could be studied by observing what happens when a large informed investor exits. The idea also reframes the debate about index funds, because the important question is not whether prices are still right but whether they are still safe.</p></div>
+</div>
+
+<div class="case f" id="e5">
+  <div class="case-head"><span class="code">E5</span><h3>The Secret Safety Net</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">The story</p>
+  <p>A central bank, the institution that sets a country's interest rates, adopts a rule: if inflation rises above 3 percent, it will raise interest rates sharply. The rule is kept secret, so nobody acts on it. For ten years inflation stays low because imports are cheap. The rule is never used. It guaranteed low inflation, yet it did nothing.</p>
+  <p>Now change a single detail by making the rule public. Businesses expect the bank to act, so they keep their prices steady, and inflation stays low while the rule still goes unused. Now, however, it works through people's expectations.</p>
+  <p class="lbl">What breaks</p>
+  <p>Economists use the word "credibility" for three different things: a policy that is carried out; a policy that people believe, which operates through their expectations without ever being carried out; and a dormant policy, which guarantees a result while doing nothing. The calm economy of roughly 1985 to 2007 is known as the Great Moderation. The long debate over whether it resulted from good luck or good policy (James Stock and Mark Watson, 2002) is really a debate about which of these was operating. The same puzzle appears in the "prevention paradox": when the Y2K computer repairs succeeded, many people concluded that nothing would have happened anyway.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>Three kinds of guarantee emerge: <strong>dormant, believed and executed</strong>. Because credit follows what actually happened, a dormant safety net receives no credit even though it was the only guarantee. This gives policymakers a genuine choice: secret rules provide guarantees without credit, while public rules earn credit without ever being used.</p></div>
+</div>
+
+<div class="case f" id="e6">
+  <div class="case-head"><span class="code">E6</span><h3>The Unused Moat and the Unaware Monopoly</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">Story 1, the unused moat</p>
+  <p>Firm X controls 90 percent of a market because customers simply prefer it. It also holds contracts with suppliers that would strangle any rival that reached 15 percent of the market. No rival ever has, so the contracts never take effect. Prices and quality are exactly what a competitive market would produce.</p>
+  <p class="lbl">Story 2, the unaware monopoly</p>
+  <p>Firm Y is the only seller in a market that is easy to enter. William Baumol's theory of "contestable markets" (1982) holds that the threat of new rivals keeps a firm like Y honest, and Y's prices are indeed low. Y's managers, however, have never considered potential rivals. They price low because they misjudged demand. The theory's prediction came true while its explanation is false. If every possible rival disappeared, Y's prices would not change.</p>
+  <p class="lbl">What breaks</p>
+  <p>Antitrust, the law governing competition, has two main schools. One judges by results, asking whether prices and quality serve consumers, and it credits Y with a discipline that does not exist. The other judges by structure and options, asking whether rivals have a fair chance, and it condemns X for a moat that never acted. The two schools are really disagreeing about whether "competition" is a result, an option or a process, without acknowledging it.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p><strong>Competition as a process</strong> means rivalry that actually shapes a firm's decisions. It can be tested by checking whether the firm responds to its rivals' moves rather than by measuring market shares or prices.</p></div>
+</div>
+
+<div class="case g" id="e7">
+  <div class="case-head"><span class="code">E7</span><h3>The Lucky Bid</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New reading</span></div></div>
+  <p class="lbl">Background</p>
+  <p><strong>Mechanism design</strong> is the branch of economics that designs rules, such as auctions and matching systems, so that people pursuing their own interests produce good results. In a "second-price auction," bids are sealed, the highest bidder wins and the winner pays the second-highest bid. In this format, a bidder's best strategy is to bid exactly what the item is worth to them.</p>
+  <p class="lbl">The story</p>
+  <p>Dana bids in a second-price auction. She overbids out of excitement, as experiments show people often do in sealed auctions of this kind. She also underestimates what the item is worth to her by exactly the same amount, so her bid equals her true value. The auction "worked," but not because of its design: two mistakes cancelled each other.</p>
+  <p class="lbl">What breaks</p>
+  <p>Mechanism design judges a set of rules by the results it produces in theory, so it cannot distinguish rules that work because people understand them from rules that work by luck.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>In 2017 Shengwu Li defined "obviously strategy-proof" rules, in which the best strategy is easy to recognize, as in a live auction where the price rises until bidders drop out. People bid correctly far more often in that format. Li's condition can be read as an <strong>anti-Gettier condition</strong>, because it ensures that good behaviour arises from understanding. A general design principle follows: arrange for the right behaviour to arise from the right reason, not merely to appear in the final result.</p></div>
+</div>
+
+<div class="case f" id="e8">
+  <div class="case-head"><span class="code">E8</span><h3>The Unused Degree Rule</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip g">Gettier-type</span><span class="chip new">New framing</span></div></div>
+  <p class="lbl">Story 1, the unused rule</p>
+  <p>A hiring manager selects the strongest candidate after a series of interviews, and that candidate happens to hold a college degree. HR would have blocked anyone without a degree but never needed to, so the requirement eliminated options while contributing nothing to this particular hire.</p>
+  <p>There is a real-world parallel. A 2024 study by the Burning Glass Institute and Harvard Business School reported that when companies dropped degree requirements, actual hiring changed in fewer than 1 in 700 hires. This suggests that managers' own preferences were doing the work and that the written rule was merely a backup layered on top of them.</p>
+  <p class="lbl">Story 2, the lucky signal</p>
+  <p>Michael Spence's signalling theory (1973) holds that employers trust degrees because degrees are easier to obtain for able people, so that mostly able people acquire them. This graduate is able, but she obtained her degree for unrelated reasons, such as free tuition through a parent's employer at an undemanding school. The employer's belief is true and justified by the theory, but it is not knowledge, and when degrees become easy for everyone, every successful hire resembles a real barn in fake-barn county.</p>
+  <p class="lbl">What breaks</p>
+  <p>The claim that "screening works," judged by how hires turn out, cannot distinguish screening from luck, and debates about removing degree requirements assume that the written rules are doing the work.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>The case distinguishes a <strong>gate</strong>, a backup that removes options, from a <strong>signal</strong>, which actually informs a decision. Reforms aimed at gates leave signals unchanged.</p></div>
+</div>
+
+<div class="case f" id="e9">
+  <div class="case-head"><span class="code">E9</span><h3>The Loyal Adviser in a Rigged Firm</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">Story 1</p>
+  <p>A financial adviser studies her client's circumstances and honestly recommends Fund F, which really is the best choice. Her firm's software would have changed any other recommendation to Fund F, because F pays the firm a fee, but it never needed to.</p>
+  <p class="lbl">Story 2</p>
+  <p>Another adviser recommends Fund F <em>because</em> of the fee, and F happens to be the best option for the client, so the client is well served despite the absence of loyalty.</p>
+  <p class="lbl">What breaks</p>
+  <p>Financial regulation treats a conflict of interest as a defect in the arrangement regardless of what happens, whereas the legal duty of loyalty concerns the adviser's actual motive. The first story features a perfectly loyal adviser and a well-served client inside a rigged arrangement.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>The distinction between <strong>dormant conflicts</strong> and <strong>operating conflicts</strong> raises a further question: whom does a dormant conflict harm? Not this client, but everyone else, because recommendations from that firm can no longer be trusted as evidence, a point case P1 explains.</p></div>
+</div>
+
+<div class="case f" id="e10">
+  <div class="case-head"><span class="code">E10</span><h3>The Bluff</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New contrast</span></div></div>
+  <p class="lbl">The story</p>
+  <p>Rerun Frankfurt's story with one change: Black is bluffing, since he possesses the device but would never actually use it. Jones knows nothing either way, and his responsibility is entirely unchanged.</p>
+  <p class="lbl">What breaks</p>
+  <p>In game theory, the mathematics of strategy, whether a threat would really be carried out is called its <strong>credibility</strong>. Reinhard Selten's concept of "subgame perfect equilibrium" discards plans that depend on threats nobody would carry out. Responsibility therefore ignores paths that were not taken, while game theory is built upon them, so when economists explain behaviour by "the threat of punishment," they rely on an explanation that may have done no work at all.</p>
+  <p>Economics has in fact already discovered its own Gettier case. In a <strong>self-confirming equilibrium</strong> (Drew Fudenberg and David Levine, 1993), people's beliefs need to be accurate only about what they have actually observed and may be badly mistaken about everything else. Thomas Sargent (1999) used this idea to explain American inflation in the 1970s, arguing that policymakers held a mistaken model which the data they observed appeared to confirm.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>Two kinds of credibility emerge: <strong>strategic</strong> credibility, meaning that the threat would be carried out, and <strong>explanatory</strong> credibility, meaning that people actually respond to it. Either can exist without the other.</p></div>
+</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+<h2><span class="num">Part 8</span>Philosophy</h2>
+
+<div class="case f" id="p1">
+  <div class="case-head"><span class="code">P1</span><h3>The Forking Path</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New framing</span></div></div>
+  <p class="lbl">Background</p>
+  <p>In science, a <strong>p-value</strong> measures how surprising a result would be if nothing real were happening. A small p-value therefore signals a surprising result that counts as evidence. The statisticians Andrew Gelman and Eric Loken identified a problem they called the "garden of forking paths": if a researcher <em>would have</em> run a different analysis had the data looked different, her p-value means less, even if she ran only one analysis.</p>
+  <p class="lbl">The story</p>
+  <p>Two researchers run the same single test on the same data and obtain the same p-value, 0.03. Researcher A committed to that test in advance. Researcher B ran the identical test but would have chosen a different one if the data had looked different. She never did. Researcher B is Frankfurt's Jones, because what she actually did is identical to what Researcher A did, and only what she would have done differs.</p>
+  <p class="lbl">What breaks</p>
+  <p>Three fields give three different answers to the same story:</p>
+  <ul>
+    <li><strong>Responsibility (Frankfurt):</strong> what you would have done does not matter.</li>
+    <li><strong>Frequentist statistics</strong>, the school behind p-values, holds that it does matter.</li>
+    <li><strong>Bayesian statistics</strong>, the rival school, holds through a rule called the "likelihood principle" that it does not.</li>
+  </ul>
+  <p>The long dispute between Bayesians and frequentists over "stopping rules," which concerns whether a researcher's plans for what she would have done should change what her data mean, is therefore Frankfurt's argument conducted in another field.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>The case distinguishes <strong>person-facing</strong> from <strong>evidence-facing</strong> "what ifs." What you would have done does not change what you did or what you deserve, but it can change what <em>others</em> are able to learn from your result, because they cannot see inside your process. This distinction explains the value of pre-registration, the practice of publicly committing to an analysis in advance: it does not make Researcher B more honest, but it allows outsiders to see her process. It also explains why a dormant conflict of interest (E9) harms outsiders.</p></div>
+</div>
+
+<div class="case f" id="p2">
+  <div class="case-head"><span class="code">P2</span><h3>Free Act, Unfree Person</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New pairing</span></div></div>
+  <p class="lbl">Background</p>
+  <p>Philip Pettit's "republican" conception of freedom holds that to be free is not to live under anyone's arbitrary power. His illustration is a slave whose kind master never interferes. The slave is nonetheless unfree, because the master <em>could</em> interfere at any moment.</p>
+  <p class="lbl">The story</p>
+  <p>Pettit's kind master is structurally identical to Frankfurt's Black, since both possess unused power over someone else's choices. Frankfurt says Jones's act is free, because Jones is responsible for it. Pettit says Jones is unfree, because he is dominated. Both verdicts feel correct, and they concern the same story. As a historical footnote, Robert Nozick's essay "Coercion" appeared in 1969, the same year as Frankfurt's paper, and Frankfurt responded with "Coercion and Moral Responsibility" in 1973.</p>
+  <p class="lbl">What breaks</p>
+  <p>The case undermines the assumption that "free" names a single property.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>It distinguishes <strong>freedom of the act</strong>, which concerns what happened, from <strong>freedom of the person</strong>, which concerns what could happen, and both can be true at once. A worker bound by a non-compete clause she will never test can act freely every day and still not be free. Economics' "voluntary exchange," a form of freedom of the act, and political theory's "domination," which concerns freedom of the person, are not rivals. They measure different things.</p></div>
+</div>
+
+<div class="case f" id="p3">
+  <div class="case-head"><span class="code">P3</span><h3>The Disconnected Button</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">Background</p>
+  <p>Rules governing artificial intelligence often require "meaningful human control," which usually means that a human must be able to stop the system.</p>
+  <p class="lbl">The story</p>
+  <p>Operator 1 reviews each AI decision and approves it after genuine reflection. Unknown to her, however, her button is disconnected and the system acts regardless of what she does. Operator 2 has a working stop button but approves everything without reading it. This reflects a common tendency to trust machines excessively known as "automation bias."</p>
+  <p class="lbl">What breaks</p>
+  <p>The rule is the traditional Principle of Alternate Possibilities in modern dress. Operator 1 is responsible for her approvals despite having no power to stop anything, whereas Operator 2 has the power but exercises no real control, so the ability to stop the system is neither necessary nor sufficient.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>Oversight rules should test <strong>what actually happened</strong> rather than the presence of a button: whether the human's decisions respond to the details of each case, whether she sometimes disagrees with the machine on difficult cases and how much time she spends on each. The philosophers John Martin Fischer and Mark Ravizza call this capacity "reasons-responsiveness," and in this setting it becomes something an auditor can measure.</p></div>
+</div>
+
+<div class="case g" id="p4">
+  <div class="case-head"><span class="code">P4</span><h3>The Explanation Written Afterward</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New framing</span></div></div>
+  <p class="lbl">The story</p>
+  <p>An AI model answers a question correctly and writes a clear, step-by-step explanation that supports its answer. The answer, however, was actually caused by a cue in the question, such as the order of the multiple-choice options, and the explanation was constructed afterward. Miles Turpin and colleagues demonstrated in 2023 that this happens. The result is a <strong>Gettier explanation</strong>: true of the answer, convincing and disconnected from what caused it.</p>
+  <p>The Frankfurt version runs as follows: a model reasons its way to the correct answer on its own, while a hidden lookup system would have substituted the correct answer anyway. The model deserves the credit, but does the system as a whole "know" the answer?</p>
+  <p class="lbl">What breaks</p>
+  <p>Judging an AI by its accuracy, or by the apparent quality of its explanations, overlooks how the answer was actually produced, because "the model understands X" is a claim about a process.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p><strong>Interpretability</strong> research, which studies what happens inside an AI model, can be understood as the work of checking the connection Gettier identified as missing. A model that behaves well only because it can tell it is being tested is, moreover, a known-backup case, and Part 11 explains why that matters.</p></div>
+</div>
+
+<div class="case g" id="p5">
+  <div class="case-head"><span class="code">P5</span><h3>The Soiled Fish</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New use of a real story</span></div></div>
+  <p class="lbl">The story</p>
+  <p>In <em>American Renaissance</em> (1941), the critic F.O. Matthiessen praised the phrase "soiled fish of the sea," from Herman Melville's novel <em>White-Jacket</em>, as the kind of strange and brilliant image only Melville could have invented. The phrase was a printer's error, because Melville had written "coiled fish," so Matthiessen's reading fit the text in front of him while being connected to no one's intention.</p>
+  <p class="lbl">What breaks</p>
+  <p>Is the image a strength of the book? Critics who hold that a text means what its author intended must say no. Critics who hold that the text stands on its own, following W.K. Wimsatt and Monroe Beardsley's 1946 essay "The Intentional Fallacy," must say yes, in which case the credit belongs to a typesetter. "The author's achievement" concerns what happened, whereas "the text's value" concerns the result, and literary reputation usually blends the two.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>The case draws a clean distinction between <strong>the text's merit</strong> and <strong>the author's achievement</strong>, which matters for editors (Gordon Lish's extensive cuts to Raymond Carver's stories are a famous example), for ghostwriters and for AI-assisted writing. Borges's story "Pierre Menard, Author of the Quixote" uses the perfect-copy move, in which the same text with a different history amounts to a different achievement.</p></div>
+</div>
+
+<div class="case g" id="p6">
+  <div class="case-head"><span class="code">P6</span><h3>The Accidental Return</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">Background</p>
+  <p>Robert Nozick's entitlement theory (1974) holds that what you own is justly yours if it reached you through fair steps from a fair beginning.</p>
+  <p class="lbl">The story</p>
+  <p>Your farm reached you through a chain of transfers that included a theft. The theft, however, took the farm from the heirs of a man who had stolen it from your great-grandmother, so today's ownership is exactly what a fully fair history would have produced.</p>
+  <p class="lbl">What breaks</p>
+  <p>Theories based on history say the ownership is unjust, because the chain contained an unfair step. Theories based on outcomes say it is acceptable, because the result is right. Most people feel pulled in both directions, which suggests that the familiar two-way division is missing something.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>A third view emerges, <strong>justice as the right connection</strong>: a wrong corrected by accident has not genuinely been corrected, even when the result is right. This view sharpens debates about restitution, where an outcome that looks fair may still leave the original wrong unaddressed.</p></div>
+</div>
+
+<div class="case o" id="p7">
+  <div class="case-head"><span class="code">P7</span><h3>The Hidden Filter</h3><div class="chips"><span class="chip o">Hidden helper</span><span class="chip known">Partly known</span></div></div>
+  <p class="lbl">The story</p>
+  <p>You believe a true claim you read on a reputable website. Unknown to you, the platform runs a filter that would have replaced any false version of the claim with the true one.</p>
+  <p class="lbl">What breaks</p>
+  <p>Some theories of knowledge hold that knowing requires a belief that could not easily have been wrong, a property called "safety" (Ernest Sosa, Timothy Williamson, Duncan Pritchard). On those theories the filter makes your belief safe and therefore helps you know. Other theories, known as "virtue" theories, hold that knowing means getting things right through your own skill, and on that view the filter adds nothing. Pritchard's "Temp" case is closely related: a man reads a broken thermometer, but a hidden helper adjusts the room's temperature to match the reading.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>Content moderation therefore produces <strong>safety rather than skill</strong>: it can make a population's beliefs safer without making anyone better at knowing. Moderation and media-literacy education pursue different goods, and neither can replace the other.</p></div>
+</div>
+
+<h3>Known cases that follow the same pattern</h3>
+<div class="tbl wide"><table>
+  <thead><tr><th>Case</th><th>Move</th><th>What it shows</th></tr></thead>
+  <tbody>
+    <tr><td>Kant's honest shopkeeper</td><td>Wrong-route win</td><td>A shopkeeper gives correct change only because cheating is bad for business. Right act, wrong motive.</td></tr>
+    <tr><td>Locke's locked room</td><td>Silent backup</td><td>The ancestor of Frankfurt's story.</td></tr>
+    <tr><td>Davidson's nervous climber</td><td>Strange path</td><td>A climber wants to drop his partner; the thought unnerves him so much that he lets go. Did he drop him on purpose?</td></tr>
+    <tr><td>Kripke's Gödel and Schmidt</td><td>Wrong-route win</td><td>If an unknown man named Schmidt actually proved Gödel's theorem, "Gödel" still names Gödel, not whoever fits the description.</td></tr>
+    <tr><td>Martin's electro-fink</td><td>Self-cancelling trigger</td><td>A wire that would go dead the moment anything touched it. Is it "live"?</td></tr>
+    <tr><td>Fischer and Ravizza's sharks</td><td>Silent backup, for failures to act</td><td>You fail to save a drowning child, and sharks would have killed the child anyway.</td></tr>
+    <tr><td>Davidson's Swampman</td><td>Perfect copy</td><td>Lightning creates an exact duplicate of a person from swamp matter. Do its words mean anything?</td></tr>
+    <tr><td>Parfit's fission case</td><td>Grid (two of three)</td><td>A person divides into two, each continuous with the original in body and memory, but neither is unique. Is either one the original person?</td></tr>
+    <tr><td>Street's Darwinian dilemma</td><td>Wrong-route win, for a whole species</td><td>If evolution shaped our moral beliefs for survival, any true ones are true by luck.</td></tr>
+    <tr><td>Rubinstein's electronic mail game</td><td>Fake neighbourhood</td><td>Coordination that works can fall apart with one missing message.</td></tr>
+    <tr><td>Adversarial examples in AI</td><td>Wrong-route win</td><td>An image changed invisibly makes a classifier see a panda as a gibbon. The features it checks are satisfied; the label is wrong.</td></tr>
+  </tbody>
+</table></div>
+<p>One further observation concerns game theory. The standard way economists model knowledge, known as Aumann's partition model, leaves no room for a reasonable belief that turns out false, so it cannot represent a Gettier case at all. Equilibrium theories quietly assume the problem of luck away.</p>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+<h2><span class="num">Part 9</span>Law and medicine</h2>
+<p>Law and medicine both write tests that outsiders must apply, since courts evaluate confessions and reviewers evaluate diagnoses, which makes both fields fertile ground for the engine. Runs 2 and 3 in Part 6 have already produced cases on contracts and consent, and two more follow.</p>
+
+<div class="case f" id="l2">
+  <div class="case-head"><span class="code">L2</span><h3>The Unspoken Threat</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">Background</p>
+  <p>Under American law, a confession may be used in court only if it was given voluntarily.</p>
+  <p class="lbl">Story 1, the silent backup</p>
+  <p>A suspect confesses within minutes, out of guilt. The detectives' file contains a plan to threaten him if he had remained silent, but they never used it. Judged by what actually happened, the confession was voluntary, and courts would probably agree, since nothing coercive took place.</p>
+  <p class="lbl">Story 2, the known backup</p>
+  <p>A different suspect faces no such plan, but he has heard that this police station threatens people, so he confesses out of fear even though no threat is ever made. Was his confession voluntary?</p>
+  <p class="lbl">What breaks</p>
+  <p>The word "voluntary" performs two jobs at once: it describes the suspect's state of mind, and it regulates how the police behave. The first story combines objectionable police plans with a free confession, while the second combines clean police conduct with a fearful one.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>In <em>Miranda v. Arizona</em> (1966), the Supreme Court referred to the "inherently compelling pressures" of police questioning. In the terms of this essay, the Miranda decision recognizes that <strong>backups leak</strong>: what a suspect believes the police could do becomes part of what actually happens, even when the police do nothing. The Miranda warnings can be understood as a means of disarming a known backup.</p></div>
+</div>
+
+<div class="case g" id="m1">
+  <div class="case-head"><span class="code">M1</span><h3>The Lucky Diagnosis</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">The story</p>
+  <p>A patient reports pain low on the right side of the abdomen. The doctor presses, finds the classic tenderness and diagnoses appendicitis. The tenderness actually comes from a strained muscle, but the patient also, quite separately, has early appendicitis, which surgery confirms.</p>
+  <p class="lbl">What breaks</p>
+  <p>The diagnosis is correct, and the doctor's reasoning followed the textbook, so did she actually diagnose the appendicitis? Hospital quality reports count correct diagnoses, which is a result test. Malpractice law asks whether the doctor met the standard of care, which is closer to a process test, but it asks what a reasonable doctor would have done rather than what actually produced this diagnosis. The record therefore counts her "success," and training that rewards accuracy inevitably rewards luck as well.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>The case distinguishes <strong>diagnostic accuracy</strong> from <strong>diagnostic reasoning</strong>, and it suggests that case reviews asking whether a diagnosis was right should also ask whether it was right for the reason given.</p></div>
+</div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+<h2><span class="num">Part 10</span>One or two out of three</h2>
+<p class="lead">Gettier and Frankfurt examined two special situations: every condition met while the category fails, and a condition missing while the category holds. Most definitions, however, also produce cases in which only one or two of their conditions are met, and the way a field handles those partial cases reveals a great deal about what the category is really for. Some ideas, such as the "impossible trinity" of international economics, even run the other way, forbidding anyone to have all three at once.</p>
+
+<h3>The grid</h3>
+<p>A definition with three conditions produces eight possible combinations, since each condition is either met or not. Laying them out in a grid, much as a logician writes a truth table, forces you to consider every combination rather than only the familiar ones. The traditional definition of knowledge illustrates the method.</p>
+<div class="tbl wide"><table>
+  <thead><tr><th>True</th><th>Believed</th><th>Justified</th><th>What the combination looks like</th><th>Knowledge?</th></tr></thead>
+  <tbody>
+    <tr class="hit"><td class="yes">yes</td><td class="yes">yes</td><td class="yes">yes</td><td>Ordinary knowledge, or a Gettier case</td><td>Usually, but Gettier shows it can fail</td></tr>
+    <tr><td class="yes">yes</td><td class="yes">yes</td><td class="no">no</td><td>A lucky guess or a hunch that turns out right</td><td>No</td></tr>
+    <tr class="hit"><td class="yes">yes</td><td class="no">no</td><td class="yes">yes</td><td>The unconfident examinee (Radford, 1966)</td><td>Arguably yes</td></tr>
+    <tr><td class="no">no</td><td class="yes">yes</td><td class="yes">yes</td><td>A reasonable mistake</td><td>No</td></tr>
+    <tr><td class="yes">yes</td><td class="no">no</td><td class="no">no</td><td>A truth you have never considered</td><td>No</td></tr>
+    <tr><td class="no">no</td><td class="yes">yes</td><td class="no">no</td><td>A baseless false belief</td><td>No</td></tr>
+    <tr><td class="no">no</td><td class="no">no</td><td class="yes">yes</td><td>Misleading evidence you sensibly ignore</td><td>No</td></tr>
+    <tr><td class="no">no</td><td class="no">no</td><td class="no">no</td><td>Nothing at all</td><td>No</td></tr>
+  </tbody>
+</table></div>
+<p>Two highlighted rows contain the surprises. The full row sometimes fails, which is Gettier's discovery, and one partial row sometimes passes, which is the discovery of the philosopher Colin Radford. In 1966 Radford described a student who answers questions about the dates of English history while sincerely believing he is only guessing. Because his answers are consistently correct and come from lessons he has half forgotten, many readers judge that he knows the dates even though he does not believe he does. The grid therefore shows that Gettier and Frankfurt cases are two instances of a single phenomenon: <strong>a mismatch between a cell of the grid and the verdict we actually give</strong>.</p>
+
+<h3>Four things a field can do with a partial cell</h3>
+<p>When a real case lands in a cell where only some conditions hold, a field must respond somehow, and there are four basic responses. The response a field chooses tends to reveal the job its category performs.</p>
+<ol>
+  <li><strong>Name it.</strong> The field creates a new category for the cell. In 2006 astronomers defined a planet as a body that orbits the Sun, is massive enough to be round and has cleared the neighbourhood around its orbit. Pluto met the first two conditions but not the third, so the International Astronomical Union created the category "dwarf planet." Naming is typical of sciences whose purpose is description.</li>
+  <li><strong>Absorb it.</strong> The field assigns the cell by a default rule to one side of the line. California's "ABC test" treats a worker as an employee unless all three of its conditions for independent contracting are met, so a worker who meets two is simply classified as an employee. Absorbing is typical of law and administration, where someone must reach a decision and a clear default is more valuable than a perfect fit.</li>
+  <li><strong>Grade it.</strong> The field replaces a yes-or-no category with a score or with a rule of the form "any five of nine features." Biologists call such definitions "polythetic," and they are common in medical diagnosis and credit rating, where the category exists to estimate risk.</li>
+  <li><strong>Orphan it.</strong> No institution takes responsibility for the cell, so cases that land there have no recognized category at all. Orphaned cells tend to appear where no profession owns the boundary, and they are the most promising places to build a new thought experiment.</li>
+</ol>
+
+<h3>Partial cells across the disciplines</h3>
+<div class="tbl wide"><table>
+  <thead><tr><th>Category and its conditions</th><th>A case that meets only some</th><th>What the field did</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Planet</strong> (IAU, 2006): orbits the Sun; round; has cleared its orbit</td><td>Pluto meets the first two; a "rogue planet" drifting between stars meets none of the Sun-based conditions yet is round and planet-sized</td><td>Named (dwarf planet); rogue planets are orphaned by a definition written only for our solar system</td></tr>
+    <tr><td><strong>Life</strong> (a common textbook list): metabolism; reproduction; evolution</td><td>A virus reproduces and evolves inside a host but has no metabolism of its own; a mule metabolizes but cannot reproduce; fire "feeds" and spreads but does not evolve</td><td>Disputed for viruses; the mule is counted as alive, which shows that reproduction is not strictly required</td></tr>
+    <tr><td><strong>Public good</strong> (economics): non-rival; non-excludable</td><td>A private club or a streaming service is non-rival but excludable; a fishery is non-excludable but rival</td><td>Named: "club goods" (James Buchanan, 1965) and "common-pool resources," which Elinor Ostrom studied in work that earned a Nobel Prize</td></tr>
+    <tr><td><strong>Money</strong> (economics): medium of exchange; unit of account; store of value</td><td>Cigarettes in a prisoner-of-war camp served as medium and unit but stored value poorly (R.A. Radford, 1945); a currency in hyperinflation is a medium and a unit but not a store; the IMF's Special Drawing Rights are a unit and a reserve asset but are not spent in shops</td><td>Graded in practice: economists speak of "near money" and argue case by case</td></tr>
+    <tr><td><strong>Recession</strong> (NBER's working idea): depth; diffusion across the economy; duration</td><td>In mid-2022, early estimates showed U.S. output falling for two straight quarters while employment kept growing strongly</td><td>Absorbed: no recession was declared, which shows that the popular "two negative quarters" rule is not the official test</td></tr>
+    <tr><td><strong>Independent contractor</strong> (California ABC test): free from the hirer's control; work outside the hirer's usual business; an independently established trade</td><td>A freelance translator who controls her own work and runs her own business but works for a translation agency fails the second condition</td><td>Absorbed: she is presumed an employee unless an exemption applies</td></tr>
+    <tr><td><strong>Refugee</strong> (1951 Convention): outside one's country; a well-founded fear of persecution; for reasons of race, religion, nationality, social group or political opinion</td><td>A person displaced across a border by drought or rising seas meets the first condition and faces grave danger, but the danger is not persecution for one of the listed reasons</td><td>Orphaned: "climate refugee" has no standing in the Convention</td></tr>
+    <tr><td><strong>Contract</strong>: offer; acceptance; consideration (something given in exchange)</td><td>A promise that someone reasonably relied on, with nothing given in exchange</td><td>Named: "promissory estoppel" lets courts enforce such promises; courts also impose "quasi-contracts" when there was no agreement at all</td></tr>
+    <tr><td><strong>Crime</strong>: a guilty act; a guilty mind; a resulting harm (for crimes defined by their results)</td><td>An attempt has the act and the mind but no harm; a strict-liability offence has the act and the harm but no guilty mind</td><td>Named: "attempt" is a crime of its own; strict liability is a recognized exception</td></tr>
+    <tr><td><strong>Negligence</strong>: a duty; a breach of it; harm caused by the breach</td><td>Careless conduct that injures no one to whom a duty was owed</td><td>Absorbed: in <em>Palsgraf v. Long Island Railroad</em> (1928) Judge Cardozo wrote that "proof of negligence in the air, so to speak, will not do"</td></tr>
+    <tr><td><strong>Personal identity</strong> (one philosophical account): psychological continuity; physical continuity; uniqueness</td><td>Derek Parfit's fission case, in which a person divides into two people who each have both kinds of continuity, fails only the condition of uniqueness</td><td>Disputed: Parfit concluded that identity matters less than we assume</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Two new constructions in partial cells</h3>
+
+<div class="case o" id="l3">
+  <div class="case-head"><span class="code">L3</span><h3>The Employee of Everyone</h3><div class="chips"><span class="chip o">Grid: two of three</span><span class="chip new">New</span></div></div>
+  <p class="lbl">The story</p>
+  <p>Priya is a freelance data engineer who sets her own hours and uses her own equipment. She markets her own services and serves five clients at once. All five clients are data companies, so her work lies inside the usual course of each one's business. Under the bare ABC test she meets the first and third conditions but fails the second for every client. She is therefore presumed to be the employee of all five companies simultaneously, although none of them directs her work and she plainly runs a business of her own.</p>
+  <p class="lbl">What breaks</p>
+  <p>The test is meant to classify a <em>person</em> as either an employee or an independent business, but it actually classifies a <em>relationship</em> between a worker and a single hirer. When the same person stands in five relationships, the absorbing default produces a result that describes no real arrangement. California's law contains exemptions, including one for business-to-business services, that soften cases like Priya's, which is itself evidence that the bare test misfires in this cell.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>A distinction between <strong>relational status</strong>, which describes how a worker stands toward one hirer, and <strong>personal status</strong>, which describes what kind of worker someone is across all their work. Labour law usually treats the two as one, and the growth of multi-client freelance work is steadily pulling them apart.</p></div>
+</div>
+
+<div class="case o" id="e11">
+  <div class="case-head"><span class="code">E11</span><h3>The Jobless Boom</h3><div class="chips"><span class="chip o">Grid: two of three</span><span class="chip new">New</span></div></div>
+  <p class="lbl">The story</p>
+  <p>Over eighteen months, a wave of automation allows firms to raise their output steadily while cutting jobs in nearly every industry. National output and total income rise every quarter, yet employment falls broadly and for a long time. Measured by jobs, the downturn is deep, widespread and lasting, so it meets all three of the conditions of depth, diffusion and duration. Measured by output, there is no downturn whatever.</p>
+  <p class="lbl">What breaks</p>
+  <p>The economists who date American recessions examine several indicators, including output, income and employment, because in ordinary downturns those indicators fall together. This story keeps two conditions fully satisfied for one indicator and entirely absent for another, so the familiar question of whether the economy is in recession no longer has a single answer.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>A distinction between a <strong>production recession</strong> and a <strong>work recession</strong>, which suggests that the category was always shorthand for "a period when most people are worse off at once." When output and work separate, the definition has to decide whose recession it describes.</p></div>
+</div>
+
+<h3>The mirror image: you can have two, but never three</h3>
+<p>Some of the most important three-part ideas in economics run in the opposite direction. Instead of requiring all three conditions, they assert that nobody can have all three at once, so the full row of the grid is supposed to stay empty. Economists call such a claim a <strong>trilemma</strong>, and the most famous is the "impossible trinity" of international macroeconomics, which grew out of work by Robert Mundell and Marcus Fleming in the early 1960s. It remains central to development and international economics.</p>
+<p>The impossible trinity holds that a country cannot maintain all three of the following at the same time:</p>
+<ol>
+  <li><strong>A fixed exchange rate</strong>, so that its currency holds a steady value against another currency.</li>
+  <li><strong>Free movement of capital</strong>, so that investors can move money into and out of the country without restriction.</li>
+  <li><strong>An independent monetary policy</strong>, so that its central bank can set interest rates to suit conditions at home.</li>
+</ol>
+<p>The reasoning is that if capital moves freely and the exchange rate is fixed, investors will shift money until the country's interest rate matches the rate of the country it is pegged to. That leaves the central bank no room to choose. Every country therefore occupies one of the "two out of three" rows, as the table shows.</p>
+<div class="tbl wide"><table>
+  <thead><tr><th>Arrangement</th><th>Fixed rate</th><th>Free capital</th><th>Independent policy</th></tr></thead>
+  <tbody>
+    <tr><td>Hong Kong's currency board, or a country inside the euro</td><td class="yes">yes</td><td class="yes">yes</td><td class="no">no</td></tr>
+    <tr><td>China for most of its recent history, with a managed currency and capital controls</td><td class="yes">yes</td><td class="no">no</td><td class="yes">yes</td></tr>
+    <tr><td>The United States, with a floating dollar</td><td class="no">no</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+    <tr class="hit"><td>The forbidden row</td><td class="yes">yes</td><td class="yes">yes</td><td class="yes">yes</td></tr>
+  </tbody>
+</table></div>
+<p>A trilemma invites both kinds of counterexample, because the Gettier and Frankfurt moves can be aimed at the forbidden row just as easily as at a definition. A Gettier-type story shows a country that <em>appears</em> to occupy the forbidden row, and a Frankfurt-type story shows a country that has formally given up a corner yet loses nothing by doing so.</p>
+
+<div class="case f" id="e12">
+  <div class="case-head"><span class="code">E12</span><h3>The Willing Peg</h3><div class="chips"><span class="chip f">Frankfurt-type</span><span class="chip new">New</span></div></div>
+  <p class="lbl">The story</p>
+  <p>A small country pegs its currency to a large neighbour's and allows capital to move freely, so by the trilemma it has surrendered independent monetary policy. Its central bank nonetheless meets every month, studies conditions at home and decides what interest rate the economy needs, and because the two economies rise and fall together, the rate it chooses is always exactly the neighbour's rate. The peg would force that rate if the bank ever wanted a different one, but in this story it never does.</p>
+  <p class="lbl">What breaks</p>
+  <p>The trilemma treats monetary independence as an option, the ability to set a different rate, whereas this bank's actual decisions are entirely its own, just as Jones's choice was his own while Black waited. Like a constraint with a zero shadow price, the peg costs nothing as long as the preferred rates coincide. The story turns into a known-backup case the moment the rates diverge. Denmark, which pegs its krone to the euro, had to push its interest rates below zero in early 2015 to defend the peg when money flooded in after Switzerland abandoned its own currency cap, and at that point the backup acted.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>Monetary independence divides into <strong>independence of choice</strong>, which concerns how rates are actually decided, and <strong>independence of options</strong>, which concerns whether a different rate is possible. The cost of the trilemma can then be measured as the share of time a country's own preferred rate differs from its anchor's rate, which can be estimated with a standard policy rule. The real question then becomes how often the missing corner would actually have been used.</p></div>
+</div>
+
+<div class="case g" id="e13">
+  <div class="case-head"><span class="code">E13</span><h3>The Lucky Float</h3><div class="chips"><span class="chip g">Gettier-type</span><span class="chip new">New framing</span></div></div>
+  <p class="lbl">The story</p>
+  <p>A country lets its currency float, allows capital to move freely and sets interest rates independently. For a decade its exchange rate barely moves, so it appears to have achieved all three corners of the impossible trinity. The stability, however, comes from luck rather than policy: the shocks that hit its economy happened to match those hitting its main trading partners, so nothing ever pushed the currency to move.</p>
+  <p class="lbl">What breaks</p>
+  <p>An observer who checks only outcomes sees a country occupying the forbidden row and concludes that the trilemma has been refuted, although nothing about its logic has changed. The economists Guillermo Calvo and Carmen Reinhart documented a related pattern in 2002, which they called "fear of floating." Many countries that officially float in fact intervene quietly to steady their currencies, so a stable rate can come from hidden policy as well as from luck. Hélène Rey argued in 2013 that a global financial cycle limits even floating countries' independence. Her argument suggests that the independence corner can also be an appearance, since a central bank's chosen rates may simply coincide with what global conditions would have forced anyway.</p>
+  <p class="lbl">What it gives us</p>
+  <div class="yield"><p>An <strong>apparent trinity</strong>, in which all three corners are observed, differs from a <strong>secured trinity</strong>, in which all three would survive a shock, and the test is a fake-neighbourhood question: would the exchange rate stay steady if the trading partners' fortunes diverged? Joshua Aizenman, Menzie Chinn and Hiro Ito have measured how far countries go toward each corner instead of treating each as a simple yes or no, which is the "grade it" response described earlier in this part.</p></div>
+</div>
+
+<h3>Other trilemmas worth testing</h3>
+<p>The same structure appears well beyond exchange rates. Dani Rodrik's "political trilemma of the world economy" holds that a country cannot combine deep economic integration, democratic self-government and full national sovereignty, so at most two can coexist. In computing, the CAP theorem holds that a distributed database cannot guarantee consistency, constant availability and tolerance of network failures all at once. Daniel Abadi's 2012 refinement, known as PACELC, adds that the hard choice arises only while the network is actually failing, which is precisely the insight of the Willing Peg. Many trilemmas, in other words, are insurance concepts in the sense of case L1: the constraint costs nothing in calm conditions and a great deal in a crisis. The most useful question is therefore not which corner a country or system gave up but how often it would actually have needed that corner.</p>
+
+<h3>The grid worksheet</h3>
+<p>The grid can be added to the engine as a supplementary step whenever a definition has two to four conditions.</p>
+<div class="engine">
+<ol class="steps">
+  <li><div><b>List the conditions</b> and draw every combination of met and unmet, which gives four rows for two conditions, eight for three and sixteen for four.</div></li>
+  <li><div><b>Fill each row</b> with a real example if one exists, or with a short invented one if it does not.</div></li>
+  <li><div><b>Record the field's response</b> to each partial row: named, absorbed, graded or orphaned.</div></li>
+  <li><div><b>Mark the mismatches</b>, meaning any row where the field's verdict differs from what ordinary judgment says, together with any orphaned row.</div></li>
+  <li><div><b>Build a story in each marked row</b> using the eight steps of the engine, and name the distinction that the story leaves behind.</div></li>
+</ol>
+<div class="fill">Definition: <span class="b">[concept]</span> = <span class="b">[A]</span> + <span class="b">[B]</span> + <span class="b">[C]</span>
+Row <span class="b">[A yes, B yes, C no]</span>: example <span class="b">[case]</span>; the field <span class="b">[names / absorbs / grades / orphans]</span> it; ordinary judgment says <span class="b">[verdict]</span>; mismatch? <span class="b">[yes / no]</span></div>
+</div>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+<h2><span class="num">Part 11</span>What economics teaches back</h2>
+<p class="lead">The method also runs in the opposite direction, because economics possesses three tools that can strengthen thought experiments.</p>
+
+<h3>1. Backups leak</h3>
+<p>Frankfurt's story works only because Jones does not know about Black, but in real life backups are usually known. In a well-known 2000 study titled "A Fine Is a Price," Uri Gneezy and Aldo Rustichini examined daycare centres in Israel that began fining parents for late pickups, and late pickups increased. Parents began treating the fine as a fee they could pay rather than a rule they should not break. The backup had changed the meaning of the act.</p>
+<p>The same pattern appears in the Miranda case (L2) and in AI models that behave differently when they can tell they are being tested (P4). The design rule is to keep the backup secret or else to reveal it deliberately and study what changes. Case E5 takes the second approach, and that is where its payoff comes from.</p>
+
+<h3>2. Bluffs are a free variable</h3>
+<p>Whether the backup would really act (case E10) is a variable that philosophers rarely adjust and economists study constantly, and changing it often divides concepts that looked unified.</p>
+
+<h3>3. Optimizers manufacture counterexamples</h3>
+<p>The British economist Charles Goodhart observed that statistics stop working once governments begin targeting them. The anthropologist Marilyn Strathern later summarized the point: "When a measure becomes a target, it ceases to be a good measure." Viewed through Gettier's lens, this is a factory for counterexamples. A measure is trusted because it once tracked the goal. Under pressure, however, people discover the cases in which the measure is satisfied and the goal is not, as when schools teach to the test, companies manage their reported earnings or AI systems "hack" their reward signals.</p>
+<p>This observation supplies the engine's most powerful step, move 10: <strong>ask a lazy optimizer</strong>. Imagine someone clever who wants to satisfy the definition at the lowest possible cost. Whatever that person does is your counterexample. The same optimizer will also tend to aim for the partial cells of Part 10, wherever a default rule rewards meeting only some conditions. People who design auctions and markets reason this way every day, and philosophers can borrow the habit.</p>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+<h2><span class="num">Part 12</span>Map of new categories</h2>
+<p>Each case leaves behind a new idea that divides an older one, and the table below gathers them in one place.</p>
+<div class="tbl wide"><table>
+  <thead><tr><th>New idea</th><th>What it splits</th><th>Case</th></tr></thead>
+  <tbody>
+    <tr><td>Fair by coincidence</td><td>Correct totals versus correct entries</td><td><a href="#a1">A1</a></td></tr>
+    <tr><td>Insurance concepts</td><td>Categories that only matter when things go wrong</td><td><a href="#l1">L1</a></td></tr>
+    <tr><td>Dignity wrong without outcome harm</td><td>Being misinformed versus being worse off</td><td><a href="#m2">M2</a></td></tr>
+    <tr><td>Insurance, status and use value of an option</td><td>Option value versus freedom</td><td><a href="#e1">E1</a></td></tr>
+    <tr><td>Weighing revelation versus menu revelation</td><td>What a choice reveals</td><td><a href="#e2">E2</a></td></tr>
+    <tr><td>Structural versus "as if" knowledge</td><td>Prediction versus explanation</td><td><a href="#e3">E3</a></td></tr>
+    <tr><td>Safe efficiency</td><td>Informed prices versus lucky prices</td><td><a href="#e4">E4</a></td></tr>
+    <tr><td>Dormant, believed and executed guarantees</td><td>Credibility</td><td><a href="#e5">E5</a></td></tr>
+    <tr><td>Competition as a process</td><td>Results versus structure in antitrust</td><td><a href="#e6">E6</a></td></tr>
+    <tr><td>Anti-Gettier design</td><td>Rules that work through understanding versus by luck</td><td><a href="#e7">E7</a></td></tr>
+    <tr><td>Gate versus signal</td><td>Requirements versus information</td><td><a href="#e8">E8</a></td></tr>
+    <tr><td>Dormant versus operating conflict</td><td>Conflicts of interest</td><td><a href="#e9">E9</a></td></tr>
+    <tr><td>Strategic versus explanatory credibility</td><td>Threats in game theory</td><td><a href="#e10">E10</a></td></tr>
+    <tr><td>Production recession versus work recession</td><td>What a recession measures</td><td><a href="#e11">E11</a></td></tr>
+    <tr><td>Independence of choice versus independence of options</td><td>Monetary independence in the impossible trinity</td><td><a href="#e12">E12</a></td></tr>
+    <tr><td>Apparent trinity versus secured trinity</td><td>Escaping a trilemma by luck versus by design</td><td><a href="#e13">E13</a></td></tr>
+    <tr><td>Person-facing versus evidence-facing "what ifs"</td><td>Responsibility versus statistics</td><td><a href="#p1">P1</a></td></tr>
+    <tr><td>Freedom of the act versus freedom of the person</td><td>Frankfurt versus Pettit</td><td><a href="#p2">P2</a></td></tr>
+    <tr><td>Control in fact versus control on paper</td><td>Human oversight of AI</td><td><a href="#p3">P3</a></td></tr>
+    <tr><td>Gettier explanation</td><td>Convincing explanations versus real causes</td><td><a href="#p4">P4</a></td></tr>
+    <tr><td>Text merit versus author achievement</td><td>Literary value</td><td><a href="#p5">P5</a></td></tr>
+    <tr><td>Justice as the right connection</td><td>History versus outcome theories of justice</td><td><a href="#p6">P6</a></td></tr>
+    <tr><td>Safety versus skill</td><td>Theories of knowledge; content moderation</td><td><a href="#p7">P7</a></td></tr>
+    <tr><td>Voluntary mind versus clean conduct</td><td>Voluntary confessions</td><td><a href="#l2">L2</a></td></tr>
+    <tr><td>Relational status versus personal status</td><td>Employee versus contractor</td><td><a href="#l3">L3</a></td></tr>
+    <tr><td>Diagnostic accuracy versus diagnostic reasoning</td><td>Medical quality</td><td><a href="#m1">M1</a></td></tr>
+    <tr><td>Name, absorb, grade or orphan</td><td>How fields handle partially met definitions</td><td><a href="#s10">Part 10</a></td></tr>
+  </tbody>
+</table></div>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+<h2><span class="num">Part 13</span>Glossary</h2>
+<dl class="gloss">
+  <dt>Justified true belief (JTB)</dt><dd>The traditional definition of knowledge: a belief that is true and that you have good reasons for.</dd>
+  <dt>Principle of Alternate Possibilities (PAP)</dt><dd>The rule that you are responsible only if you could have done otherwise.</dd>
+  <dt>Counterexample</dt><dd>A case that meets a definition's conditions but not the concept, or the concept but not the conditions.</dd>
+  <dt>What actually happened</dt><dd>The real chain of events that produced a belief or an act. Philosophers call this the "actual sequence."</dd>
+  <dt>Counterfactual</dt><dd>A statement about what would have happened if things had been different.</dd>
+  <dt>Backup (intervener)</dt><dd>Something that would step in to force a result but doesn't need to.</dd>
+  <dt>Minimal pair</dt><dd>Two examples that differ in exactly one feature.</dd>
+  <dt>The grid</dt><dd>A table of every combination of a definition's conditions, met or unmet, used to find partial cases.</dd>
+  <dt>Polythetic definition</dt><dd>A definition satisfied by any sufficient subset of features, such as "any five of nine," rather than by all of them.</dd>
+  <dt>Revealed preference</dt><dd>Learning what people prefer by watching what they choose.</dd>
+  <dt>Shadow price</dt><dd>How much better off you would be if a limit were relaxed a little. A limit that doesn't bind has a shadow price of zero.</dd>
+  <dt>Option value</dt><dd>The value of having a choice available, even if you never use it.</dd>
+  <dt>Efficient market</dt><dd>A market where prices reflect all available information.</dd>
+  <dt>Mechanism design</dt><dd>Designing rules, such as auctions, so that self-interest leads to good results.</dd>
+  <dt>Equilibrium</dt><dd>In game theory, a situation where no one can do better by changing their own strategy alone.</dd>
+  <dt>Credible threat</dt><dd>A threat the person would actually carry out when the time came.</dd>
+  <dt>Signalling</dt><dd>Doing something costly, such as earning a degree, to show a quality others can't see directly.</dd>
+  <dt>Lucas critique</dt><dd>The warning that patterns in economic data can break when policy changes, because people adapt.</dd>
+  <dt>Goodhart's law</dt><dd>A measure stops being reliable once people start aiming at it.</dd>
+  <dt>p-value</dt><dd>How surprising a result would be if nothing real were going on. Smaller means more surprising.</dd>
+  <dt>Likelihood principle</dt><dd>The Bayesian rule that only the data you actually got matter, not what you would have done with other data.</dd>
+  <dt>Domination</dt><dd>In Pettit's sense, living under someone's power to interfere at will, whether or not they use it.</dd>
+  <dt>Material misstatement</dt><dd>An error in financial statements large enough to change a reasonable reader's decisions.</dd>
+  <dt>Trilemma</dt><dd>A claim that at most two of three desirable things can be had at once.</dd>
+  <dt>Impossible trinity</dt><dd>The trilemma that a country cannot have a fixed exchange rate, free movement of capital and an independent monetary policy all at once.</dd>
+  <dt>Peg</dt><dd>A promise to keep one currency at a fixed value against another.</dd>
+  <dt>CAP theorem</dt><dd>The computing trilemma that a distributed database cannot guarantee consistency, availability and tolerance of network failures all at once.</dd>
+  <dt>Promissory estoppel</dt><dd>A legal doctrine that enforces a promise someone reasonably relied on, even without a bargained exchange.</dd>
+</dl>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+<h2><span class="num">Part 14</span>Sources</h2>
+<p>The two founding papers appear first, followed by the remaining sources grouped roughly by field.</p>
+<ol class="sources">
+  <li>Gettier, Edmund. "Is Justified True Belief Knowledge?" <em>Analysis</em> 23, no. 6 (1963).</li>
+  <li>Frankfurt, Harry. "Alternate Possibilities and Moral Responsibility." <em>Journal of Philosophy</em> 66, no. 23 (1969).</li>
+  <li>Locke, John. <em>An Essay Concerning Human Understanding</em> (1690), Book II, chapter 21, section 10.</li>
+  <li>Radford, Colin. "Knowledge — By Examples." <em>Analysis</em> 27 (1966).</li>
+  <li>Goldman, Alvin. "Discrimination and Perceptual Knowledge." <em>Journal of Philosophy</em> 73 (1976).</li>
+  <li>Zagzebski, Linda. "The Inescapability of Gettier Problems." <em>Philosophical Quarterly</em> 44 (1994).</li>
+  <li>Martin, C.B. "Dispositions and Conditionals." <em>Philosophical Quarterly</em> 44 (1994).</li>
+  <li>Weatherson, Brian. "What Good Are Counterexamples?" <em>Philosophical Studies</em> 115 (2003).</li>
+  <li>Knobe, Joshua. "Intentional Action and Side Effects in Ordinary Language." <em>Analysis</em> 63 (2003).</li>
+  <li>Machery, Edouard, et al. "Gettier Across Cultures." <em>Noûs</em> 51 (2017).</li>
+  <li>Pritchard, Duncan. "Cognitive Ability and the Extended Cognition Thesis." <em>Synthese</em> 175 (2010).</li>
+  <li>Fischer, John Martin, and Mark Ravizza. <em>Responsibility and Control</em>. Cambridge University Press, 1998.</li>
+  <li>Pereboom, Derk. <em>Living Without Free Will</em>. Cambridge University Press, 2001.</li>
+  <li>Nozick, Robert. "Coercion." In <em>Philosophy, Science, and Method</em>, 1969; and <em>Anarchy, State, and Utopia</em>, 1974.</li>
+  <li>Frankfurt, Harry. "Coercion and Moral Responsibility." In <em>Essays on Freedom of Action</em>, 1973.</li>
+  <li>Pettit, Philip. <em>Republicanism: A Theory of Freedom and Government</em>. Oxford University Press, 1997.</li>
+  <li>Parfit, Derek. <em>Reasons and Persons</em>. Oxford University Press, 1984.</li>
+  <li>Kripke, Saul. <em>Naming and Necessity</em>. Harvard University Press, 1980.</li>
+  <li>Davidson, Donald. "Freedom to Act" (1973) and "Knowing One's Own Mind" (1987).</li>
+  <li>Street, Sharon. "A Darwinian Dilemma for Realist Theories of Value." <em>Philosophical Studies</em> 127 (2006).</li>
+  <li>Wimsatt, W.K., and Monroe Beardsley. "The Intentional Fallacy." <em>Sewanee Review</em> 54 (1946).</li>
+  <li>Matthiessen, F.O. <em>American Renaissance</em>. Oxford University Press, 1941.</li>
+  <li>Radford, R.A. "The Economic Organisation of a P.O.W. Camp." <em>Economica</em> 12 (1945).</li>
+  <li>Fleming, J. Marcus. "Domestic Financial Policies under Fixed and under Floating Exchange Rates." <em>IMF Staff Papers</em> 9 (1962).</li>
+  <li>Mundell, Robert. "Capital Mobility and Stabilization Policy under Fixed and Flexible Exchange Rates." <em>Canadian Journal of Economics and Political Science</em> 29 (1963).</li>
+  <li>Calvo, Guillermo, and Carmen Reinhart. "Fear of Floating." <em>Quarterly Journal of Economics</em> 117 (2002).</li>
+  <li>Aizenman, Joshua, Menzie Chinn, and Hiro Ito. "The Emerging Global Financial Architecture: Tracing and Evaluating New Patterns of the Trilemma Configuration." <em>Journal of International Money and Finance</em> 29 (2010).</li>
+  <li>Rodrik, Dani. <em>The Globalization Paradox</em>. W.W. Norton, 2011.</li>
+  <li>Rey, Hélène. "Dilemma not Trilemma: The Global Financial Cycle and Monetary Policy Independence." Federal Reserve Bank of Kansas City, Jackson Hole Economic Policy Symposium, 2013.</li>
+  <li>Gilbert, Seth, and Nancy Lynch. "Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services." <em>ACM SIGACT News</em> 33 (2002).</li>
+  <li>Abadi, Daniel. "Consistency Tradeoffs in Modern Distributed Database System Design." <em>IEEE Computer</em> 45 (2012).</li>
+  <li>Hayek, Friedrich. "The Use of Knowledge in Society." <em>American Economic Review</em> 35 (1945).</li>
+  <li>Friedman, Milton. "The Methodology of Positive Economics." In <em>Essays in Positive Economics</em>, 1953.</li>
+  <li>Buchanan, James. "An Economic Theory of Clubs." <em>Economica</em> 32 (1965).</li>
+  <li>Spence, Michael. "Job Market Signaling." <em>Quarterly Journal of Economics</em> 87 (1973).</li>
+  <li>Sen, Amartya. "Behaviour and the Concept of Preference." <em>Economica</em> 40 (1973).</li>
+  <li>Selten, Reinhard. "Reexamination of the Perfectness Concept for Equilibrium Points in Extensive Games." <em>International Journal of Game Theory</em> 4 (1975).</li>
+  <li>Lucas, Robert. "Econometric Policy Evaluation: A Critique." <em>Carnegie-Rochester Conference Series on Public Policy</em> 1 (1976).</li>
+  <li>Grossman, Sanford, and Joseph Stiglitz. "On the Impossibility of Informationally Efficient Markets." <em>American Economic Review</em> 70 (1980).</li>
+  <li>Baumol, William. "Contestable Markets: An Uprising in the Theory of Industry Structure." <em>American Economic Review</em> 72 (1982).</li>
+  <li>Rubinstein, Ariel. "The Electronic Mail Game." <em>American Economic Review</em> 79 (1989).</li>
+  <li>Ostrom, Elinor. <em>Governing the Commons</em>. Cambridge University Press, 1990.</li>
+  <li>Pattanaik, Prasanta, and Yongsheng Xu. "On Ranking Opportunity Sets in Terms of Freedom of Choice." <em>Recherches Économiques de Louvain</em> 56 (1990).</li>
+  <li>Fudenberg, Drew, and David Levine. "Self-Confirming Equilibrium." <em>Econometrica</em> 61 (1993).</li>
+  <li>Sargent, Thomas. <em>The Conquest of American Inflation</em>. Princeton University Press, 1999.</li>
+  <li>Gneezy, Uri, and Aldo Rustichini. "A Fine Is a Price." <em>Journal of Legal Studies</em> 29 (2000).</li>
+  <li>Stock, James, and Mark Watson. "Has the Business Cycle Changed and Why?" <em>NBER Macroeconomics Annual</em> 17 (2002).</li>
+  <li>Bernheim, B. Douglas, and Antonio Rangel. "Beyond Revealed Preference." <em>Quarterly Journal of Economics</em> 124 (2009).</li>
+  <li>Li, Shengwu. "Obviously Strategy-Proof Mechanisms." <em>American Economic Review</em> 107 (2017).</li>
+  <li>Burning Glass Institute and Harvard Business School. <em>Skills-Based Hiring: The Long Road from Pronouncements to Practice</em>. 2024.</li>
+  <li>National Bureau of Economic Research, Business Cycle Dating Committee. Statements on the dating of U.S. business cycles.</li>
+  <li>Gelman, Andrew, and Eric Loken. "The Statistical Crisis in Science." <em>American Scientist</em> 102 (2014).</li>
+  <li>Turpin, Miles, et al. "Language Models Don't Always Say What They Think." NeurIPS 2023.</li>
+  <li>International Astronomical Union. Resolution B5, "Definition of a Planet in the Solar System." 2006.</li>
+  <li>United Nations. Convention Relating to the Status of Refugees, Article 1A(2). 1951.</li>
+  <li><em>Raffles v Wichelhaus</em> (1864) 2 H &amp; C 906.</li>
+  <li><em>Palsgraf v. Long Island Railroad Co.</em>, 248 N.Y. 339 (1928).</li>
+  <li><em>Miranda v. Arizona</em>, 384 U.S. 436 (1966).</li>
+  <li><em>Canterbury v. Spence</em>, 464 F.2d 772 (D.C. Cir. 1972).</li>
+  <li><em>Dynamex Operations West, Inc. v. Superior Court</em>, 4 Cal. 5th 903 (2018); California Assembly Bill 5 (2019).</li>
+  <li>American Law Institute. <em>Restatement (Second) of Contracts</em>, section 90 (promissory estoppel). 1981.</li>
+  <li>Financial Accounting Standards Board, ASC 606, <em>Revenue from Contracts with Customers</em>; Sarbanes-Oxley Act of 2002, Section 404.</li>
+</ol>
+<p class="end">A note on originality: cases marked New were built for this essay. I searched my own knowledge of the literature but can't rule out that someone has published something similar; if you find a precedent, it belongs in the sources. Simplified summaries of legal rules and accounting standards are for illustration, not legal or accounting advice.</p>
+</section>
+  </article>
+</div>
+
+<script>
+(function(){
+  function rows(id){
+    var t = document.getElementById(id);
+    if(!t) return [];
+    return Array.prototype.map.call(t.querySelectorAll('tbody tr'), function(tr){
+      return Array.prototype.map.call(tr.querySelectorAll('td'), function(td){ return td.textContent.trim(); });
+    });
+  }
+  var defs = rows('t1'), moves = rows('t2'), srcs = rows('t3');
+  var out = document.getElementById('drawOut');
+  var status = document.getElementById('drawStatus');
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function draw(){
+    if(!defs.length || !moves.length || !srcs.length) return;
+    var d = pick(defs), m = pick(moves), s = pick(srcs);
+    out.innerHTML =
+      '<b>Definition (d20 = ' + esc(d[0]) + ', ' + esc(d[2]) + '):</b> ' + esc(d[1]) + '\n' +
+      '<b>Move (d10 = ' + esc(m[0]) + ', ' + esc(m[1]) + '):</b> ' + esc(m[2]) + '\n' +
+      '<b>Source (d12 = ' + esc(s[0]) + '):</b> ' + esc(s[1]) + '\n' +
+      '<b>Your task:</b> Write a story under 200 words where every condition of the definition is met. Then follow steps 2 to 8.';
+    status.textContent = '';
+  }
+  document.getElementById('drawBtn').addEventListener('click', draw);
+  document.getElementById('copyBtn').addEventListener('click', function(){
+    var text = out.textContent;
+    function fallback(){
+      var r = document.createRange(); r.selectNodeContents(out);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      status.textContent = 'Selected. Press Ctrl+C to copy.';
+    }
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ status.textContent = 'Copied.'; }, fallback);
+      } else { fallback(); }
+    } catch(e){ fallback(); }
+  });
+})();
+</script>

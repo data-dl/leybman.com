@@ -1,0 +1,1298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>The Frontlist</title>
+<meta name="description" content="Every forthcoming title from the American houses that win the prizes, with blurbs, reviews, and how hard each book is being pushed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<style>
+/* Layout: a trade catalogue opened on a desk -- filters on the left, the list in the middle,
+   the selected title's sell sheet on the right. One spot ink (ultramarine) as a catalogue
+   printer would use; everything else is stock and black. Light by design (the reader's preference). */
+:root{
+  color-scheme: light;
+  --ground:#F2F3EF; --sheet:#FFFFFF; --sheet-2:#FAFAF8; --well:#E8EAE4;
+  --ink:#16181B; --ink-2:#4B5057; --ink-3:#80858C; --rule:#D8DBD3; --rule-2:#E7E9E3;
+  --spot:#2E3DB0; --spot-ink:#26338F; --spot-wash:#E9ECFA; --spot-tint:#C9D0F4;
+  --mark:#FBE88E; --warn:#9A5B00; --good:#1C7A55;
+  --f-house:#2E3DB0; --f-critics:#D08A12; --f-author:#2E9682;
+  --g-prh:#2a78d6; --g-mac:#eb6834; --g-hc:#1baf7a; --g-ss:#e0a000; --g-hach:#e87ba4; --g-norton:#2f8a2f; --g-indie:#6a55c9; --g-other:#9a968d;
+  --font-display:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --font-ui:"Archivo","Helvetica Neue",Arial,system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:6px;
+  --shadow:0 1px 2px rgba(22,24,27,.06),0 12px 32px rgba(22,24,27,.08);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.45 var(--font-ui);-webkit-font-smoothing:antialiased}
+a{color:var(--spot-ink)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+select,input{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--spot);outline-offset:2px}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+#app{height:100%;display:flex;flex-direction:column}
+
+/* --------------------------------------------------------------- masthead */
+.mast{flex:0 0 auto;display:flex;align-items:flex-end;gap:20px;padding:12px 20px 0;background:var(--sheet);border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.brand{min-width:0;padding-bottom:10px;flex:1 1 300px}
+.brand h1{margin:0;font:600 30px/1 var(--font-display);letter-spacing:-.015em;font-variation-settings:"opsz" 72}
+.brand h1 a{color:var(--ink);text-decoration:none}
+.dek{margin:5px 0 0;color:var(--ink-2);font-size:13px;line-height:1.35}
+.dek b{color:var(--ink);font-weight:600}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+.tabs button{padding:9px 12px 10px;font-weight:500;color:var(--ink-2);border-bottom:2px solid transparent;font-stretch:96%}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--spot-ink);border-bottom-color:var(--spot)}
+.tabn{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* ----------------------------------------------------------------- finder */
+.finder{flex:0 0 auto;padding:12px 20px 8px;background:var(--sheet-2);border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:10px}
+.searchrow{display:flex;gap:8px;align-items:center}
+.search{position:relative;flex:1 1 auto;min-width:0}
+.search input{width:100%;height:40px;padding:0 40px 0 14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);font-size:15px}
+.search input:focus{border-color:var(--spot);outline:none;box-shadow:0 0 0 3px var(--spot-wash)}
+.search kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:11px/1 var(--font-mono);color:var(--ink-3);border:1px solid var(--rule);border-radius:4px;padding:3px 6px;background:var(--sheet-2)}
+#scope{height:40px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);padding:0 8px;color:var(--ink-2)}
+.railbtn{display:none;height:40px;padding:0 14px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);font-weight:500}
+.quick{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.chipset{display:flex;gap:4px;flex-wrap:wrap}
+.chip{padding:5px 11px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet);font-size:12.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.chip:hover{border-color:var(--ink-3);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
+.chip .n{font-weight:400;opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
+.selects{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.selects label{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.selects select{height:32px;max-width:220px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);padding:0 6px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:400}
+.selects select.on{border-color:var(--spot);background:var(--spot-wash);color:var(--spot-ink);font-weight:500}
+.active{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:24px;font-size:12.5px;color:var(--ink-2)}
+.active .count{font-weight:600;color:var(--ink);margin-right:4px}
+.active .count small{font-weight:400;color:var(--ink-3)}
+.fchip{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 9px;border-radius:999px;background:var(--spot-wash);color:var(--spot-ink);font-weight:500}
+.fchip button{width:18px;height:18px;border-radius:50%;line-height:18px;text-align:center;color:var(--spot-ink)}
+.fchip button:hover{background:var(--spot-tint)}
+.clear{color:var(--ink-3);text-decoration:underline;text-underline-offset:2px;font-size:12px}
+.hint{color:var(--ink-3);font-size:12px}
+.hint code{font-family:var(--font-mono);font-size:11.5px;background:var(--well);padding:1px 4px;border-radius:3px;color:var(--ink-2)}
+
+/* ------------------------------------------------------------------- main */
+main{flex:1 1 auto;min-height:0;display:flex;position:relative}
+.rail{flex:0 0 268px;overflow:auto;border-right:1px solid var(--rule);background:var(--sheet-2);padding:8px 10px 40px}
+.content{flex:1 1 auto;min-width:0;overflow:auto;background:var(--ground)}
+.pane{flex:0 0 470px;min-width:0;overflow:auto;border-left:1px solid var(--rule);background:var(--sheet);padding:22px 26px 60px}
+body.wide .rail,body.wide .pane{display:none}
+body.norail .rail{display:none}
+
+/* ------------------------------------------------------------------- rail */
+.rail details{border-bottom:1px solid var(--rule-2);padding:6px 0}
+.rail summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;padding:6px 6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.rail summary::-webkit-details-marker{display:none}
+.rail summary::before{content:"";width:6px;height:6px;border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);transform:rotate(-45deg);transition:transform .15s}
+.rail details[open] summary::before{transform:rotate(45deg)}
+.rail summary .on{margin-left:auto;color:var(--spot-ink);text-transform:none;letter-spacing:0;font-weight:500}
+.opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 6px;border-radius:5px;color:var(--ink-2);font-size:13px;line-height:1.3}
+.opt:hover{background:var(--well);color:var(--ink)}
+.opt .box{flex:0 0 14px;height:14px;border:1.5px solid var(--ink-3);border-radius:3px;background:var(--sheet)}
+.opt[aria-pressed="true"]{color:var(--ink);font-weight:500}
+.opt[aria-pressed="true"] .box{background:var(--spot);border-color:var(--spot);box-shadow:inset 0 0 0 2px var(--sheet)}
+.opt .lbl{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt .n{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.opt.zero{opacity:.45}
+.opt.house{font-weight:600;color:var(--ink);margin-top:4px}
+.opt.sub{padding-left:22px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.opt .bar{flex:0 0 46px;height:5px;background:var(--rule-2);border-radius:3px;overflow:hidden}
+.opt .bar i{display:block;height:100%;background:var(--spot-tint)}
+.more-opts{font-size:12px;color:var(--spot-ink);padding:4px 6px}
+.toggle{display:flex;align-items:center;gap:8px;padding:6px;font-size:13px;color:var(--ink-2);cursor:pointer}
+
+/* --------------------------------------------------------------- results */
+.reshead{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:9px 18px;background:color-mix(in srgb,var(--ground) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.reshead h2{margin:0;font:600 17px/1.2 var(--font-display)}
+.reshead .sp{margin-left:auto;display:flex;gap:6px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;background:var(--sheet)}
+.seg button{padding:5px 10px;font-size:12.5px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+.mh{position:sticky;top:45px;z-index:2;margin:0;padding:14px 18px 6px;background:var(--ground);font:600 15px/1.2 var(--font-display);display:flex;align-items:baseline;gap:8px}
+.mh small{font:400 12px/1 var(--font-ui);color:var(--ink-3)}
+.row{display:grid;grid-template-columns:48px minmax(0,1fr) 150px 92px;gap:14px;align-items:center;width:100%;text-align:left;padding:9px 18px;border-bottom:1px solid var(--rule-2);color:inherit;background:transparent}
+.row:hover{background:var(--sheet-2)}
+.row[aria-selected="true"]{background:var(--sheet);box-shadow:inset 3px 0 0 var(--spot)}
+.row .t{font:500 16px/1.25 var(--font-display);color:var(--ink);text-wrap:pretty}
+.row .t .sub{font-weight:400;color:var(--ink-2)}
+.row .a{color:var(--ink-2);font-size:13px;margin-top:1px}
+.row .snip{font-size:12.5px;color:var(--ink-2);margin-top:4px;line-height:1.4}
+.row .imp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);min-width:0}
+.row .imp .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .when{font-size:12px;color:var(--ink-2);text-align:right;white-space:nowrap}
+.row .when .meter{margin-top:5px}
+.when-inline{display:none;color:var(--ink-3)}
+.flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:500;line-height:1.55;border:1px solid var(--rule);color:var(--ink-2);background:var(--sheet);white-space:nowrap}
+.pill.spot{background:var(--spot);border-color:var(--spot);color:#fff}
+.pill.wash{background:var(--spot-wash);border-color:transparent;color:var(--spot-ink)}
+.pill.blurb{background:#F6EEDA;border-color:transparent;color:#6B4E0E}
+.pill.star{background:#FFF3D6;border-color:transparent;color:#8A5600}
+.pill.laurel{background:#EAF4EF;border-color:transparent;color:#1C5E45}
+.pill.new{background:#E7F3EC;border-color:transparent;color:var(--good)}
+.pill.muted{color:var(--ink-3)}
+.meter{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.meter .track{width:56px;height:6px;border-radius:3px;background:var(--rule-2);overflow:hidden;display:flex}
+.meter .track i{display:block;height:100%}
+.meter b{font:600 12px/1 var(--font-mono);color:var(--ink);min-width:20px;text-align:right}
+.more{display:block;margin:18px auto 30px;padding:8px 18px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);color:var(--ink-2);font-weight:500}
+.more:hover{border-color:var(--ink-3);color:var(--ink)}
+.empty{padding:50px 24px;text-align:center;color:var(--ink-2)}
+.empty h3{font:500 20px/1.3 var(--font-display);margin:0 0 6px;color:var(--ink)}
+
+/* jackets */
+.jk{display:block;background-color:var(--well);background-repeat:no-repeat;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.06);flex:0 0 auto}
+.noart{display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;border-radius:2px;color:#fff;font:600 9px/1.15 var(--font-display);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.18);flex:0 0 auto;background:var(--c,var(--g-other))}
+.noart.big{font-size:15px;padding:14px}
+
+/* grid of covers */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 18px;padding:18px}
+.card{display:flex;flex-direction:column;gap:6px;text-align:left;color:inherit;padding:0;min-width:0}
+.card .cv{display:flex;align-items:flex-end;justify-content:center;height:210px;padding:0 6px;border-radius:var(--r);background:var(--well)}
+.card .cv .jk,.card .cv .noart{margin-bottom:8px}
+.card:hover .cv{background:var(--spot-wash)}
+.card[aria-selected="true"] .cv{background:var(--spot-tint)}
+.card .t{font:500 15px/1.2 var(--font-display);color:var(--ink);text-wrap:balance}
+.card .a{font-size:12.5px;color:var(--ink-2)}
+.card .m{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-3)}
+
+/* ------------------------------------------------------------- sell sheet */
+.pane .close{display:none;position:sticky;top:0;float:right;margin:-10px -12px 0 0;padding:6px 12px;border-radius:var(--r);background:var(--well);font-weight:500;z-index:2}
+.pane .hd{display:grid;grid-template-columns:132px minmax(0,1fr);gap:20px;align-items:start}
+.eyebrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin-bottom:6px}
+.eyebrow .muted{color:var(--ink-3)}
+.pane h2{margin:0 0 4px;font:600 26px/1.12 var(--font-display);letter-spacing:-.01em;text-wrap:balance;font-variation-settings:"opsz" 48}
+.pane .subt{font:400 17px/1.3 var(--font-display);color:var(--ink-2);margin-bottom:6px;text-wrap:balance}
+.pane .by{font-size:14.5px;color:var(--ink);margin-bottom:10px}
+.specs{display:flex;flex-wrap:wrap;gap:3px 10px;font:500 11px/1.5 var(--font-mono);letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3)}
+.specs b{color:var(--ink);font-weight:500}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);font-size:12.5px;font-weight:500;color:var(--ink);text-decoration:none}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--spot);border-color:var(--spot);color:#fff}
+.btn.saved{background:var(--spot-wash);border-color:var(--spot-tint);color:var(--spot-ink)}
+.note{margin-top:16px;padding:9px 12px;border-radius:var(--r);background:#ECF5EF;color:#1C5E45;font-size:13px}
+.note.moved{background:#FFF4E0;color:#7A4A00}
+.pane h4{margin:24px 0 8px;font:600 11px/1 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:8px}
+.pane h4::after{content:"";flex:1;height:1px;background:var(--rule-2)}
+.pushbox{margin-top:18px;border:1px solid var(--rule);border-radius:8px;padding:12px 14px;background:var(--sheet-2)}
+.pushbox .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pushbox .score{font:600 28px/1 var(--font-display)}
+.pushbox .of{font-size:12px;color:var(--ink-2)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--rule-2);margin:10px 0 8px}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.mkt{list-style:none;margin:10px 0 0;padding:0;font-size:13px;color:var(--ink-2)}
+.mkt li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:3px 0;border-top:1px dashed var(--rule-2)}
+.mkt li:first-child{border-top:0}
+.mkt li i{width:8px;height:8px;border-radius:2px;display:inline-block;transform:translateY(-1px)}
+.mkt li b{font:500 11.5px/1 var(--font-mono);color:var(--ink-3)}
+.tagline{margin:18px 0 0;font:italic 400 18px/1.4 var(--font-display);color:var(--ink);text-wrap:pretty}
+.desc{font:400 15.5px/1.58 var(--font-display);color:var(--ink);max-width:64ch}
+.desc p{margin:0 0 10px;text-wrap:pretty}
+.q{margin:0 0 10px;padding:10px 12px 10px 14px;border-left:3px solid var(--rule);background:var(--sheet-2);border-radius:0 6px 6px 0}
+.q.b{border-left-color:#C99A2E;background:#FBF6EA}
+.q p{margin:0 0 5px;font:400 14.5px/1.45 var(--font-display);color:var(--ink);text-wrap:pretty}
+.q .who{font-size:12px;color:var(--ink-2)}
+.q .who b{color:var(--ink);font-weight:600}
+.pick{margin-top:16px;padding:12px 14px;border:1px solid var(--spot-tint);border-radius:8px;background:var(--spot-wash)}
+.pick .lbl{font:600 11px/1 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--spot-ink);margin-bottom:6px}
+.pick p{margin:0;font:400 14.5px/1.45 var(--font-display)}
+.hist{margin:0;padding-left:18px;font-size:13px;color:var(--ink-2)}
+.hist li{margin:0 0 4px}
+.hist b{color:var(--ink);font-weight:500}
+.bio{font-size:13.5px;line-height:1.55;color:var(--ink-2);max-width:66ch}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{padding:3px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--sheet);font-size:12px;color:var(--ink-2)}
+.tag:hover{border-color:var(--spot);color:var(--spot-ink)}
+.tag.subj{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.small{font-size:12px;color:var(--ink-3)}
+details.earlier summary{cursor:pointer;color:var(--ink-3);font-size:12.5px;margin:10px 0}
+.placeholder{padding:40px 10px;color:var(--ink-3);font:italic 400 16px/1.5 var(--font-display)}
+.listlinks{margin:0;padding:0;list-style:none;font-size:13px}
+.listlinks li{padding:3px 0}
+
+/* ---------------------------------------------------------- most pushed */
+.wrap{padding:18px 22px 60px;max-width:1180px}
+.wrap.full{max-width:none}
+.intro{max-width:78ch;font:400 15px/1.55 var(--font-display);color:var(--ink);margin:0 0 16px}
+.intro b{font-weight:600}
+.lb{display:flex;flex-direction:column}
+.lbrow{display:grid;grid-template-columns:34px 40px minmax(0,1fr) minmax(140px,300px) 46px;gap:12px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--rule-2);text-align:left;color:inherit;width:100%}
+.lbrow:hover{background:var(--sheet-2)}
+.lbrow[aria-selected="true"]{background:var(--sheet);box-shadow:inset 3px 0 0 var(--spot)}
+.lbrow .rk{font:600 15px/1 var(--font-mono);color:var(--ink-3);text-align:right}
+.lbrow .t{font:500 15px/1.25 var(--font-display)}
+.lbrow .a{font-size:12.5px;color:var(--ink-2)}
+.lbrow .why{font-size:11.5px;color:var(--ink-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .bar{display:flex;height:12px;border-radius:3px;overflow:hidden;background:var(--rule-2)}
+.lbrow .bar i{display:block;height:100%}
+.lbrow .sc{font:600 15px/1 var(--font-display);text-align:right}
+.grouphd{margin:22px 0 4px;font:600 18px/1.2 var(--font-display);display:flex;align-items:baseline;gap:10px}
+.grouphd small{font:400 12px/1 var(--font-ui);color:var(--ink-3)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px;font-size:13px;color:var(--ink-2)}
+
+/* ------------------------------------------------------------- calendar */
+.calwrap{overflow:auto;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);max-width:100%}
+table.cal{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:900px}
+table.cal th,table.cal td{padding:0;border-bottom:1px solid var(--rule-2)}
+table.cal thead th{position:sticky;top:0;background:var(--sheet);z-index:2;font-weight:600;color:var(--ink-2);padding:8px 4px;text-align:center;font-size:11.5px;white-space:nowrap;border-bottom:1px solid var(--rule)}
+table.cal thead th.season{font:600 10.5px/1 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);border-bottom:0;padding-bottom:0}
+table.cal th.rowh{position:sticky;left:0;background:var(--sheet);z-index:1;text-align:left;padding:5px 12px;font-weight:400;white-space:nowrap;min-width:190px}
+table.cal tr.grp th.rowh{font-weight:600;color:var(--ink)}
+table.cal tr.grp td{background:var(--sheet-2)}
+table.cal td button{display:block;width:100%;min-width:46px;height:28px;font:500 12px/28px var(--font-mono);color:var(--ink);text-align:center}
+table.cal td button:hover{outline:2px solid var(--spot);outline-offset:-2px}
+table.cal td.z button{color:var(--ink-3);opacity:.5}
+table.cal td.tot button,table.cal th.tot{font-weight:600}
+table.cal td.sep,table.cal th.sep{border-left:2px solid var(--rule)}
+
+/* ------------------------------------------------------------ what's new */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:0 0 20px}
+.ncard{text-align:left;padding:12px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}
+.ncard:hover{border-color:var(--spot)}
+.ncard .big{font:600 28px/1.05 var(--font-display);font-variant-numeric:tabular-nums}
+.ncard .lbl{font-weight:600;font-size:13px;margin-top:2px}
+.ncard .d{font-size:12px;color:var(--ink-2);margin-top:3px;line-height:1.35}
+.sect{margin:26px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sect h3{margin:0;font:600 19px/1.2 var(--font-display)}
+.sect .small{flex:1 1 200px}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 18px}
+.mrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:6px 4px;border-bottom:1px solid var(--rule-2);color:inherit}
+.mrow:hover{background:var(--sheet-2)}
+.mrow .t{font:500 14px/1.2 var(--font-display)}
+.mrow .a{font-size:12px;color:var(--ink-2)}
+.mrow .r{font-size:11.5px;color:var(--ink-3);text-align:right;white-space:nowrap}
+
+/* --------------------------------------------------- publishers/catalogs */
+.tblwrap{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}
+table.tb{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+table.tb th{position:sticky;top:0;background:var(--sheet-2);text-align:left;font-weight:600;color:var(--ink-2);padding:8px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;font-size:12px}
+table.tb th[data-sort]{cursor:pointer}
+table.tb th[aria-sort="descending"]::after{content:" ▾"}
+table.tb th[aria-sort="ascending"]::after{content:" ▴"}
+table.tb td{padding:7px 10px;border-bottom:1px solid var(--rule-2);vertical-align:middle}
+table.tb td.num,table.tb th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.tb tr.grp td{background:var(--sheet-2);font-weight:600}
+table.tb tr.clk{cursor:pointer}
+table.tb tr.clk:hover td{background:var(--sheet-2)}
+table.tb .hbar{display:inline-block;height:7px;border-radius:0 3px 3px 0;background:var(--spot-tint);vertical-align:middle;margin-right:6px}
+table.tb .off{color:var(--ink-3)}
+.seasons{display:flex;gap:3px;align-items:flex-end;height:22px}
+.seasons i{display:block;width:16px;background:var(--spot-tint);border-radius:2px 2px 0 0;position:relative}
+.seasons i.now{background:var(--spot)}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600}
+.badge.yes{background:#E7F3EC;color:var(--good)}
+.badge.no{background:#FFF1DC;color:var(--warn)}
+.laurels{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;font-size:12px;color:var(--ink-2);padding:10px 4px}
+tr.detail td{background:var(--sheet-2)}
+
+/* ------------------------------------------------------------------ about */
+.prose{max-width:72ch}
+.prose h2{font:600 22px/1.2 var(--font-display);margin:26px 0 8px}
+.prose h2:first-child{margin-top:0}
+.prose p,.prose li{font:400 15px/1.58 var(--font-display);color:var(--ink)}
+.prose table{border-collapse:collapse;font-size:13px;margin:8px 0 14px}
+.prose td,.prose th{padding:5px 12px 5px 0;border-bottom:1px solid var(--rule-2);text-align:left;vertical-align:top}
+.prose th{color:var(--ink-3);font-weight:600}
+.blurbers{display:flex;flex-wrap:wrap;gap:6px}
+.blurbers button{padding:3px 10px;border:1px solid var(--rule);border-radius:999px;font-size:12.5px;color:var(--ink-2);background:var(--sheet)}
+.blurbers button:hover{border-color:var(--spot);color:var(--spot-ink)}
+.blurbers b{color:var(--ink-3);font-weight:400;margin-left:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 18px}
+.stat{padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}
+.stat b{display:block;font:600 24px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--ink-2)}
+
+/* ---------------------------------------------------------------- narrow */
+@media (max-width:1320px){ .pane{flex-basis:410px} .rail{flex-basis:240px} }
+@media (max-width:1120px){
+  .pane{flex-basis:360px}
+  .row{grid-template-columns:44px minmax(0,1fr) 80px}
+  .row .imp{display:none}
+  .when-inline{display:inline}
+  .pane .hd{grid-template-columns:100px minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .railbtn{display:inline-block}
+  .rail{position:absolute;inset:0 auto 0 0;width:min(86vw,320px);z-index:8;box-shadow:var(--shadow);display:none}
+  .rail.open{display:block}
+  body.norail .rail.open{display:block}
+  .pane{position:absolute;inset:0;z-index:9;flex-basis:auto;display:none;padding:18px 18px 60px}
+  .pane.open{display:block}
+  body.wide .pane.open{display:block}
+  .pane .close{display:block}
+  .selects select{max-width:46vw}
+}
+@media (max-width:620px){
+  .mast{padding:10px 16px 0}
+  .brand h1{font-size:25px}
+  .tabs{margin-left:0;overflow-x:auto;flex-wrap:nowrap;max-width:100%}
+  .tabs button{white-space:nowrap;padding:8px 9px}
+  .finder{padding:10px 16px 8px}
+  #scope{display:none}
+  .selects label span{display:none}
+  .selects{width:100%}
+  .selects label{flex:1 1 45%}
+  .selects select{max-width:none;width:100%}
+  .row{grid-template-columns:40px minmax(0,1fr);padding:9px 16px}
+  .row .when{display:none}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));padding:16px;gap:18px 12px}
+  .lbrow{grid-template-columns:24px 34px minmax(0,1fr) 40px}
+  .lbrow .bar{display:none}
+  .wrap{padding:16px 16px 50px}
+  .pane .hd{grid-template-columns:88px minmax(0,1fr);gap:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+</style>
+
+<div id="app">
+  <header class="mast">
+    <div class="brand">
+      <h1><a href="#browse" data-view="browse">The Frontlist</a></h1>
+      <p class="dek" id="dek">Forthcoming books from the American houses that win the prizes</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-view="browse" aria-selected="true">Browse</button>
+      <button role="tab" data-view="pushed" aria-selected="false">Most pushed</button>
+      <button role="tab" data-view="calendar" aria-selected="false">Calendar</button>
+      <button role="tab" data-view="new" aria-selected="false">What's new</button>
+      <button role="tab" data-view="catalogs" aria-selected="false">Publishers &amp; catalogs</button>
+      <button role="tab" data-view="mylist" aria-selected="false">My list <span id="savedcount" class="tabn"></span></button>
+      <button role="tab" data-view="about" aria-selected="false">About</button>
+    </nav>
+  </header>
+
+  <section class="finder" id="finder" aria-label="Search and filters">
+    <div class="searchrow">
+      <div class="search">
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search titles, authors, topics, blurbers, jacket copy…" aria-label="Search the catalogue">
+        <kbd>/</kbd>
+      </div>
+      <select id="scope" aria-label="Search in">
+        <option value="all">in everything</option>
+        <option value="ta">in titles &amp; authors</option>
+        <option value="copy">in jacket copy &amp; subjects</option>
+        <option value="praise">in blurbs &amp; reviews</option>
+      </select>
+      <button class="railbtn" id="railbtn" type="button">Filters</button>
+    </div>
+    <div class="quick">
+      <div class="chipset" id="genres" role="group" aria-label="Genre"></div>
+      <div class="selects">
+        <label><span>Publisher</span><select id="sel-pub"></select></label>
+        <label><span>Month</span><select id="sel-month"></select></label>
+        <label><span>Subject</span><select id="sel-subject"></select></label>
+        <label><span>Theme</span><select id="sel-theme"></select></label>
+        <label><span>Sort</span><select id="sel-sort"></select></label>
+      </div>
+    </div>
+    <div class="active" id="active" aria-live="polite"></div>
+  </section>
+
+  <main id="main">
+    <aside class="rail" id="rail" aria-label="Filters"></aside>
+    <section class="content" id="content" tabindex="-1"></section>
+    <article class="pane" id="pane" aria-label="Book details"></article>
+  </main>
+</div>
+
+<script src="frontlist-data.js" charset="utf-8"></script>
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+function main() {
+const D = window.FRONTLIST;
+if (!D) {
+  $('content').innerHTML = '<div class="empty"><h3>The book data did not load</h3><p>This page reads frontlist-data.js from its own folder. Keep index.html, frontlist-data.js and the jackets folder together.</p></div>';
+  return;
+}
+const META = D.meta, BOOKS = D.books;
+const CW = META.cell[0], CH = META.cell[1], COLS = META.cols;
+const IMP = {}; D.imprints.forEach(i => { IMP[i.key] = i; });
+const LIST = {}; META.lists.forEach(l => { LIST[l.id] = l; });
+const GROUP_ORDER = D.groups.map(g => g.name);
+const GCLASS = {"Penguin Random House": "prh", "Macmillan": "mac", "HarperCollins": "hc", "Simon & Schuster": "ss", "Hachette": "hach", "W. W. Norton": "norton", "Independents": "indie"};
+const gcolor = g => `var(--g-${GCLASS[g] || 'other'})`;
+const FAM = {house: ['The publisher', 'var(--f-house)'], critics: ['Critics & booksellers', 'var(--f-critics)'], author: ["The author's record", 'var(--f-author)']};
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const TODAY = META.generated, PREV = META.prev || '';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmtDate = d => { if (!d) return 'TBA'; const p = d.split('-'); return MONTHS[+p[1] - 1].slice(0, 3) + ' ' + (+p[2]) + ', ' + p[0]; };
+const fmtMonth = m => m === 'tba' ? 'Date to be announced' : MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+const monShort = m => m === 'tba' ? 'TBA' : MONTHS[+m.slice(5, 7) - 1].slice(0, 3) + ' ' + m.slice(2, 4);
+const PREVLBL = PREV ? fmtDate(PREV).replace(/, \d{4}$/, '') : 'the last build';
+const daysFrom = d => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(TODAY + 'T00:00:00Z')) / 864e5);
+const num = n => Number(n || 0).toLocaleString('en-US');
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const lastName = s => { const n = norm(String(s).split(',')[0].split(' and ')[0]).split(' '); return n[n.length - 1] || ''; };
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// ------------------------------------------------------------- derive
+const SIGNALS = ['Author blurbs', 'Starred review', 'On anticipated lists', 'PW Top 10', 'PW fall announcement', 'PRH library spotlight', 'Indie Next pick',
+  'Prize-winning author', '2026 NBA longlisted author', 'Debut', 'In translation', 'Author on tour', 'Advance orders (PRH)',
+  'Lead title', "Claude's pick", 'No jacket yet'];
+const CHANGES = ['New to the list', 'Newly announced', 'New catalogue months', 'Newly covered (S&S)', 'Date moved', 'New praise',
+  'Published since ' + PREVLBL];
+function signalsOf(b) {
+  const s = [];
+  if (b.nb) s.push('Author blurbs');
+  if (b.sb.length) s.push('Starred review');
+  if (b.bz.some(x => LIST[x] && !LIST[x].kind.startsWith('trade'))) s.push('On anticipated lists');
+  if (b.bz.some(x => LIST[x] && LIST[x].kind === 'trade-top')) s.push('PW Top 10');
+  if (b.bz.some(x => LIST[x] && LIST[x].kind === 'trade')) s.push('PW fall announcement');
+  if (b.sp.length) s.push('PRH library spotlight');
+  if (b.inx.length) s.push('Indie Next pick');
+  if (b.lau.length) s.push('Prize-winning author');
+  if (b.ll) s.push('2026 NBA longlisted author');
+  if (b.th.includes('Debut')) s.push('Debut');
+  if (b.th.includes('In translation')) s.push('In translation');
+  if (b.tour) s.push('Author on tour');
+  if (b.adv) s.push('Advance orders (PRH)');
+  if (b.ld) s.push('Lead title');
+  if (b.pick) s.push("Claude's pick");
+  if (!b.j) s.push('No jacket yet');
+  return s;
+}
+function changesOf(b) {
+  const c = b.ch || {}, out = [];
+  if (c.kind === 'published') out.push('Published since ' + PREVLBL);
+  if (c.kind && c.kind !== 'published') out.push('New to the list');
+  if (c.kind === 'newly announced') out.push('Newly announced');
+  if (c.kind === 'now in range') out.push('New catalogue months');
+  if (c.kind === 'newly covered') out.push('Newly covered (S&S)');
+  if (c.moved) out.push('Date moved');
+  if (c.blurbs || c.reviews) out.push('New praise');
+  return out;
+}
+BOOKS.forEach((b, ix) => {
+  b.ix = ix;
+  const imp = IMP[b.i] || {short: b.i, name: b.i, group: 'Other houses', parent: ''};
+  b.imp = imp; b.grp = imp.group;
+  b._t = ' ' + norm(b.t + ' ' + b.s) + ' ';
+  b._a = ' ' + norm(b.a) + ' ';
+  b._ser = ' ' + norm(b.ser) + ' ';
+  b._imp = ' ' + norm(imp.name + ' ' + imp.short + ' ' + imp.group + ' ' + (b.dist || '')) + ' ';
+  b._subj = ' ' + norm([b.sj, b.th.join(' '), b.kw.join(' '), b.cat.join(' ')].join(' ')) + ' ';
+  b._copy = ' ' + norm(b.tg + ' ' + b.ds) + ' ';
+  b._who = ' ' + norm(b.pz.map(p => p[1]).join(' ') + ' ' + b.bl.join(' ')) + ' ';
+  b._praise = ' ' + norm(b.pz.map(p => p[0]).join(' ')) + ' ';
+  b._bio = ' ' + norm(b.bio) + ' ';
+  b.fam = {house: 0, critics: 0, author: 0};
+  b.parts.forEach(p => { b.fam[p[0]] = (b.fam[p[0]] || 0) + p[2]; });
+  b.signals = signalsOf(b);
+  b.changes = changesOf(b);
+  b.fmtG = /hard|cloth/i.test(b.f) ? 'Hardcover' : /paper|soft/i.test(b.f) ? 'Paperback' : 'Other / not stated';
+  b.statusLbl = b.out ? 'Published since ' + PREVLBL : 'Forthcoming';
+});
+const BYKEY = {}; BOOKS.forEach(b => { BYKEY[b.k] = b; });
+
+// ------------------------------------------------------------- facets
+const FACETS = {
+  change: {label: 'Since ' + PREVLBL, get: b => b.changes, order: CHANGES},
+  signal: {label: 'Signals', get: b => b.signals, order: SIGNALS},
+  pub: {label: 'Publisher', get: b => ['g:' + b.grp, 'i:' + b.i], name: v => v.startsWith('g:') ? v.slice(2) : (IMP[v.slice(2)] ? IMP[v.slice(2)].short : v.slice(2))},
+  month: {label: 'Month', get: b => [b.m], name: v => fmtMonth(v)},
+  season: {label: 'Season', get: b => [b.sea]},
+  genre: {label: 'Genre', get: b => [b.g]},
+  subject: {label: 'Subject', get: b => b.sj.includes(' > ') ? [b.sj, b.sj.split(' > ')[0]] : [b.sj], name: v => v.replace(' > ', ' › ')},
+  theme: {label: 'Theme', get: b => b.th},
+  list: {label: 'Anticipated list', get: b => b.bz, name: v => LIST[v] ? LIST[v].outlet + ': ' + LIST[v].name : v},
+  status: {label: 'Status', get: b => [b.statusLbl]},
+  format: {label: 'Format', get: b => [b.fmtG]},
+};
+
+// ------------------------------------------------------------- state
+const S = {view: 'browse', q: '', scope: 'all', F: {}, sort: 'date', layout: 'list', sel: null, limit: 150, reissues: false,
+  pushGroup: 'all', pushN: 100, saved: new Set(), railMore: {}, pubSort: {key: 'rank', dir: 1}, pubOpen: null};
+const LS = 'frontlist.v2';
+try {
+  const s = JSON.parse(localStorage.getItem(LS) || '{}');
+  if (s.sort) S.sort = s.sort;
+  if (s.layout) S.layout = s.layout;
+  if (Array.isArray(s.saved)) S.saved = new Set(s.saved.filter(k => BYKEY[k]));
+  S.reissues = !!s.reissues;
+} catch (e) { /* storage unavailable: defaults */ }
+function persist() {
+  try { localStorage.setItem(LS, JSON.stringify({sort: S.sort, layout: S.layout, saved: [...S.saved], reissues: S.reissues})); } catch (e) { /* ignore */ }
+}
+
+// ------------------------------------------------------------- search
+const FIELDS = {by: ['_a'], author: ['_a'], pub: ['_imp'], publisher: ['_imp'], imprint: ['_imp'], blurb: ['_who'], blurber: ['_who'],
+  subject: ['_subj'], topic: ['_subj'], theme: ['_subj'], title: ['_t'], isbn: ['isbn'], series: ['_ser'], about: ['_copy', '_subj'], praise: ['_praise', '_who']};
+const SCOPES = {all: ['_t', '_a', '_ser', '_subj', '_imp', '_who', '_copy', '_praise', '_bio'], ta: ['_t', '_a', '_ser'], copy: ['_copy', '_subj', '_t'], praise: ['_praise', '_who']};
+const WEIGHT = {_t: 10, _a: 9, _ser: 5, _subj: 5, _imp: 3, _who: 4, _copy: 2, _praise: 1, _bio: 1};
+function parseQuery(q) {
+  const toks = [], re = /(-)?(?:([a-z]+):)?(?:"([^"]+)"|(\S+))/gi;
+  let m;
+  while ((m = re.exec(q))) {
+    let field = (m[2] || '').toLowerCase();
+    let raw = m[3] || m[4] || '';
+    if (field && !FIELDS[field]) { raw = m[2] + ' ' + raw; field = ''; }
+    const text = norm(raw);
+    if (!text) continue;
+    toks.push({neg: !!m[1], field, text, raw});
+  }
+  return toks;
+}
+let QC = {key: null};
+function searchState() {
+  const key = S.q + '|' + S.scope;
+  if (QC.key === key) return QC;
+  const toks = parseQuery(S.q), res = new Map();
+  if (toks.length) {
+    for (const b of BOOKS) {
+      let score = 0, ok = true;
+      for (const t of toks) {
+        const fields = t.field ? FIELDS[t.field] : SCOPES[S.scope];
+        let s = 0;
+        for (const f of fields) {
+          if (f === 'isbn') { if (b.isbn.includes(t.text.replace(/\s/g, ''))) s += 30; continue; }
+          const hay = b[f];
+          if (hay.indexOf(' ' + t.text) >= 0) s += WEIGHT[f] * (hay.indexOf(' ' + t.text + ' ') >= 0 ? 1.5 : 1);
+        }
+        if (t.neg) { if (s > 0) { ok = false; break; } } else { if (!s) { ok = false; break; } score += s; }
+      }
+      if (ok) res.set(b.k, score + b.p / 50);
+    }
+  }
+  QC = {key, active: toks.length > 0, res, toks};
+  return QC;
+}
+function snippet(b, toks) {
+  const words = toks.filter(t => !t.neg && !['isbn', 'by', 'author', 'pub', 'publisher', 'imprint', 'title', 'series'].includes(t.field)).map(t => t.text);
+  if (!words.length) return '';
+  const sources = [b.tg + ' ' + b.ds, b.pz.map(p => '“' + p[0] + '” (' + p[1] + ')').join(' '), b.bio];
+  const res = words.map(w => new RegExp('(^|[^\\p{L}\\p{N}])(' + w.split(' ').map(escRe).join('[^\\p{L}\\p{N}]+') + ')', 'iu'));
+  for (const src of sources) {
+    if (!src) continue;
+    const plain = src.normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    for (const r of res) {
+      const m = r.exec(plain);
+      if (!m) continue;
+      const at = m.index + m[1].length;
+      const a = Math.max(0, at - 80), z = Math.min(src.length, at + 140);
+      let frag = esc((a > 0 ? '…' : '') + src.slice(a, z) + (z < src.length ? '…' : ''));
+      for (const w of words) {
+        frag = frag.replace(new RegExp('(' + w.split(' ').map(escRe).join('[^\\p{L}\\p{N}]+') + ')', 'giu'), '<mark>$1</mark>');
+      }
+      return frag;
+    }
+  }
+  return '';
+}
+
+// ------------------------------------------------------------- filtering
+let BASE = null;
+function base() {
+  if (BASE) return BASE;
+  const sr = searchState();
+  BASE = BOOKS.filter(b => (S.reissues || !b.re || sr.active) && (!sr.active || sr.res.has(b.k)));
+  return BASE;
+}
+function pass(b, skip) {
+  for (const id in S.F) {
+    if (skip && skip.includes(id)) continue;
+    const set = S.F[id];
+    if (!set || !set.size) continue;
+    const vals = FACETS[id].get(b);
+    let hit = false;
+    for (const v of vals) if (set.has(v)) { hit = true; break; }
+    if (!hit) return false;
+  }
+  return true;
+}
+function filtered(skip) { return base().filter(b => pass(b, skip)); }
+function counts(id) {
+  const c = new Map();
+  for (const b of base()) {
+    if (!pass(b, [id])) continue;
+    for (const v of new Set(FACETS[id].get(b))) c.set(v, (c.get(v) || 0) + 1);
+  }
+  return c;
+}
+function setFacet(id, vals) { if (!vals || !vals.length) delete S.F[id]; else S.F[id] = new Set(vals); }
+function toggleFacet(id, v) {
+  const set = S.F[id] || new Set();
+  if (set.has(v)) set.delete(v); else set.add(v);
+  if (set.size) S.F[id] = set; else delete S.F[id];
+}
+const SORTS = [['date', 'On-sale date'], ['push', 'Most pushed'], ['relevance', 'Best match'], ['title', 'Title A–Z'], ['author', 'Author A–Z']];
+function sorted(list) {
+  const l = list.slice(), sr = searchState();
+  const byDate = (a, b) => (a.d || '9999').localeCompare(b.d || '9999') || (b.p - a.p);
+  if (S.sort === 'push') l.sort((a, b) => (b.p - a.p) || byDate(a, b));
+  else if (S.sort === 'relevance' && sr.active) l.sort((a, b) => (sr.res.get(b.k) - sr.res.get(a.k)) || byDate(a, b));
+  else if (S.sort === 'title') l.sort((a, b) => a.t.localeCompare(b.t));
+  else if (S.sort === 'author') l.sort((a, b) => lastName(a.a).localeCompare(lastName(b.a)) || a.t.localeCompare(b.t));
+  else l.sort((a, b) => (a.out - b.out) || byDate(a, b));   // forthcoming first, the recently published after
+  return l;
+}
+
+// ------------------------------------------------------------- pieces
+function jacket(b, w, cls) {
+  const j = b.j;
+  cls = cls || '';
+  if (!j) return `<span class="noart ${cls}" style="width:${w}px;height:${Math.round(w * 1.5)}px;--c:${gcolor(b.grp)}" aria-hidden="true">${esc(b.t.slice(0, 48))}</span>`;
+  const s = w / CW, sheet = String(j[0]).padStart(2, '0');
+  return `<span class="jk ${cls}" role="img" aria-label="Jacket of ${esc(b.t)}" style="width:${w}px;height:${(j[3] * s).toFixed(1)}px;background-image:url(jackets/sheet-${sheet}.webp);background-position:-${(j[1] * CW * s).toFixed(1)}px -${(j[2] * CH * s).toFixed(1)}px;background-size:${(COLS * CW * s).toFixed(1)}px auto"></span>`;
+}
+function meter(b) {
+  if (b.re) return '<div class="meter"><span class="small">reissue</span></div>';
+  const tot = Math.max(1, b.p), w = Math.min(100, b.p / 0.9);
+  const seg = ['house', 'critics', 'author'].map(f => b.fam[f] ? `<i style="width:${(w * b.fam[f] / tot).toFixed(1)}%;background:${FAM[f][1]}"></i>` : '').join('');
+  return `<div class="meter" title="Push ${b.p}: higher than ${b.pp}% of the list"><span class="track">${seg}</span><b>${b.p}</b></div>`;
+}
+function flags(b, max) {
+  const f = [];
+  if (b.pick) f.push('<span class="pill spot">Claude’s pick</span>');
+  if (b.ch && b.ch.kind && b.ch.kind !== 'published') f.push(`<span class="pill new">New since ${esc(PREVLBL)}</span>`);
+  if (b.ch && b.ch.moved) f.push(`<span class="pill muted">Moved from ${esc(fmtDate(b.ch.moved).replace(/, \d{4}$/, ''))}</span>`);
+  const crit = b.bz.filter(x => LIST[x] && !LIST[x].kind.startsWith('trade'));
+  if (b.bz.some(x => LIST[x] && LIST[x].kind === 'trade-top')) f.push('<span class="pill wash">PW Top 10</span>');
+  if (crit.length) f.push(`<span class="pill wash">${crit.length} anticipated list${crit.length > 1 ? 's' : ''}</span>`);
+  if (b.sb.length) f.push(`<span class="pill star">★ ${esc(b.sb.length > 2 ? b.sb.length + ' starred reviews' : b.sb.join(', '))}</span>`);
+  if (b.nb) f.push(`<span class="pill blurb">${b.nb} blurb${b.nb > 1 ? 's' : ''}</span>`);
+  if (b.inx.length) f.push('<span class="pill wash">Indie Next</span>');
+  if (b.lau.length) { const l = b.lau[0]; f.push(`<span class="pill laurel">${esc(l[0])} ${l[2] === 'winner' ? 'winner' : 'finalist'} ${l[1]}</span>`); }
+  if (b.ld) f.push('<span class="pill">Lead title</span>');
+  if (b.out) f.push('<span class="pill muted">Out now</span>');
+  if (b.re) f.push('<span class="pill muted">Reissue</span>');
+  return f.slice(0, max || 6).join('');
+}
+function impLine(b) {
+  return `<span class="dot" style="background:${gcolor(b.grp)}"></span><span class="nm">${esc(b.imp.short)}${b.dist ? ` <span class="small">via ${esc(b.dist.replace('Penguin Random House', 'PRH'))}</span>` : ''}</span>`;
+}
+
+// ------------------------------------------------------------- finder
+function renderFinder() {
+  // genre chips
+  const gc = counts('genre'), gsel = S.F.genre;
+  const total = filtered(['genre']).length;
+  let h = `<button class="chip" data-genre="" aria-pressed="${!gsel}">All<span class="n">${num(total)}</span></button>`;
+  for (const g of ['Fiction', 'Nonfiction', 'Poetry & drama']) {
+    h += `<button class="chip" data-genre="${g}" aria-pressed="${!!(gsel && gsel.has(g))}">${g}<span class="n">${num(gc.get(g) || 0)}</span></button>`;
+  }
+  $('genres').innerHTML = h;
+  // publisher
+  const pc = counts('pub'), ps = S.F.pub;
+  let o = `<option value="">All publishers</option>`;
+  if (ps && ps.size > 1) o += `<option value="__multi" selected disabled>${ps.size} selected</option>`;
+  for (const g of GROUP_ORDER) {
+    const ims = D.imprints.filter(i => i.group === g && i.roster && i.n).sort((a, b) => (pc.get('i:' + b.key) || 0) - (pc.get('i:' + a.key) || 0));
+    if (!ims.length) continue;
+    o += `<optgroup label="${esc(g)}"><option value="g:${esc(g)}"${ps && ps.size === 1 && ps.has('g:' + g) ? ' selected' : ''}>All of ${esc(g)} (${num(pc.get('g:' + g) || 0)})</option>`;
+    for (const i of ims) o += `<option value="i:${i.key}"${ps && ps.size === 1 && ps.has('i:' + i.key) ? ' selected' : ''}>${esc(i.short)} (${num(pc.get('i:' + i.key) || 0)})</option>`;
+    o += '</optgroup>';
+  }
+  $('sel-pub').innerHTML = o; $('sel-pub').classList.toggle('on', !!ps);
+  // month
+  const mc = counts('month'), ms = S.F.month;
+  o = `<option value="">Any month</option>`;
+  if (ms && ms.size > 1) o += `<option value="__multi" selected disabled>${ms.size} months</option>`;
+  for (const m of [...META.months, 'tba']) {
+    const n = mc.get(m) || 0;
+    if (!n && !(ms && ms.has(m))) continue;
+    o += `<option value="${m}"${ms && ms.size === 1 && ms.has(m) ? ' selected' : ''}>${esc(fmtMonth(m))} (${num(n)})${m < TODAY.slice(0, 7) || (m === TODAY.slice(0, 7) && false) ? '' : ''}</option>`;
+  }
+  $('sel-month').innerHTML = o; $('sel-month').classList.toggle('on', !!ms);
+  // subject
+  const sc = counts('subject'), ss = S.F.subject;
+  o = `<option value="">Any subject</option>`;
+  if (ss && ss.size > 1) o += `<option value="__multi" selected disabled>${ss.size} subjects</option>`;
+  const subs = [...sc.keys()].filter(v => !v.includes(' > '));
+  const tops = new Set(subs);
+  [...sc.keys()].forEach(v => { if (v.includes(' > ')) tops.add(v.split(' > ')[0]); });
+  const order = ['Fiction', 'Poetry', 'Drama', 'Memoir', 'Biography', 'History'];
+  const topSorted = [...tops].sort((a, b) => ((order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)) || a.localeCompare(b));
+  for (const t of topSorted) {
+    o += `<option value="${esc(t)}"${ss && ss.size === 1 && ss.has(t) ? ' selected' : ''}>${esc(t)} (${num(sc.get(t) || 0)})</option>`;
+    for (const v of [...sc.keys()].filter(v => v.startsWith(t + ' > ')).sort((a, b) => sc.get(b) - sc.get(a))) {
+      o += `<option value="${esc(v)}"${ss && ss.size === 1 && ss.has(v) ? ' selected' : ''}>&nbsp;&nbsp;› ${esc(v.split(' > ')[1])} (${num(sc.get(v))})</option>`;
+    }
+  }
+  $('sel-subject').innerHTML = o; $('sel-subject').classList.toggle('on', !!ss);
+  // theme
+  const tc = counts('theme'), ts = S.F.theme;
+  o = `<option value="">Any theme</option>`;
+  if (ts && ts.size > 1) o += `<option value="__multi" selected disabled>${ts.size} themes</option>`;
+  for (const [t, n] of [...tc.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    o += `<option value="${esc(t)}"${ts && ts.size === 1 && ts.has(t) ? ' selected' : ''}>${esc(t)} (${num(n)})</option>`;
+  }
+  $('sel-theme').innerHTML = o; $('sel-theme').classList.toggle('on', !!ts);
+  // sort
+  const sr = searchState();
+  $('sel-sort').innerHTML = SORTS.filter(s => s[0] !== 'relevance' || sr.active).map(s => `<option value="${s[0]}"${S.sort === s[0] ? ' selected' : ''}>${s[1]}</option>`).join('');
+  // active filters
+  const n = filtered().length;
+  let a = `<span class="count">${num(n)} <small>of ${num(BOOKS.length)} titles${!S.reissues && !sr.active ? ' (reissues hidden)' : ''}</small></span>`;
+  if (sr.active) a += `<span class="fchip">“${esc(S.q)}”${S.scope !== 'all' ? ' ' + esc($('scope').selectedOptions[0].text) : ''}<button data-clearq aria-label="Clear search">×</button></span>`;
+  for (const id in S.F) for (const v of S.F[id]) {
+    const nm = FACETS[id].name ? FACETS[id].name(v) : v;
+    a += `<span class="fchip">${esc(nm)}<button data-unf="${esc(id)}" data-v="${esc(v)}" aria-label="Remove ${esc(nm)}">×</button></span>`;
+  }
+  if (sr.active || Object.keys(S.F).length) a += '<button class="clear" data-clearall>Clear all</button>';
+  else a += '<span class="hint">Search tips: <code>"world war ii"</code> phrase · <code>by:diaz</code> author · <code>pub:knopf</code> · <code>blurb:patchett</code> · <code>subject:history</code> · <code>-memoir</code> excludes</span>';
+  $('active').innerHTML = a;
+}
+
+// ------------------------------------------------------------- rail
+function railSection(id, title, opts, open, limit) {
+  const set = S.F[id], sel = set ? set.size : 0;
+  const more = S.railMore[id];
+  const shown = (limit && !more) ? opts.slice(0, limit) : opts;
+  let h = `<details ${open || sel ? 'open' : ''} data-sec="${id}"><summary>${esc(title)}${sel ? `<span class="on">${sel} on</span>` : ''}</summary>`;
+  for (const o of shown) h += o;
+  if (limit && opts.length > limit) h += `<button class="more-opts" data-more="${id}">${more ? 'Show fewer' : 'Show all ' + opts.length}</button>`;
+  return h + '</details>';
+}
+function opt(id, v, label, n, extra, cls) {
+  const on = !!(S.F[id] && S.F[id].has(v));
+  return `<button class="opt ${cls || ''}${!n && !on ? ' zero' : ''}" data-f="${esc(id)}" data-v="${esc(v)}" aria-pressed="${on}"><span class="box"></span>${extra || ''}<span class="lbl">${esc(label)}</span><span class="n">${num(n)}</span></button>`;
+}
+function renderRail() {
+  let h = '';
+  const cc = counts('change');
+  h += railSection('change', 'What changed since ' + PREVLBL, CHANGES.filter(v => v !== 'Newly covered (S&S)' || BOOKS.some(b => b.changes.includes(v))).map(v => opt('change', v, v, cc.get(v) || 0)), true);
+  const sg = counts('signal');
+  h += railSection('signal', 'Signals', SIGNALS.map(v => opt('signal', v, v, sg.get(v) || 0)), true, 8);
+  const pc = counts('pub');
+  const pubOpts = [];
+  for (const g of GROUP_ORDER) {
+    const ims = D.imprints.filter(i => i.group === g && i.roster && i.n);
+    if (!ims.length) continue;
+    pubOpts.push(opt('pub', 'g:' + g, g, pc.get('g:' + g) || 0, `<span class="dot" style="background:${gcolor(g)}"></span>`, 'house'));
+    for (const i of ims.sort((a, b) => (pc.get('i:' + b.key) || 0) - (pc.get('i:' + a.key) || 0))) pubOpts.push(opt('pub', 'i:' + i.key, i.short, pc.get('i:' + i.key) || 0, '', 'sub'));
+  }
+  h += railSection('pub', 'Publisher', pubOpts, true);
+  const mc = counts('month');
+  const mx = Math.max(1, ...mc.values());
+  h += railSection('month', 'Month', [...META.months, 'tba'].filter(m => mc.get(m) || (S.F.month && S.F.month.has(m))).map(m =>
+    opt('month', m, fmtMonth(m) + (m < TODAY.slice(0, 7) ? ' (out)' : ''), mc.get(m) || 0, '').replace('<span class="n">', `<span class="bar"><i style="width:${Math.round(100 * (mc.get(m) || 0) / mx)}%"></i></span><span class="n">`)), true);
+  const se = counts('season');
+  h += railSection('season', 'Season', [...se.keys()].sort((a, b) => seasonKey(a).localeCompare(seasonKey(b))).map(v => opt('season', v, v, se.get(v))), false);
+  const sc = counts('subject');
+  const subjOpts = [];
+  const tops = [...new Set([...sc.keys()].map(v => v.split(' > ')[0]))].sort((a, b) => (sc.get(b) || 0) - (sc.get(a) || 0));
+  for (const t of tops) {
+    const kids = [...sc.keys()].filter(v => v.startsWith(t + ' > ')).sort((a, b) => sc.get(b) - sc.get(a));
+    subjOpts.push(opt('subject', t, t, sc.get(t) || 0, '', kids.length ? 'house' : ''));
+    for (const k of kids) subjOpts.push(opt('subject', k, k.split(' > ')[1], sc.get(k), '', 'sub'));
+  }
+  h += railSection('subject', 'Subject', subjOpts, true, 18);
+  const tc = counts('theme');
+  h += railSection('theme', 'Theme', [...tc.entries()].sort((a, b) => b[1] - a[1]).map(([v, n]) => opt('theme', v, v, n)), false, 16);
+  const lc = counts('list');
+  h += railSection('list', 'Anticipated & trade lists', META.lists.filter(l => lc.get(l.id)).map(l => opt('list', l.id, l.outlet + ': ' + l.name, lc.get(l.id) || 0)), false, 10);
+  const fc = counts('format');
+  h += railSection('format', 'Format', ['Hardcover', 'Paperback', 'Other / not stated'].map(v => opt('format', v, v, fc.get(v) || 0)), false);
+  const st = counts('status');
+  h += railSection('status', 'Status', ['Forthcoming', 'Published since ' + PREVLBL].map(v => opt('status', v, v, st.get(v) || 0)), false);
+  h += `<label class="toggle"><input type="checkbox" id="reissues" ${S.reissues ? 'checked' : ''}> Include reissues &amp; new editions</label>`;
+  $('rail').innerHTML = h;
+}
+const seasonKey = s => { const m = /(\w+) (\d{4})/.exec(s); return m ? m[2] + ({Spring: 1, Summer: 2, Fall: 3}[m[1]] || 0) : '9999'; };
+
+// ------------------------------------------------------------- browse
+function renderBrowse() {
+  const all = sorted(filtered()), sr = searchState();
+  const total = all.length;
+  let h = `<div class="reshead"><h2>${headline(total)}</h2><div class="sp"><span class="seg" role="group" aria-label="Layout"><button data-layout="list" aria-pressed="${S.layout === 'list'}">List</button><button data-layout="grid" aria-pressed="${S.layout === 'grid'}">Covers</button></span></div></div>`;
+  if (!total) {
+    h += `<div class="empty"><h3>Nothing matches all of that</h3><p>Remove a filter above, or search more broadly.</p><button class="btn" data-clearall>Clear everything</button></div>`;
+    $('content').innerHTML = h; return;
+  }
+  const shown = all.slice(0, S.limit);
+  if (S.layout === 'grid') {
+    h += '<div class="grid">';
+    for (const b of shown) {
+      h += `<button class="card" data-key="${esc(b.k)}" aria-selected="${S.sel === b.k}"><span class="cv">${jacket(b, 112)}</span><span class="t">${esc(b.t)}</span><span class="a">${esc(b.a)}</span><span class="m"><span>${esc(b.imp.short)} · ${esc(fmtDate(b.d).replace(/, \d{4}$/, ''))}</span>${b.re ? '' : `<b class="mono">${b.p}</b>`}</span></button>`;
+    }
+    h += '</div>';
+  } else {
+    let last = null;
+    for (const b of shown) {
+      if (S.sort === 'date' && (b.out + b.m) !== last) {
+        if (b.out && (last === null || last[0] === '0')) h += `<h3 class="mh" style="color:var(--ink-2)">Already published since ${esc(PREVLBL)}<small>kept from the last build</small></h3>`;
+        last = b.out + b.m;
+        const n = all.filter(x => x.m === b.m && x.out === b.out).length;
+        h += `<h3 class="mh">${esc(fmtMonth(b.m))}<small>${num(n)} title${n === 1 ? '' : 's'}${b.out ? ' · out now' : ''}</small></h3>`;
+      }
+      const snip = sr.active ? snippet(b, sr.toks) : '';
+      h += `<button class="row" data-key="${esc(b.k)}" aria-selected="${S.sel === b.k}">
+        ${jacket(b, 46)}
+        <div><div class="t">${esc(b.t)}${b.s ? ` <span class="sub">${esc(b.s)}</span>` : ''}</div>
+        <div class="a">${esc(b.a)} <span class="when-inline">· ${esc(b.imp.short)} · ${esc(fmtDate(b.d))}</span></div>
+        ${snip ? `<div class="snip">${snip}</div>` : ''}<div class="flags">${flags(b)}</div></div>
+        <div class="imp">${impLine(b)}</div>
+        <div class="when">${esc(fmtDate(b.d))}${meter(b)}</div>
+      </button>`;
+    }
+  }
+  if (total > S.limit) h += `<button class="more" data-more-rows>Show ${num(Math.min(300, total - S.limit))} more of ${num(total)}</button>`;
+  $('content').innerHTML = h;
+}
+function headline(total) {
+  const bits = [];
+  const one = id => S.F[id] && S.F[id].size === 1 ? [...S.F[id]][0] : null;
+  const p = one('pub'), m = one('month'), sj = one('subject'), g = one('genre'), th = one('theme');
+  if (sj) bits.push(sj.replace(' > ', ' › ')); else if (g) bits.push(g);
+  if (th) bits.push('on ' + th);
+  if (p) bits.push('from ' + FACETS.pub.name(p));
+  if (m) bits.push('in ' + fmtMonth(m));
+  return `${num(total)} title${total === 1 ? '' : 's'}${bits.length ? ' · ' + esc(bits.join(' ')) : ''}`;
+}
+
+// ------------------------------------------------------------- sell sheet
+function renderPane() {
+  const el = $('pane');
+  const b = BYKEY[S.sel];
+  if (!b) { el.innerHTML = '<div class="placeholder">Choose a title to open its sell sheet: jacket copy, blurbs and reviews, and an itemised account of how hard it is being pushed.</div>'; return; }
+  const imp = b.imp;
+  const saved = S.saved.has(b.k);
+  const dd = b.d ? daysFrom(b.d) : null;
+  const when = b.d ? `${fmtDate(b.d)}${dd > 0 ? ` · in ${dd} day${dd === 1 ? '' : 's'}` : dd === 0 ? ' · today' : ' · published'}` : 'Date to be announced';
+  const specs = [`<span>On sale <b>${esc(when)}</b></span>`];
+  if (b.f) specs.push(`<span><b>${esc(b.f)}</b></span>`);
+  if (b.pg) specs.push(`<span><b>${b.pg}</b> pp</span>`);
+  if (b.pr) specs.push(`<span><b>${esc(b.pr)}</b></span>`);
+  if (/^\d{13}$/.test(b.isbn)) specs.push(`<span>ISBN <b>${b.isbn}</b></span>`);
+  let h = `<button class="close" id="closepane">Close</button>`;
+  const pw = el.clientWidth || 470, jw = pw < 330 ? 72 : pw < 420 ? 96 : 132;   // the jacket's cell is drawn in px
+  h += `<div class="hd" style="grid-template-columns:${jw}px minmax(0,1fr)">${b.j ? jacket(b, jw) : jacket(b, jw, 'big')}<div>
+    <div class="eyebrow"><span class="dot" style="background:${gcolor(b.grp)}"></span><span>${esc(imp.name)}</span>${imp.parent && imp.parent !== imp.name && imp.parent !== imp.group ? `<span class="muted">· ${esc(imp.parent)}</span>` : ''}${b.dist ? `<span class="muted">· distributed by ${esc(b.dist)}</span>` : ''}</div>
+    <h2>${esc(b.t)}</h2>${b.s ? `<div class="subt">${esc(b.s)}</div>` : ''}
+    <div class="by">${esc(b.a)}</div>
+    <div class="specs">${specs.join('')}</div>
+    <div class="actions"><button class="btn ${saved ? 'saved' : 'primary'}" data-save="${esc(b.k)}">${saved ? '✓ On my list' : '+ Add to my list'}</button>${b.u ? `<a class="btn" href="${esc(b.u)}" target="_blank" rel="noopener">Publisher’s page ↗</a>` : ''}${/^\d{13}$/.test(b.isbn) ? `<a class="btn" href="https://bookshop.org/search?keywords=${b.isbn}" target="_blank" rel="noopener">Bookshop ↗</a>` : ''}</div>
+  </div></div>`;
+  const c = b.ch || {};
+  if (c.kind === 'newly announced') h += `<div class="note">New since ${esc(PREVLBL)}: announced after the last build.</div>`;
+  else if (c.kind === 'now in range') h += `<div class="note">New since ${esc(PREVLBL)}: its month was not yet in ${esc(imp.short)}’s feed at the last build.</div>`;
+  else if (c.kind === 'newly covered') h += `<div class="note">New since ${esc(PREVLBL)}: Simon &amp; Schuster’s list could not be read at the last build.</div>`;
+  else if (c.kind === 'published') h += `<div class="note">Published since ${esc(PREVLBL)}; kept from the last build.</div>`;
+  if (c.moved) h += `<div class="note moved">On-sale date moved from ${esc(fmtDate(c.moved))} to ${esc(fmtDate(b.d))}.</div>`;
+  if (c.blurbs || c.reviews) h += `<div class="note">${[c.blurbs ? `+${c.blurbs} blurb${c.blurbs > 1 ? 's' : ''}` : '', c.reviews ? `+${c.reviews} review${c.reviews > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ')} since ${esc(PREVLBL)}.</div>`;
+  // push
+  if (!b.re) {
+    const tot = Math.max(1, b.p);
+    h += `<div class="pushbox"><div class="top"><span class="score">${b.p}</span><span class="of">push points · more than ${b.pp}% of the list${b.ld ? ' · lead title of its imprint’s month' : ''}</span></div>
+      <div class="stack">${['house', 'critics', 'author'].map(f => b.fam[f] ? `<i style="width:${(100 * b.fam[f] / Math.max(tot, 60)).toFixed(1)}%;background:${FAM[f][1]}" title="${FAM[f][0]} ${b.fam[f]}"></i>` : '').join('')}</div>
+      <div class="legend">${['house', 'critics', 'author'].map(f => `<span><i style="background:${FAM[f][1]}"></i>${FAM[f][0]} ${b.fam[f] || 0}</span>`).join('')}</div>
+      ${b.parts.length ? `<ul class="mkt">${b.parts.slice().sort((x, y) => y[2] - x[2]).map(p => `<li><i style="background:${FAM[p[0]][1]}"></i><span>${esc(p[1])}</span><b>+${p[2]}</b></li>`).join('')}</ul>` : '<p class="small">No signals yet: no blurbs, reviews, list placements or author record found.</p>'}
+    </div>`;
+  } else h += `<div class="pushbox"><p class="small" style="margin:0">Flagged as a reissue or new edition, so it is not scored.</p></div>`;
+  if (b.pick) h += `<div class="pick"><div class="lbl">Claude’s pick</div><p>${esc(b.pick)}</p></div>`;
+  if (b.tg) h += `<p class="tagline">${esc(b.tg)}</p>`;
+  const bl = b.pz.filter(p => p[3] === 'b' && p[4]), rv = b.pz.filter(p => p[3] === 'r' && p[4]), er = b.pz.filter(p => !p[4]);
+  const quote = p => `<div class="q ${p[3]}"><p>“${esc(p[0])}”</p>${p[1] ? `<div class="who">— <b>${esc(p[1])}</b>${p[2] ? `, ${esc(p[2])}` : ''}</div>` : ''}</div>`;
+  if (bl.length) h += `<h4>Blurbs · ${bl.length}</h4>` + bl.map(quote).join('');
+  if (rv.length) h += `<h4>Reviews &amp; notices · ${rv.length}</h4>` + rv.map(quote).join('');
+  if (b.ds) h += `<h4>Jacket copy</h4><div class="desc">${b.ds.split(/\n\s*\n/).map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+  if (er.length) h += `<details class="earlier"><summary>Praise quoted for the author’s earlier books · ${er.length}</summary>${er.map(quote).join('')}</details>`;
+  const lists = b.bz.map(x => LIST[x]).filter(Boolean);
+  if (lists.length || b.sp.length || b.inx.length) {
+    h += '<h4>Where it has been picked</h4><ul class="listlinks">';
+    for (const l of lists) h += `<li>${esc(l.outlet)}: <a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>${l.kind === 'trade' ? ' <span class="small">(submitted by the publisher)</span>' : ''}</li>`;
+    for (const s of b.sp) h += `<li>PRH library spotlight: ${esc(s)}</li>`;
+    for (const m of b.inx) h += `<li>Indie Next List, ${esc(fmtMonth(m))}</li>`;
+    h += '</ul>';
+  }
+  if (b.lau.length || b.nyrb.length || b.nyer.length || b.nx.length || b.ll) {
+    h += '<h4>The author’s record</h4><ul class="hist">';
+    if (b.ll) h += '<li><b>2026 National Book Award</b> longlist</li>';
+    for (const l of b.lau) h += `<li><b>${esc(l[0])}</b> ${esc(l[2])} ${l[1]}: <i>${esc(l[3])}</i></li>`;
+    for (const x of b.nyrb) h += `<li>Reviewed in the <b>New York Review of Books</b>, ${esc(x[1])}: <i>${esc(x[0])}</i></li>`;
+    for (const x of b.nyer) h += `<li>Noticed in <b>The New Yorker</b>, ${esc(x[1])}: <i>${esc(x[0])}</i></li>`;
+    for (const x of b.nx) h += `<li><b>Indie Next</b> pick, ${esc(x[1])}: <i>${esc(x[0])}</i></li>`;
+    h += '</ul><p class="small">Matched to prize and review lists by name; check the titles.</p>';
+  }
+  if (b.bio) h += `<h4>About the author</h4><div class="bio">${esc(b.bio).replace(/\n\s*\n/g, '<br><br>')}</div>`;
+  h += `<h4>Filed under</h4><div class="tags"><button class="tag subj" data-goto-subject="${esc(b.sj)}">${esc(b.sj.replace(' > ', ' › '))}</button>${b.th.map(t => `<button class="tag" data-goto-theme="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  if (b.cat.length || b.kw.length) h += `<p class="small" style="margin-top:8px">The house’s own terms: ${esc([...b.cat, ...b.kw].join(' · '))}</p>`;
+  el.innerHTML = h;
+  el.scrollTop = 0;
+}
+
+// ------------------------------------------------------------- most pushed
+function renderPushed() {
+  const outSel = S.F.status && S.F.status.has('Published since ' + PREVLBL);
+  const pool = filtered().filter(b => !b.re && (outSel || !b.out));
+  const groupBy = {
+    all: null,
+    month: b => b.m, house: b => b.grp, subject: b => b.sj.split(' > ')[0], genre: b => b.g,
+  }[S.pushGroup];
+  let h = `<div class="wrap"><p class="intro">The forthcoming books the trade is putting the most behind, by one transparent count. <b style="color:var(--f-house)">The publisher</b>: blurbs it gathered, a lead slot in its month, an author tour, a place on PRH’s library spotlights, advance orders, a slot in its fall announcements to Publishers Weekly. <b style="color:var(--f-critics)">Critics &amp; booksellers</b>: the season’s anticipated lists, PW’s Top 10, starred trade reviews, Indie Next. <b style="color:var(--f-author)">The author’s record</b>: prizes, this year’s NBA longlist, the NYRB and New Yorker. Every point is itemised on the book’s sell sheet. The filters above apply here too.</p>
+  <div class="ctrl"><span>Group by</span><span class="seg" role="group" aria-label="Group by">${[['all', 'Overall'], ['month', 'Month'], ['house', 'House'], ['subject', 'Subject'], ['genre', 'Genre']].map(([k, l]) => `<button data-pgroup="${k}" aria-pressed="${S.pushGroup === k}">${l}</button>`).join('')}</span>
+  <span>Show</span><span class="seg" role="group" aria-label="How many">${(S.pushGroup === 'all' ? [50, 100, 250] : [5, 10, 25]).map(n => `<button data-pn="${n}" aria-pressed="${S.pushN === n || (S.pushGroup !== 'all' && S.pushN === n)}">${n}</button>`).join('')}</span>
+  <span class="legend">${['house', 'critics', 'author'].map(f => `<span><i style="background:${FAM[f][1]}"></i>${FAM[f][0]}</span>`).join('')}</span></div>`;
+  const max = Math.max(1, ...pool.map(b => b.p));
+  const row = (b, i) => `<button class="lbrow" data-key="${esc(b.k)}" aria-selected="${S.sel === b.k}"><span class="rk">${i + 1}</span>${jacket(b, 36)}<span><span class="t">${esc(b.t)}</span><span class="a"> · ${esc(b.a)}</span><div class="a">${esc(b.imp.short)} · ${esc(fmtDate(b.d))}</div><div class="why">${esc(b.parts.slice().sort((x, y) => y[2] - x[2]).slice(0, 3).map(p => p[1]).join(' · '))}</div></span><span class="bar">${['house', 'critics', 'author'].map(f => b.fam[f] ? `<i style="width:${(100 * b.fam[f] / max).toFixed(1)}%;background:${FAM[f][1]}"></i>` : '').join('')}</span><span class="sc">${b.p}</span></button>`;
+  const ranked = pool.slice().sort((a, b) => b.p - a.p || (a.d || '').localeCompare(b.d || ''));
+  if (!groupBy) {
+    const n = [50, 100, 250].includes(S.pushN) ? S.pushN : 100;
+    h += `<div class="lb">${ranked.slice(0, n).map(row).join('')}</div>`;
+    if (!ranked.length) h += '<div class="empty"><h3>No forthcoming titles match these filters</h3></div>';
+  } else {
+    const n = [5, 10, 25].includes(S.pushN) ? S.pushN : 10;
+    const groups = new Map();
+    for (const b of ranked) { const g = groupBy(b); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(b); }
+    let keys = [...groups.keys()];
+    if (S.pushGroup === 'month') keys.sort();
+    else if (S.pushGroup === 'house') keys.sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b));
+    else keys.sort((a, b) => groups.get(b).length - groups.get(a).length);
+    for (const k of keys) {
+      const list = groups.get(k);
+      h += `<div class="grouphd">${S.pushGroup === 'house' ? `<span class="dot" style="background:${gcolor(k)};width:10px;height:10px"></span>` : ''}${esc(S.pushGroup === 'month' ? fmtMonth(k) : k)}<small>${num(list.length)} title${list.length === 1 ? '' : 's'} · top ${Math.min(n, list.length)}</small></div><div class="lb">${list.slice(0, n).map(row).join('')}</div>`;
+    }
+  }
+  $('content').innerHTML = h + '</div>';
+}
+
+// ------------------------------------------------------------- calendar
+function renderCalendar() {
+  const pool = filtered(['pub', 'month']).filter(b => S.reissues || !b.re);
+  const allMonths = [...META.months];
+  const cutoff = '2027-12';
+  const months = allMonths.filter(m => m <= cutoff);
+  const hasLater = allMonths.some(m => m > cutoff);
+  const cols = [...months, ...(hasLater ? ['later'] : []), 'tba'];
+  const colOf = b => b.m === 'tba' ? 'tba' : b.m > cutoff ? 'later' : b.m;
+  const cnt = new Map(), rowTot = new Map(), colTot = new Map();
+  for (const b of pool) {
+    for (const r of ['g:' + b.grp, 'i:' + b.i]) {
+      const k = r + '|' + colOf(b);
+      cnt.set(k, (cnt.get(k) || 0) + 1);
+      rowTot.set(r, (rowTot.get(r) || 0) + 1);
+    }
+    colTot.set(colOf(b), (colTot.get(colOf(b)) || 0) + 1);
+  }
+  let maxImp = 1;
+  for (const [k, v] of cnt) if (k.startsWith('i:')) maxImp = Math.max(maxImp, v);
+  const seasons = [];
+  for (const c of cols) {
+    const s = c === 'tba' ? 'Undated' : c === 'later' ? 'Later' : seasonLabel(c);
+    if (seasons.length && seasons[seasons.length - 1][0] === s) seasons[seasons.length - 1][1]++; else seasons.push([s, 1]);
+  }
+  const curM = TODAY.slice(0, 7);
+  const shade = (v, max) => {
+    if (!v) return '';
+    const x = 8 + 62 * Math.pow(v / max, 0.65);
+    return `background:color-mix(in srgb,var(--spot) ${x.toFixed(0)}%,var(--sheet));${x > 42 ? 'color:#fff' : ''}`;
+  };
+  let h = `<div class="wrap full"><p class="intro">Every imprint’s list, month by month: where each house’s announced season ends shows as the point where its row goes pale. Penguin Random House now runs to July 2027, Macmillan into 2028. A cell opens those books in Browse; the search and the subject, theme and signal filters above apply to the counts.</p>`;
+  h += `<div class="calwrap"><table class="cal"><thead><tr><th class="rowh season"></th>${seasons.map(([s, n]) => `<th class="season" colspan="${n}">${esc(s)}</th>`).join('')}<th class="season"></th></tr><tr><th class="rowh">Imprint</th>${cols.map(c => `<th${c === curM ? ' style="color:var(--spot-ink)"' : ''}>${c === 'tba' ? 'TBA' : c === 'later' ? '2028+' : monShort(c)}</th>`).join('')}<th class="tot">Total</th></tr></thead><tbody>`;
+  h += `<tr class="grp"><th class="rowh">All houses</th>${cols.map(c => `<td class="${colTot.get(c) ? '' : 'z'}"><button data-cal-m="${c}">${colTot.get(c) || '·'}</button></td>`).join('')}<td class="tot"><button data-cal-all>${num(pool.length)}</button></td></tr>`;
+  for (const g of GROUP_ORDER) {
+    const ims = D.imprints.filter(i => i.group === g && i.roster && rowTot.get('i:' + i.key));
+    if (!ims.length) continue;
+    h += `<tr class="grp"><th class="rowh"><span class="dot" style="background:${gcolor(g)}"></span> ${esc(g)}</th>${cols.map(c => { const v = cnt.get('g:' + g + '|' + c) || 0; return `<td class="${v ? '' : 'z'}"><button data-cal-r="g:${esc(g)}" data-cal-c="${c}">${v || '·'}</button></td>`; }).join('')}<td class="tot"><button data-cal-r="g:${esc(g)}" data-cal-c="">${num(rowTot.get('g:' + g))}</button></td></tr>`;
+    for (const i of ims.sort((a, b) => rowTot.get('i:' + b.key) - rowTot.get('i:' + a.key))) {
+      h += `<tr><th class="rowh">&nbsp;&nbsp;&nbsp;${esc(i.short)}</th>${cols.map(c => { const v = cnt.get('i:' + i.key + '|' + c) || 0; return `<td class="${v ? '' : 'z'}"><button style="${shade(v, maxImp)}" data-cal-r="i:${i.key}" data-cal-c="${c}" aria-label="${esc(i.short)}, ${c}: ${v}">${v || '·'}</button></td>`; }).join('')}<td class="tot"><button data-cal-r="i:${i.key}" data-cal-c="">${num(rowTot.get('i:' + i.key))}</button></td></tr>`;
+    }
+  }
+  h += '</tbody></table></div></div>';
+  $('content').innerHTML = h;
+}
+function seasonLabel(m) { const y = m.slice(0, 4), mo = +m.slice(5, 7); return (mo <= 4 ? 'Spring ' : mo <= 8 ? 'Summer ' : 'Fall ') + y; }
+
+// ------------------------------------------------------------- what's new
+function renderNew() {
+  const pool = BOOKS.filter(b => S.reissues || !b.re);
+  const by = k => pool.filter(b => b.changes.includes(k));
+  const cards = [
+    ['Newly announced', 'Titles a house added inside the window it already showed on ' + PREVLBL + '.'],
+    ['New catalogue months', 'Titles dated past where each house’s list ended on ' + PREVLBL + '.'],
+    ['Newly covered (S&S)', 'Simon & Schuster’s list, read from its own shop. On ' + PREVLBL + ' only six Scribner titles could be read.'],
+    ['Date moved', 'On-sale dates that changed since the last build.'],
+    ['New praise', 'Titles that gained blurbs or reviews on the publisher’s page.'],
+    ['Published since ' + PREVLBL, 'Out now: kept so the season reads continuously.'],
+  ].filter(([k]) => k !== 'Newly covered (S&S)' || by(k).length);
+  let h = `<div class="wrap"><p class="intro">What moved between the build of <b>${esc(fmtDate(PREV))}</b> and this one of <b>${esc(fmtDate(TODAY))}</b>. Click a card to open those titles in Browse with every filter available.</p><div class="cards">`;
+  for (const [k, d] of cards) h += `<button class="ncard" data-gochange="${esc(k)}"><div class="big">${num(by(k).length)}</div><div class="lbl">${esc(k)}</div><div class="d">${esc(d)}</div></button>`;
+  h += `<button class="ncard" data-jump="gone"><div class="big">${num(META.gone.length)}</div><div class="lbl">No longer listed</div><div class="d">On the list at the last build, still dated ahead, gone from the feeds now.</div></button></div>`;
+  // coverage table
+  const prev = META.prev_by_imp || {};
+  h += `<div class="sect"><h3>Catalogue coverage, then and now</h3><span class="small">Titles listed per house and how far ahead its list runs.</span></div><div class="tblwrap"><table class="tb"><thead><tr><th>House</th><th class="num">Titles ${esc(PREVLBL)}</th><th>Ran to</th><th class="num">Titles now</th><th>Runs to</th><th class="num">Change</th></tr></thead><tbody>`;
+  for (const g of GROUP_ORDER) {
+    const ims = D.imprints.filter(i => i.group === g && i.roster);
+    const nowN = ims.reduce((s, i) => s + i.n, 0);
+    if (!nowN && !ims.some(i => prev[i.key])) continue;
+    const pN = ims.reduce((s, i) => s + ((prev[i.key] || [0])[0]), 0);
+    const pTo = ims.map(i => (prev[i.key] || [0, ''])[1]).filter(Boolean).sort().pop() || '';
+    const nTo = ims.map(i => i.win ? i.win[1] : '').filter(Boolean).filter(d => d < '2029').sort().pop() || '';
+    h += `<tr><td><span class="dot" style="background:${gcolor(g)}"></span> ${esc(g)}</td><td class="num">${num(pN)}</td><td>${pTo ? esc(fmtMonth(pTo.slice(0, 7))) : '–'}</td><td class="num">${num(nowN)}</td><td>${nTo ? esc(fmtMonth(nTo.slice(0, 7))) : '–'}</td><td class="num">${nowN - pN >= 0 ? '+' : ''}${num(nowN - pN)}</td></tr>`;
+  }
+  h += '</tbody></table></div>';
+  for (const [k] of cards) {
+    const list = by(k).sort((a, b) => b.p - a.p);
+    if (!list.length) continue;
+    h += `<div class="sect"><h3>${esc(k)}</h3><span class="small">${num(list.length)} titles, most pushed first</span><button class="btn" data-gochange="${esc(k)}">Open all in Browse →</button></div><div class="mini">`;
+    for (const b of list.slice(0, 12)) {
+      const extra = k === 'Date moved' ? `${fmtDate(b.ch.moved).replace(/, \d{4}$/, '')} → ${fmtDate(b.d).replace(/, \d{4}$/, '')}` : k === 'New praise' ? [b.ch.blurbs ? '+' + b.ch.blurbs + ' blurbs' : '', b.ch.reviews ? '+' + b.ch.reviews + ' reviews' : ''].filter(Boolean).join(', ') : fmtDate(b.d);
+      h += `<button class="mrow" data-key="${esc(b.k)}">${jacket(b, 30)}<span><div class="t">${esc(b.t)}</div><div class="a">${esc(b.a)} · ${esc(b.imp.short)}</div></span><span class="r">${esc(extra)}<br><b class="mono">${b.p}</b></span></button>`;
+    }
+    h += '</div>';
+  }
+  h += `<div class="sect" id="gone"><h3>No longer listed</h3><span class="small">Still dated ahead at the last build; not in any feed now. Usually a postponement past the window, a change of ISBN, or a cancellation.</span></div><div class="tblwrap"><table class="tb"><thead><tr><th>Title</th><th>Author</th><th>Imprint</th><th>Was due</th></tr></thead><tbody>`;
+  for (const g of META.gone) h += `<tr><td>${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.title)}</a>` : esc(g.title)}</td><td>${esc(g.authors)}</td><td>${esc(IMP[g.imprint] ? IMP[g.imprint].short : g.imprint)}</td><td>${esc(fmtDate(g.pub_date))}</td></tr>`;
+  h += '</tbody></table></div></div>';
+  $('content').innerHTML = h;
+}
+
+// ------------------------------------------------------------- publishers & catalogs
+function renderCatalogs() {
+  const T = META.totals;
+  let h = `<div class="wrap full"><p class="intro">Which seasons each house has put on line, where its official catalogue lives, and how the houses rank. Spring 2027 is now in for every big house except Norton’s later months; the independents publish theirs as PDFs, linked below.</p>`;
+  const seasonsOrder = ['Fall 2026', 'Spring 2027', 'Summer 2027', 'Fall 2027'];
+  h += `<div class="sect"><h3>What is loaded, house by house</h3><span class="small">Bars: titles per season (Fall 2026, Spring 2027, Summer 2027, Fall 2027 and later). Click a row to browse it.</span></div><div class="tblwrap"><table class="tb"><thead><tr><th>Imprint</th><th class="num">Titles</th><th>Runs from</th><th>to</th><th>Seasons</th><th>Spring 2027</th><th>Source</th></tr></thead><tbody>`;
+  for (const g of GROUP_ORDER) {
+    const ims = D.imprints.filter(i => i.group === g && i.roster).sort((a, b) => b.n - a.n);
+    if (!ims.length) continue;
+    h += `<tr class="grp"><td colspan="7"><span class="dot" style="background:${gcolor(g)}"></span> ${esc(g)} · ${num(ims.reduce((s, i) => s + i.n, 0))} titles</td></tr>`;
+    for (const i of ims) {
+      const se = i.seasons || {};
+      const vals = seasonsOrder.map((s, ix) => ix < 3 ? (se[s] || 0) : Object.entries(se).filter(([k]) => /\d{4}/.test(k) && seasonKey(k) >= seasonKey('Fall 2027')).reduce((a, [, v]) => a + v, 0));
+      const mx = Math.max(1, ...vals);
+      const sp = se['Spring 2027'] || 0;
+      h += `<tr class="clk" data-browse-imp="${i.key}"><td>${esc(i.short)}</td><td class="num">${i.n ? num(i.n) : '<span class="off">–</span>'}</td><td>${i.win ? esc(fmtDate(i.win[0])) : '–'}</td><td>${i.win ? esc(fmtDate(i.win[1] > '2029' ? i.win[0] : i.win[1])) : '–'}</td><td><span class="seasons" title="${seasonsOrder.map((s, ix) => s + ': ' + vals[ix]).join(', ')}">${vals.map((v, ix) => `<i class="${ix === 1 ? 'now' : ''}" style="height:${v ? Math.max(2, Math.round(20 * v / mx)) : 0}px"></i>`).join('')}</span></td><td>${sp ? `<span class="badge yes">${num(sp)} in</span>` : i.n ? '<span class="badge no">not yet</span>' : '<span class="off">–</span>'}</td><td class="small">${esc(i.source || (i.n ? '' : 'no forthcoming list readable'))}</td></tr>`;
+    }
+  }
+  h += '</tbody></table></div>';
+  h += `<div class="sect"><h3>Official seasonal catalogues</h3><span class="small">Checked ${esc(fmtDate(TODAY))}. Most big-house catalogues live on Edelweiss behind a trade login; these are the public ones.</span></div><div class="tblwrap"><table class="tb"><thead><tr><th>Publisher</th><th>Catalogue</th><th>Newest season</th><th>In this build</th></tr></thead><tbody>`;
+  for (const [pub, name, url, season, used] of META.catalog_links) h += `<tr><td>${esc(pub)}</td><td><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a></td><td>${esc(season)}</td><td>${used ? '<span class="badge yes">read into the data</span>' : '<span class="badge no">titles come from the house’s site instead</span>'}</td></tr>`;
+  h += '</tbody></table></div>';
+  h += `<div class="sect"><h3>Outside lists matched to the catalogue</h3><span class="small">Each page read once and matched by title and author surname.</span></div><div class="tblwrap"><table class="tb"><thead><tr><th>Outlet</th><th>List</th><th>Season</th><th>Kind</th><th class="num">Titles matched</th></tr></thead><tbody>`;
+  for (const l of META.lists) h += `<tr class="clk" data-golist="${esc(l.id)}"><td>${esc(l.outlet)}</td><td><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a></td><td>${esc(l.season)}</td><td>${l.kind === 'trade' ? 'Publisher-submitted announcements' : l.kind === 'trade-top' ? 'PW editors’ Top 10' : l.kind === 'readers' ? 'Readers' : l.kind === 'librarians' ? 'Librarians' : 'Critics & editors'}</td><td class="num">${num(l.n)}</td></tr>`;
+  h += `<tr><td>PRH Library Marketing</td><td><a href="https://penguinrandomhouselibrary.com/catalog/" target="_blank" rel="noopener">${num(META.spotlights.length)} seasonal spotlight lists, Fall 2026 and Spring 2027 ↗</a></td><td>Fall 2026 – Spring 2027</td><td>The publisher’s own picks</td><td class="num">${num(BOOKS.filter(b => b.sp.length).length)}</td></tr>`;
+  h += `<tr><td>PRH Library Marketing</td><td><a href="https://penguinrandomhouselibrary.com/" target="_blank" rel="noopener">Starred-review roundups, ${num(META.starred_posts)} posts in 2026 ↗</a></td><td>2026</td><td>Trade reviews</td><td class="num">–</td></tr>`;
+  h += '</tbody></table></div>';
+  // ranking
+  h += `<div class="sect"><h3>The houses, ranked</h3><span class="small">Rank-sum of five measures: prize points (Pulitzer, NBA, NBCC, 20 years), NYRB reviews and New Yorker notices since 2023 (${num(T.nyrb)} and ${num(T.newyorker)}), Indie Next picks (${num(T.indienext)}), and eight weeks of Indie Bestsellers. Click a column to sort, a row for its laurels.</span></div>`;
+  const cols = [['rank', '#', 'num'], ['short', 'Imprint', ''], ['prizes', 'Prize pts', 'num'], ['pulitzer', 'Pulitzer pts', 'num'], ['wins', 'Wins', 'num'], ['nyrb', 'NYRB', 'num'], ['nyer', 'New Yorker', 'num'], ['nxt', 'Indie Next', 'num'], ['sell', 'Selling', 'num'], ['n', 'Forthcoming', 'num']];
+  const rows = D.imprints.filter(i => i.roster);
+  const mx = {}; for (const c of ['prizes', 'pulitzer', 'nyrb', 'nyer', 'nxt', 'sell']) mx[c] = Math.max(1, ...rows.map(r => r[c]));
+  const ps = S.pubSort;
+  rows.sort((a, b) => { let va = a[ps.key], vb = b[ps.key]; if (ps.key === 'rank') { va = va || 999; vb = vb || 999; } if (typeof va === 'string') return ps.dir * va.localeCompare(vb); return ps.dir * ((va || 0) - (vb || 0)); });
+  const bar = (v, c) => `<span class="hbar" style="width:${Math.round(70 * v / mx[c])}px"></span>${v || '<span class="off">–</span>'}`;
+  h += `<div class="tblwrap"><table class="tb"><thead><tr>${cols.map(([k, l, c]) => `<th class="${c}" data-sort="${k}"${ps.key === k ? ` aria-sort="${ps.dir === 1 ? 'ascending' : 'descending'}"` : ''}>${l}</th>`).join('')}</tr></thead><tbody>`;
+  for (const r of rows) {
+    h += `<tr class="clk" data-pubrow="${r.key}"><td class="num">${r.rank || '–'}</td><td><span class="dot" style="background:${gcolor(r.group)}"></span> ${esc(r.short)} <span class="small">${esc(r.parent !== r.name ? r.parent : '')}</span></td><td class="num">${bar(r.prizes, 'prizes')}</td><td class="num">${bar(r.pulitzer, 'pulitzer')}</td><td class="num">${r.wins || '–'}</td><td class="num">${bar(r.nyrb, 'nyrb')}</td><td class="num">${bar(r.nyer, 'nyer')}</td><td class="num">${bar(r.nxt, 'nxt')}</td><td class="num">${bar(r.sell, 'sell')}</td><td class="num">${r.n || '–'}</td></tr>`;
+    if (S.pubOpen === r.key) {
+      h += `<tr class="detail"><td colspan="10"><div class="small" style="padding:8px 4px 0"><b style="color:var(--ink)">${esc(r.name)}</b>${r.founded ? ` · founded ${r.founded}` : ''} · Pulitzer ${r.pw} won / ${r.pf} finalist · NBA ${r.nbaw} / ${r.nbaf} / ${r.nbal} longlisted · NBCC ${r.nbccw} / ${r.nbccf}</div>`;
+      h += r.laurels.length ? `<div class="laurels">${r.laurels.map(l => `<div>${l[3] === 'winner' ? '★ ' : ''}<b>${esc(l[4])}</b>, ${esc(l[5])}: ${esc(l[0])} ${esc(l[1])} ${l[3]} ${l[2]}</div>`).join('')}</div>` : '<div class="small" style="padding:8px 4px">No wins or finalist places since 2006.</div>';
+      h += `<div style="padding:0 4px 10px;display:flex;gap:8px">${r.n ? `<button class="btn" data-browse-imp="${r.key}">Browse ${num(r.n)} titles</button>` : ''}<a class="btn" href="${esc(r.site)}" target="_blank" rel="noopener">Publisher’s site ↗</a></div></td></tr>`;
+    }
+  }
+  h += '</tbody></table></div></div>';
+  $('content').innerHTML = h;
+}
+
+// ------------------------------------------------------------- my list
+function renderMyList() {
+  const list = [...S.saved].map(k => BYKEY[k]).filter(Boolean).sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'));
+  let h = `<div class="wrap"><p class="intro">Titles you have added from any sell sheet. The list stays in this browser on this computer.</p>`;
+  if (!list.length) {
+    h += `<div class="empty"><h3>Nothing on your list yet</h3><p>Open any title and choose “Add to my list”. Try the Most pushed view for a start.</p><button class="btn primary" data-view="pushed">See the most pushed</button></div></div>`;
+    $('content').innerHTML = h; return;
+  }
+  h += `<div class="ctrl"><button class="btn" id="copylist">Copy the list as text</button><span class="small" id="copymsg"></span></div><div class="lb">`;
+  list.forEach((b, i) => { h += `<button class="lbrow" data-key="${esc(b.k)}" aria-selected="${S.sel === b.k}"><span class="rk">${i + 1}</span>${jacket(b, 36)}<span><span class="t">${esc(b.t)}</span><span class="a"> · ${esc(b.a)}</span><div class="a">${esc(b.imp.short)} · ${esc(fmtDate(b.d))}</div></span><span></span><span class="sc">${b.re ? '' : b.p}</span></button>`; });
+  h += '</div><textarea id="listtext" class="sr" aria-hidden="true"></textarea></div>';
+  $('content').innerHTML = h;
+}
+
+// ------------------------------------------------------------- about
+function renderAbout() {
+  const M = META;
+  const sig = BOOKS.filter(b => !b.re);
+  let h = `<div class="wrap"><div class="prose">
+  <div class="stats">
+    <div class="stat"><b>${num(M.n)}</b><span>titles, ${num(M.n_out)} of them published since ${esc(PREVLBL)}</span></div>
+    <div class="stat"><b>${num(D.imprints.filter(i => i.roster && i.n).length)}</b><span>imprints with lists</span></div>
+    <div class="stat"><b>${num(M.n_quotes)}</b><span>blurbs &amp; reviews</span></div>
+    <div class="stat"><b>${num(sig.filter(b => b.bz.length).length)}</b><span>on an anticipated or trade list</span></div>
+    <div class="stat"><b>${num(sig.filter(b => b.sb.length).length)}</b><span>with starred reviews</span></div>
+    <div class="stat"><b>${num(M.n_jackets)}</b><span>jackets</span></div>
+  </div>
+  <h2>What this is</h2>
+  <p>The coming season of serious American publishing in one place: every title the houses that win the prizes have announced, with their own jacket copy, every blurb and review they print, the author’s record in the prize lists and review pages, and an itemised count of how hard each book is being pushed. Refreshed ${esc(fmtDate(M.generated))}; the previous build was ${esc(fmtDate(PREV))}, and the What’s new view lists every difference.</p>
+  <h2>How to search</h2>
+  <p>Type anything: words match titles, authors, series, subjects and themes, the jacket copy, the blurbers’ names and the reviews, and the best matches rise when you sort by “Best match”. Narrow it with prefixes: <code>by:</code> author, <code>pub:</code> publisher or imprint, <code>blurb:</code> who blurbed it, <code>subject:</code> or <code>theme:</code>, <code>title:</code>, <code>isbn:</code>. Put a phrase in quotes and exclude with a minus: <code>"civil rights" -memoir pub:knopf</code>. The dropdowns give the quick cuts (publisher, month, subject, theme); the panel on the left gives every facet with live counts, and choices within a facet combine with “or”, across facets with “and”.</p>
+  <h2>Subjects and themes</h2>
+  <p>Subjects are two-level (“History › United States”, “Fiction › Crime &amp; mystery”), read from each house’s own categories, which arrive in four vocabularies (BISAC codes, BISAC names, PRH’s own headings, bare headings). Themes are tags found in the title, subtitle, the house’s keywords and the jacket copy: periods (“World War II”, “Cold War”), places, subjects (“AI &amp; technology”, “Climate &amp; environment”), and how the book is made (“Debut”, “In translation”, “Essays”). A theme mentioned once in passing does not count; it has to name the book or carry the copy.</p>
+  <h2>The push score</h2>
+  <table><tr><th>Signal</th><th>Points</th></tr>
+  <tr><td>Each author blurb (up to five)</td><td>3</td></tr><tr><td>Each blurb from a prize-listed writer (up to three)</td><td>2</td></tr>
+  <tr><td>In the publisher’s fall announcements to Publishers Weekly</td><td>3</td></tr><tr><td>PRH library spotlight list (more than one: +2)</td><td>4</td></tr>
+  <tr><td>Advance orders in PRH’s feed (modest / solid / large / very large)</td><td>2 / 4 / 7 / 10</td></tr><tr><td>Author on tour (PRH)</td><td>3</td></tr><tr><td>Lead title of its imprint’s month</td><td>3</td></tr>
+  <tr><td>Publishers Weekly Top 10 for the season</td><td>8</td></tr><tr><td>Each critics’ anticipated list (up to six)</td><td>6</td></tr><tr><td>Each readers’ list (up to three)</td><td>2</td></tr><tr><td>Each starred trade review (up to four)</td><td>4</td></tr><tr><td>Indie Next pick for this book</td><td>8</td></tr><tr><td>Each early review quoted (up to five)</td><td>1</td></tr>
+  <tr><td>Author a prize winner / finalist</td><td>5 / 3</td></tr><tr><td>Author on a 2026 NBA longlist</td><td>3</td></tr><tr><td>Author reviewed by the NYRB or New Yorker</td><td>2</td></tr><tr><td>Bestselling author (publisher’s flag) / earlier Indie Next pick</td><td>2 / 1</td></tr></table>
+  <p>The score is a sum, not a model, so it can always be read back. It favours books whose publishers print their praise early, and PRH books carry three signals (tour, advance orders, library spotlights) that no other house exposes, so compare within a house as well as across. “Advance orders” is PRH’s public feed reporting net inventory below zero before publication: copies ordered beyond stock. Reissues are not scored.</p>
+  <h2>Where the lists come from</h2>
+  <table><tr><th>Source</th><th>Titles</th></tr>${M.sources.map(s => `<tr><td>${esc(s[1])}</td><td class="num">${num(s[2])}</td></tr>`).join('')}</table>
+  <p>Penguin Random House’s coming-soon feed stops ninety days out; its works sitemaps, which robots.txt allowed again by 5 October, date the whole announced season, which is how Knopf went from 18 forthcoming titles to 74. Simon &amp; Schuster’s book pages turn away scripts, but every page carries a Buy button wired to S&amp;S’s own Shopify shop, whose public Storefront API lists each title with its imprint and scheduled date; blurbs come from the book pages, read slowly. Norton’s search proxy is now disallowed by its robots.txt, so Norton is read from its sitemap and book pages. Macmillan had re-indexed some of FSG’s lead titles as e-book only; the harvester follows the e-book to its hardcover.</p>
+  <h2>Caveats</h2>
+  <ul>
+    <li>Graywolf’s site still lists only published books and New Directions and Bloomsbury have no readable list, so three prize houses are missing despite their records.</li>
+    <li>Author matching to prize lists and review logs is by name; a common name can borrow another writer’s record. The record always shows its titles.</li>
+    <li>Reissues are flagged by rule (a paperback dressed in last year’s notices, a title already in the author’s prize history) and hidden unless you ask for them.</li>
+    <li>The anticipated lists are matched by title and surname. A short title by a common surname can miss or, rarely, mismatch.</li>
+  </ul>
+  <h2>Who blurbs the most this season</h2>
+  <div class="blurbers">${M.blurbers.map(([w, n]) => `<button data-blurber="${esc(w)}">${esc(w)}<b>${n}</b></button>`).join('')}</div>
+  <h2>Keyboard</h2>
+  <p><code>/</code> search · <code>j</code> / <code>k</code> next and previous title · <code>s</code> add to my list · <code>Esc</code> close the sell sheet on a narrow screen.</p>
+  <p class="small">Data belongs to the publishers, prize bodies and outlets cited, and is reproduced for reading and search.</p>
+  </div></div>`;
+  $('content').innerHTML = h;
+}
+
+// ------------------------------------------------------------- shell
+const WIDE = new Set(['calendar', 'catalogs', 'about']);
+const RAIL = new Set(['browse', 'pushed', 'new', 'mylist']);
+function setView(v, push) {
+  if (!['browse', 'pushed', 'calendar', 'new', 'catalogs', 'mylist', 'about'].includes(v)) v = 'browse';
+  S.view = v;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  document.body.classList.toggle('wide', WIDE.has(v));
+  document.body.classList.toggle('norail', !RAIL.has(v) || v === 'new' || v === 'mylist');
+  $('finder').hidden = v === 'catalogs' || v === 'about' || v === 'new' || v === 'mylist';
+  if (push !== false) { try { history.replaceState(null, '', '#' + v); } catch (e) { /* ignore */ } }
+  $('content').scrollTop = 0;
+  refresh();
+}
+function refresh() {
+  BASE = null;
+  renderFinder();
+  if (!document.body.classList.contains('norail')) renderRail();
+  ({browse: renderBrowse, pushed: renderPushed, calendar: renderCalendar, new: renderNew, catalogs: renderCatalogs, mylist: renderMyList, about: renderAbout}[S.view])();
+  $('savedcount').textContent = S.saved.size ? '(' + S.saved.size + ')' : '';
+  const dek = $('dek');
+  dek.innerHTML = `<b>${num(BOOKS.filter(b => !b.out && !b.re).length)}</b> forthcoming titles from <b>${D.imprints.filter(i => i.roster && i.n).length}</b> imprints, ${num(META.n_quotes)} blurbs and reviews · refreshed ${esc(fmtDate(TODAY))}, last build ${esc(fmtDate(PREV))}`;
+}
+function select(key, open) {
+  S.sel = key;
+  renderPane();
+  document.querySelectorAll('[data-key]').forEach(r => { if (r.hasAttribute('aria-selected')) r.setAttribute('aria-selected', String(r.dataset.key === key)); });
+  if (open) $('pane').classList.add('open');
+}
+function goBrowse() { S.limit = 150; if (S.view !== 'browse') setView('browse'); else refresh(); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-view],tr[data-browse-imp],tr[data-golist],tr[data-pubrow],[data-sort]');
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.view) { e.preventDefault(); setView(ds.view); return; }
+  if ('genre' in ds && t.classList.contains('chip')) { setFacet('genre', ds.genre ? [ds.genre] : null); S.limit = 150; refresh(); return; }
+  if (ds.f) { toggleFacet(ds.f, ds.v); S.limit = 150; refresh(); return; }
+  if (ds.unf) { toggleFacet(ds.unf, ds.v); refresh(); return; }
+  if ('clearq' in ds) { S.q = ''; $('q').value = ''; if (S.sort === 'relevance') S.sort = 'date'; refresh(); return; }
+  if ('clearall' in ds) { S.q = ''; $('q').value = ''; S.F = {}; if (S.sort === 'relevance') S.sort = 'date'; refresh(); return; }
+  if (ds.more) { S.railMore[ds.more] = !S.railMore[ds.more]; renderRail(); return; }
+  if ('moreRows' in ds) { S.limit += 300; renderBrowse(); return; }
+  if (ds.layout) { S.layout = ds.layout; persist(); renderBrowse(); return; }
+  if (ds.pgroup) { S.pushGroup = ds.pgroup; S.pushN = ds.pgroup === 'all' ? 100 : 10; renderPushed(); return; }
+  if (ds.pn) { S.pushN = +ds.pn; renderPushed(); return; }
+  if (ds.save) { if (S.saved.has(ds.save)) S.saved.delete(ds.save); else S.saved.add(ds.save); persist(); renderPane(); $('savedcount').textContent = S.saved.size ? '(' + S.saved.size + ')' : ''; if (S.view === 'mylist') renderMyList(); return; }
+  if (ds.gotoSubject) { S.F = {}; setFacet('subject', [ds.gotoSubject]); goBrowse(); return; }
+  if (ds.gotoTheme) { S.F = {}; setFacet('theme', [ds.gotoTheme]); goBrowse(); return; }
+  if (ds.gochange) { S.F = {}; S.q = ''; $('q').value = ''; setFacet('change', [ds.gochange]); S.sort = 'push'; persist(); goBrowse(); return; }
+  if (ds.jump) { const el = document.getElementById(ds.jump); if (el) el.scrollIntoView({behavior: 'smooth'}); return; }
+  if (ds.golist) { if (e.target.closest('a')) return; S.F = {}; setFacet('list', [ds.golist]); goBrowse(); return; }
+  if (ds.browseImp) { if (e.target.closest('a')) return; S.F = {}; setFacet('pub', ['i:' + ds.browseImp]); goBrowse(); return; }
+  if (ds.pubrow) { S.pubOpen = S.pubOpen === ds.pubrow ? null : ds.pubrow; renderCatalogs(); return; }
+  if (ds.sort && t.tagName === 'TH') { const k = ds.sort; S.pubSort = {key: k, dir: S.pubSort.key === k ? -S.pubSort.dir : (k === 'rank' || k === 'short' ? 1 : -1)}; renderCatalogs(); return; }
+  if (ds.blurber) { S.F = {}; S.q = 'blurb:"' + ds.blurber + '"'; $('q').value = S.q; goBrowse(); return; }
+  if ('calAll' in ds) { setFacet('pub', null); setFacet('month', null); goBrowse(); return; }
+  if (ds.calM) { setFacet('pub', null); setFacet('month', ds.calM === 'later' ? META.months.filter(m => m > '2027-12') : [ds.calM]); goBrowse(); return; }
+  if (ds.calR) { setFacet('pub', [ds.calR]); setFacet('month', ds.calC ? (ds.calC === 'later' ? META.months.filter(m => m > '2027-12') : [ds.calC]) : null); goBrowse(); return; }
+  if (ds.key) { select(ds.key, true); return; }
+  if (t.id === 'closepane') { $('pane').classList.remove('open'); return; }
+  if (t.id === 'railbtn') { $('rail').classList.toggle('open'); return; }
+  if (t.id === 'copylist') {
+    const list = [...S.saved].map(k => BYKEY[k]).filter(Boolean).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
+    const txt = list.map(b => `${b.t}${b.s ? ': ' + b.s : ''}, ${b.a} (${b.imp.short}, ${fmtDate(b.d)}) ISBN ${b.isbn}`).join('\n');
+    const done = ok => { $('copymsg').textContent = ok ? `Copied ${list.length} titles.` : 'Copy was blocked here; the list is selected below, press Ctrl+C.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), () => { const ta = $('listtext'); ta.classList.remove('sr'); ta.value = txt; ta.style.cssText = 'width:100%;height:160px;margin-top:10px'; ta.select(); done(false); });
+    else done(false);
+  }
+});
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'sel-pub') { setFacet('pub', e.target.value ? [e.target.value] : null); S.limit = 150; refresh(); }
+  else if (id === 'sel-month') { setFacet('month', e.target.value ? [e.target.value] : null); S.limit = 150; refresh(); }
+  else if (id === 'sel-subject') { setFacet('subject', e.target.value ? [e.target.value] : null); S.limit = 150; refresh(); }
+  else if (id === 'sel-theme') { setFacet('theme', e.target.value ? [e.target.value] : null); S.limit = 150; refresh(); }
+  else if (id === 'sel-sort') { S.sort = e.target.value; persist(); refresh(); }
+  else if (id === 'scope') { S.scope = e.target.value; refresh(); }
+  else if (id === 'reissues') { S.reissues = e.target.checked; persist(); refresh(); }
+});
+let qt;
+$('q').addEventListener('input', e => {
+  clearTimeout(qt);
+  qt = setTimeout(() => {
+    const had = searchState().active;
+    S.q = e.target.value.trim(); S.limit = 150;
+    const now = parseQuery(S.q).length > 0;
+    if (now && !had) S.sortBefore = S.sort, S.sort = 'relevance';
+    if (!now && S.sort === 'relevance') S.sort = S.sortBefore || 'date';
+    if (!['browse', 'pushed', 'calendar'].includes(S.view)) setView('browse'); else refresh();
+  }, 160);
+});
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); $('q').focus(); return; }
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { if (e.key === 'Escape') document.activeElement.blur(); return; }
+  if (e.key === 'Escape') { $('pane').classList.remove('open'); $('rail').classList.remove('open'); return; }
+  if (e.key === 's' && S.sel) { if (S.saved.has(S.sel)) S.saved.delete(S.sel); else S.saved.add(S.sel); persist(); renderPane(); $('savedcount').textContent = S.saved.size ? '(' + S.saved.size + ')' : ''; return; }
+  if (e.key === 'j' || e.key === 'k') {
+    const keys = [...$('content').querySelectorAll('[data-key]')].map(r => r.dataset.key);
+    if (!keys.length) return;
+    let i = keys.indexOf(S.sel);
+    i = e.key === 'j' ? Math.min(keys.length - 1, i + 1) : Math.max(0, i - 1);
+    select(keys[i], false);
+    const row = $('content').querySelector(`[data-key="${CSS.escape(keys[i])}"]`);
+    if (row) row.scrollIntoView({block: 'nearest'});
+  }
+});
+
+// ------------------------------------------------------------- start
+const start = (location.hash || '').replace('#', '');
+setView(['browse', 'pushed', 'calendar', 'new', 'catalogs', 'mylist', 'about'].includes(start) ? start : 'browse', false);
+const first = sorted(filtered()).find(b => b.pick && !b.out) || BOOKS.slice().sort((a, b) => b.p - a.p)[0];
+if (first) select(first.k, false);
+}
+// The offline copy defines window.FRONTLIST from frontlist-data.js; the published page fetches the same data as JSON.
+if (window.FRONTLIST) main();
+else {
+  $('content').innerHTML = '<div class="empty"><h3>Loading the catalogue…</h3></div>';
+  fetch('frontlist-data.json').then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(d => { window.FRONTLIST = d; main(); })
+    .catch(() => main());
+}
+})();
+
+</script>
+
+</body>
+</html>

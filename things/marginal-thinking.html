@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why One More Changed Economics</title>
+<style>
+:root{
+  --bg:#fbfaf6; --card:#ffffff; --stage:#f6f4ee; --ink:#1f2328; --muted:#5b6069; --line:#dedad0;
+  --accent:#c2562f; --accent-ink:#9a3f1f; --focus:#2f6fb5;
+  --yellow:#FCD561; --green:#78AD6C; --blue:#5EAAD4; --red:#D45E5E; --grey:#b9b4a8; --stroke:#555555;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
+header,main>section,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:40px}
+h1{font:700 clamp(28px,5vw,42px)/1.15 var(--sans);letter-spacing:-.01em;margin:0 0 12px}
+h2{font:700 24px/1.25 var(--sans);margin:48px 0 8px}
+.lede{font-size:20px;color:var(--muted);margin:0 0 8px}
+.key{border-left:4px solid var(--accent);background:#fff7f2;padding:10px 14px;margin:20px 0;font-size:18px}
+.key b{color:var(--accent-ink)}
+p{margin:0 0 14px}
+.fig{max-width:980px;margin:18px auto 6px;padding:0;position:relative}
+main>section .fig{margin-left:calc(min(0px, (760px - 980px)/2));margin-right:calc(min(0px, (760px - 980px)/2))}
+@media (max-width:1012px){main>section .fig{margin-left:0;margin-right:0}}
+.stage{position:relative;width:100%;aspect-ratio:var(--ar,16 / 9);background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.stage canvas.grab{cursor:grab;touch-action:none}
+.stage canvas.grab:active{cursor:grabbing}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px/1 var(--sans);color:#fff;background:rgba(31,35,40,.72);padding:7px 12px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.hint.gone{opacity:0}
+.bar,.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:14px/1.3 var(--sans);margin-top:8px}
+.ctrls{margin-top:6px}
+.btn{font:600 14px/1 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px}
+.btn:hover{border-color:#bdb6a6}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn.play{min-width:84px}
+.btn.rec{color:var(--accent-ink)}
+.scrub{flex:1 1 160px;min-width:120px}
+.bar select{font:14px var(--sans);padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:36px}
+.ctl{display:flex;align-items:center;gap:8px;flex:1 1 230px}
+.ctl .lab{font-weight:600;white-space:nowrap}
+.ctl input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.ctl output{min-width:4.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ctl.tog{flex:0 1 auto;cursor:pointer}
+.ctl.tog input{width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{font:600 14px/1 var(--sans);border:0;background:none;padding:9px 11px;cursor:pointer;color:var(--ink);min-height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range].scrub{accent-color:var(--ink)}
+.notes{font-size:16.5px;line-height:1.55;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0 8px}
+.notes p{margin:0 0 6px}.notes p:last-child{margin:0}
+.notes .tag{font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-right:6px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent-ink)}
+.clip{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.clip>div{background:var(--card);border-radius:12px;padding:14px;max-width:min(92vw,760px);font:15px/1.4 var(--sans)}
+.clip video{width:100%;border-radius:8px;background:var(--stage);display:block;margin-bottom:10px}
+.clip a{color:var(--accent-ink);font-weight:700}
+footer{color:var(--muted);font-size:15px;padding-top:30px;padding-bottom:60px}
+.brk{display:none}
+@media (max-width:560px){body{font-size:17px}.ctl{flex-basis:100%}.notes{font-size:16px}
+  .stage{aspect-ratio:var(--ar-s,1 / 1)}.brk{display:block;flex-basis:100%;height:0}.scrub{flex:1 1 50px;min-width:50px}}
+</style>
+</head>
+<body>
+<style>
+.tl{display:flex;gap:0;margin:18px 0 6px;font:14px/1.35 var(--sans);overflow-x:auto;padding-bottom:6px}
+.tl div{flex:1 0 110px;border-top:4px solid var(--grey);padding:8px 8px 0 0;position:relative}
+.tl div::before{content:"";position:absolute;top:-9px;left:0;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--grey)}
+.tl div.rev{border-top-color:var(--accent)}.tl div.rev::before{border-color:var(--accent);background:#fff7f2}
+.tl b{display:block;font-size:16px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font:15px/1.3 var(--sans);margin:12px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:3px;border:1px solid #555}
+.crit{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}
+.crit h3{font:700 17px/1.3 var(--sans);margin:0 0 4px}
+.crit p{margin:0;font-size:16.5px}
+ul.today{padding-left:20px}ul.today li{margin-bottom:8px}
+</style>
+<header>
+  <h1>Why “one more” changed economics</h1>
+  <p class="lede">The marginal revolution, shown with glasses of water, diamonds, pearl divers and a lemonade stand. Every picture runs the real rule, and you can pause it, scrub it and change it.</p>
+  <p class="key"><b>The key:</b> what something is worth is decided by <b>the next one</b>: the next glass of water, the next diamond, the next hour of work. It is not decided by how much good the thing does in total, and it is not decided by how many hours of work went into making it.</p>
+  <div class="legend">
+    <span><i style="background:#FCD561"></i>yellow square = 1 unit of happiness</span>
+    <span><i style="background:#ec9b8f"></i>red = what it costs</span>
+    <span><i style="background:#8cc47e"></i>green = money you keep</span>
+    <span><i style="background:#7dbde3"></i>blue = water</span>
+  </div>
+  <p style="font-size:16px;color:var(--muted)">How to read the pictures: <b>taller means more</b>. Things happen <b>left to right</b>. You can <b>count squares</b> instead of reading numbers. The orange tag always points at “the margin”, which means the next one.</p>
+</header>
+<main>
+<section>
+  <h2>0 · A puzzle nobody could solve for 100 years</h2>
+  <p>In 1776 Adam Smith pointed out something strange. <b>Water</b> keeps you alive, and it is almost free. <b>Diamonds</b> are useless for living, and they cost a fortune. How can the most useful thing be the cheapest?</p>
+  <p>Smith, and the economists after him, tried to answer it with <b>work</b>. Their idea was that a thing is worth the labor it takes to make it. Diamonds are hard to dig up, so they cost a lot. Karl Marx built his whole theory on that idea. Then, in 1871, three people in three different countries found a better answer, each working alone.</p>
+  <div class="tl">
+    <div><b>1776</b>Adam Smith asks the water and diamond puzzle</div>
+    <div><b>1817</b>David Ricardo: value comes from labor</div>
+    <div><b>1867</b>Marx, <i>Capital</i>: labor time is value</div>
+    <div class="rev"><b>1871</b>Jevons (England) and Menger (Austria): it's the margin</div>
+    <div class="rev"><b>1874</b>Walras (Switzerland): the same idea, in equations</div>
+    <div class="rev"><b>1890</b>Marshall: the scissors (figure 5)</div>
+  </div>
+</section>
+
+<section>
+  <h2>1 · The tenth glass isn't worth the first</h2>
+  <p>Begin with one thirsty person. Eight glasses of water arrive one at a time. Each yellow column shows how much happiness <b>that one glass</b> adds.</p>
+  <div class="fig" id="thirst"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the columns get shorter. Glass 1 gives 10 squares and glass 2 gives <span class="num" data-read="thirst.second">7</span>. By glass 5 it's just <span class="num" data-read="thirst.fifth">1</span>. The <b>total</b> tower on the right still grows, but more and more slowly.</p>
+    <p><span class="tag">Try</span>slide <b>How thirsty</b> up to “desert hike”. Every glass is worth more and the columns shrink more slowly. Slide it down to “a little” and you are full after three glasses.</p>
+    <p><span class="tag">Why</span>you use the first glass for the most important thing, which is not passing out. You use each extra glass for something less important. This is called <b>diminishing marginal utility</b>. Said simply, each extra one is worth less to you than the one before. “Marginal” just means <b>the next one, at the edge</b>.</p>
+  </div>
+</section>
+
+<section>
+  <h2>2 · Water and diamonds, solved</h2>
+  <p>Now picture two piles side by side. There's one bar for each glass of water and one bar for each diamond, sorted from most useful to least useful. The coloured bars are the ones that exist. <b>The price is the height of the next bar</b>, the one with the orange outline.</p>
+  <div class="fig" id="paradox"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the orange tag drop as more water fills in. With 40 glasses around, the next one is worth only <span class="num" data-read="paradox.wprice">$0.03</span>. With only 3 diamonds around, the next diamond is worth <span class="num" data-read="paradox.gprice">$31</span>.</p>
+    <p><span class="tag">Try</span>drag <b>Glasses of water around</b> down to 2. You're in a desert now, and the next glass of water costs more than a diamond. Then give the world 40 diamonds and watch diamonds become cheap.</p>
+    <p><span class="tag">Why</span>look at the totals. All the water together is worth <span class="num" data-read="paradox.wtotal">551</span> and all the diamonds together only <span class="num" data-read="paradox.gtotal">111</span>, so water really is more useful. But nobody buys “all the water in the world”. You only ever buy <b>one more</b> glass, and when water is everywhere, one more glass is worth almost nothing. Smith compared <b>totals</b>. Prices come from <b>the margin</b>. That's the whole puzzle solved.</p>
+  </div>
+</section>
+
+<section>
+  <h2>3 · Marx's idea, and the pearl divers</h2>
+  <p>Marx's theory (the <b>labor theory of value</b>) says something is worth the hours of work it takes, on average, to make it. Marx called this “socially necessary labor time.” He used the theory to argue that bosses get rich by keeping part of the value that workers create.</p>
+  <p>Part of it is true. Things that get easier to make do get cheaper. But a writer named Richard Whately turned the idea around in 1831. He said pearls don't fetch a high price because people dive for them. People dive for them <b>because</b> they fetch a high price.</p>
+  <div class="fig" id="pearls"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the green dashed line, which is the price a pearl sells for. Every diver whose red bar is <b>under</b> the line jumps in. Right now <span class="num" data-read="pearls.divers">5</span> divers are working.</p>
+    <p><span class="tag">Try</span>drag the price to $0 and every diver stops. Drag it to $100 and they all dive. Then press <b>Mud pies</b>. Ten hours of work went into the pie, and it sells for nothing.</p>
+    <p><span class="tag">Why</span>the arrow points the opposite way from Marx. People <b>want</b> pearls, so pearls have a price, and the price decides <b>how much work</b> is worth doing. The work doesn't create the value. The value pulls the work in. Each red bar is a diver's “one more”: what it takes to get that one person into the water. That's why the most nervous divers only jump in when the price is high.</p>
+  </div>
+  <p><b>To be fair to Marx:</b> he knew about mud pies. He wrote that a thing has to be useful before it can have value at all. But the marginalists asked the next question: <i>how</i> useful, and useful <i>for the next one</i>? Once you ask that, usefulness and scarcity decide the price, and labor is just one of the costs. Think of a painting by a dead artist, a 1960s bottle of wine sitting in a cellar, or a plot of land. None of them needs any more work, yet their prices go up and down. In 1896 the Austrian economist Eugen von Böhm-Bawerk wrote a famous book making this case against Marx. Marx's defenders still argue back, mostly by saying his theory was about who has power over profits, not about everyday prices.</p>
+</section>
+
+<section>
+  <h2>4 · The one-more rule</h2>
+  <p>Marginal thinking isn't only about prices. It's a way to make <b>any</b> decision: compare the next step's benefit with the next step's cost. Here's a lemonade stand. Every extra cup costs a bit more to make, because the cheap lemons run out and you get tired.</p>
+  <div class="fig" id="stand"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>each red bar (what that cup costs) against the green line (what it sells for). Below the line, the green part is money you keep. The best plan is to stop at <span class="num" data-read="stand.cups">5</span> cups and keep <span class="num" data-read="stand.best">$7.50</span>.</p>
+    <p><span class="tag">Try</span>turn on <b>Use the “average cost” rule</b>. With this rule you keep going as long as your <i>average</i> cup is cheaper than the price. You make <span class="num" data-read="stand.avgcups">10</span> cups, the last ones turn red (each loses money), and your profit falls to <span class="num" data-read="stand.avgprofit">$2.50</span>. You do twice the work for a third of the money.</p>
+    <p><span class="tag">Why</span>the average hides the bad news. The cheap early cups make the average look fine while each new cup is losing money. Only <b>the next cup's cost</b> tells you whether to make the next cup. Keep going while one more helps, and stop when one more hurts.</p>
+  </div>
+</section>
+
+<section>
+  <h2>5 · Both blades of the scissors</h2>
+  <p>So does cost matter at all? Yes. In 1890 Alfred Marshall settled the fight with a picture. He said that asking whether wanting or cost sets the price is like asking which blade of a pair of scissors does the cutting. It takes both blades.</p>
+  <div class="fig" id="scissors"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the pairs light up from left to right. Blue is what a buyer will pay for <b>one more</b> cup, so the blue bars fall. Red is what a seller needs to make <b>one more</b>, so the red bars rise. A deal happens while blue is taller than red. Here <span class="num" data-read="scissors.n">6</span> cups sell at about <span class="num" data-read="scissors.price">$5</span>.</p>
+    <p><span class="tag">Try</span>turn on <b>Heat wave</b>. Buyers want lemonade more, the blue staircase goes up, and more cups get sold at a higher price. Now make <b>lemons pricier</b> instead. The red staircase goes up, fewer cups sell, and the price rises.</p>
+    <p><span class="tag">Why</span>this is where labor and cost come back in, but at <b>the margin</b>. What matters is the cost of the <i>last</i> cup worth making, not the average hours. The blue staircase is the <b>demand curve</b> and the red one is the <b>supply curve</b>. Every economics textbook today is built from these two marginal staircases.</p>
+  </div>
+</section>
+
+<section>
+  <h2>6 · Where marginal thinking goes wrong</h2>
+  <p>The biggest criticism uses marginal thinking's own tools. Here, glasses of water go to whoever bids the most. Ana and Ben get the same happiness from each glass. But Ana is rich, so a dollar means little to her and she happily bids many of them. Ben's dollars are precious.</p>
+  <div class="fig" id="votes"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the last glasses. Ana's water for her plants and her car (the red words) outbids Ben's thirst. Ben ends up with <span class="num" data-read="votes.ben">1</span> glass and Ana with <span class="num" data-read="votes.ana">7</span>.</p>
+    <p><span class="tag">Try</span>slide <b>Ana is richer by</b> down to “same”. Now they split the glasses 4 and 4, and total happiness rises from <span class="num" data-read="votes.joy">39</span> to 50.</p>
+    <p><span class="tag">Why</span>the market follows <b>dollars</b>, not need. Marginal thinking explains prices very well. It doesn't tell you whether the starting split of money was fair. That's a separate question, and it's the one Marx cared about most.</p>
+  </div>
+  <p>Other fair criticisms:</p>
+  <div class="crit"><h3>People aren't calculators</h3><p>Real people don't weigh “one more” carefully. They keep watching a bad movie because they already paid for the ticket, they fear losing $10 more than they enjoy winning $10, and they follow habits. A whole field, behavioral economics (Kahneman and Tversky), grew out of this.</p></div>
+  <div class="crit"><h3>Many choices come in lumps</h3><p>You can't buy 0.3 of a car or take 0.4 of a job. For big all-or-nothing choices, “one more tiny bit” is a poor fit.</p></div>
+  <div class="crit"><h3>Markets don't always settle smoothly</h3><p>In the Great Depression, millions of people wanted to work and couldn't find jobs. The neat “price settles where the staircases cross” picture failed. John Maynard Keynes argued that a whole economy can get stuck.</p></div>
+  <div class="crit"><h3>The capital argument</h3><p>In the 1960s, economists in Cambridge, England (Joan Robinson, Piero Sraffa) showed a hole in the theory. You can't measure “one more unit of machines” without already knowing prices, and prices are what you were trying to explain. Most economists today accept that point and keep using marginal thinking anyway.</p></div>
+</section>
+
+<section>
+  <h2>7 · Why it still matters every day</h2>
+  <ul class="today">
+    <li><b>Tax brackets.</b> A raise can never lower your take-home pay, because the higher tax rate applies only to the <b>extra</b> dollars, the marginal ones. Many people get this wrong.</li>
+    <li><b>Sunk costs.</b> Money you've already spent and can't get back isn't at the margin. Should you finish a bad meal because you paid for it? Ask only whether the next bite helps you.</li>
+    <li><b>Surge pricing.</b> When it rains, Uber's price rises until enough drivers decide one more ride is worth it. These are the pearl divers again.</li>
+    <li><b>Free digital copies.</b> Making one more copy of a song or an app costs almost nothing, which is why so much of the internet is free and is paid for by ads.</li>
+    <li><b>Studying, exercise, work.</b> The fourth hour of studying tonight helps less than the first. Stop when one more hour helps you less than sleep would.</li>
+  </ul>
+</section>
+</main>
+<footer>Numbers in the pictures are made up to keep the counting simple. The ideas come from Adam Smith (<i>The Wealth of Nations</i>, 1776), Karl Marx (<i>Capital</i>, 1867), William Stanley Jevons (<i>The Theory of Political Economy</i>, 1871), Carl Menger (<i>Principles of Economics</i>, 1871), Léon Walras (1874), Richard Whately (1831), Eugen von Böhm-Bawerk (<i>Karl Marx and the Close of His System</i>, 1896) and Alfred Marshall (<i>Principles of Economics</i>, 1890).</footer>
+
+<script>
+/* ===================== SHOW ENGINE (shared; don't fork per page) =====================
+ Show.figure('#id', {
+   aspect:'16 / 9', aspectPhone:'1 / 1', duration:6, loop:true, autoplay:true, hint:'Drag to rotate',
+   camera:{yaw,pitch,dist,span,spanPhone,target}, // enables 3D orbit-on-drag (s.cam); span = world units across
+   controls:[{type:'slider',key,label,min,max,step,value,fmt},
+             {type:'toggle',key,label,value},
+             {type:'choice',key,label,options:[[value,label],...],value},
+             {type:'button',label,action(s)}],
+   readouts:{name: s => '1.23'},               // fills <span data-read="id.name">
+   advance(s, dt){},                           // called with SIGNED dt on play/step/scrub: integrate angles here
+   step(s, h){},                               // fixed-step simulation (no scrubber, adds Reset)
+   reset(s){},                                 // initial state for sims
+   draw(ctx, s){},                             // pure: s.t, s.p (0..1), s.w, s.h, s.params, s.cam
+   drag:{down(x,y,s)->bool, move(x,y,s), up(s)},
+   clipName:'gears', transport:false (hide play/scrub bar for static charts),
+   set s.again = true inside draw() to request another frame while paused (camera easing)
+ })
+ Helpers: Show.gear2D, Show.label, Show.arrow, Show.C (palette), Show.mesh.*, Show.render3D, Show.shade
+ ======================================================================================*/
+const Show = (() => {
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {}; ['bg','stage','ink','muted','line','accent','yellow','green','blue','red','grey','stroke'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+  const figs = [];
+  // Inside a claude.ai artifact, files can only be handed over through the `downloads` capability
+  // (publish with capabilities: {downloads: true}). On file:// or a plain server, a normal download link works.
+  let DL = null;
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => DL = d).catch(() => { }); } catch (_) { }
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const TAU = Math.PI * 2;
+
+  /* ---------- colour ---------- */
+  function rgb(hex) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function shade(hex, k, a = 1) { const [r, g, b] = rgb(hex); const f = v => Math.round(clamp(k <= 1 ? v * k : v + (255 - v) * (k - 1), 0, 255)); return a < 1 ? `rgba(${f(r)},${f(g)},${f(b)},${a})` : `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+  /* ---------- 3D camera ---------- */
+  function Camera(o = {}) {
+    this.yaw = o.yaw ?? 0.6; this.pitch = o.pitch ?? 0.35; this.dist = o.dist ?? 12; this.span = o.span ?? 8; this.spanPhone = o.spanPhone ?? null;
+    this.target = o.target || [0, 0, 0]; this.s = null;
+  }
+  Camera.prototype.view = function (p) { // world (y up) -> view (x right, y up, z away from eye)
+    const x = p[0] - this.target[0], y = p[1] - this.target[1], z = p[2] - this.target[2];
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    return [x1, y * cp + z1 * sp, -y * sp + z1 * cp + this.dist];
+  };
+  Camera.prototype.toScreen = function (v) {
+    const s = this.s, span = s.w < 560 ? (this.spanPhone || this.span) : this.span, f = (Math.min(s.w, s.h) / span) * this.dist / Math.max(0.05, v[2]);
+    return [s.w / 2 + v[0] * f, s.h / 2 - v[1] * f];
+  };
+  Camera.prototype.project = function (p) { return this.toScreen(this.view(p)); };
+
+  /* ---------- tiny vector + mesh kit (painter's algorithm, flat shading) ---------- */
+  const V = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    rotX: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; },
+    rotY: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; },
+    rotZ: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; },
+  };
+  // A local frame whose z axis is `axis`; local points are spun about z by `spin`, then placed at `origin`, then `post` (world->world).
+  function frame(origin, axis, spin = 0, post = null) {
+    const w = V.norm(axis); const up = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = V.norm(V.cross(up, w)), v = V.cross(w, u); const cs = Math.cos(spin), sn = Math.sin(spin);
+    return l => { const x = l[0] * cs - l[1] * sn, y = l[0] * sn + l[1] * cs; let p = [origin[0] + u[0] * x + v[0] * y + w[0] * l[2], origin[1] + u[1] * x + v[1] * y + w[1] * l[2], origin[2] + u[2] * x + v[2] * y + w[2] * l[2]]; return post ? post(p) : p; };
+  }
+  function gearOutline(N, r, opt = {}) { // 2D tooth outline; one point list
+    const m = 2 * r / N, ro = r + m * (opt.addendum ?? 0.9), ri = r - m * (opt.dedendum ?? 1.1), pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, q = TAU / N;
+      [[0, ri], [0.12, ri], [0.25, ro], [0.47, ro], [0.6, ri]].forEach(([f, rr]) => pts.push([Math.cos(a + f * q) * rr, Math.sin(a + f * q) * rr]));
+    }
+    return pts;
+  }
+  const mesh = {
+    // Bevel gear: pitch radius r at distance a from the cone apex (local origin), teeth spanning a±hw along local z.
+    // Set taper:false for a straight (spur) gear centred on z=a.
+    gear({ N, r, a = 0, hw = 0.3, xf, color, mark = C.red, bore = 0, taper = true, alpha = 1 }) {
+      const out = gearOutline(N, r), d0 = a - hw, d1 = a + hw, k0 = taper && a ? d0 / a : 1, k1 = taper && a ? d1 / a : 1;
+      const P0 = out.map(p => xf([p[0] * k0, p[1] * k0, d0])), P1 = out.map(p => xf([p[0] * k1, p[1] * k1, d1])), F = [], n = out.length;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push({ pts: [P0[i], P0[j], P1[j], P1[i]], color, alpha }); }
+      const hole = bore ? k => Array.from({ length: 24 }, (_, i) => [Math.cos(i / 24 * TAU) * bore * k, Math.sin(i / 24 * TAU) * bore * k]) : null;
+      F.push({ pts: P1, hole: hole ? hole(k1).map(p => xf([p[0], p[1], d1])) : null, color, alpha, edge: true });
+      F.push({ pts: P0, hole: hole ? hole(k0).map(p => xf([p[0], p[1], d0])) : null, color, alpha, edge: true });
+      if (bore) { const h0 = hole(k0), h1 = hole(k1); for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; F.push({ pts: [xf([...h0[i], d0]), xf([...h0[j], d0]), xf([...h1[j], d1]), xf([...h1[i], d1])], color, alpha }); } }
+      if (mark) { const q = TAU / N, rr = r * k1, z = d1 + 0.002; // marked tooth face, outer cap
+        F.push({ pts: [[0, rr * 0.55], [0.12, rr + 0.04], [0.47, rr + 0.04], [0.6, rr * 0.55]].map(([f, R]) => xf([Math.cos(f * q) * R, Math.sin(f * q) * R, z])), color: mark, bias: -0.05, alpha }); }
+      return F;
+    },
+    // Cylinder along local z from z0 to z1. `colors` alternate around the side and as sectors on the caps, so spin is visible.
+    cylinder({ r, z0, z1, xf, color, colors = null, segs = 24, caps = true, sectors = 0, alpha = 1 }) {
+      const F = [], ring = z => Array.from({ length: segs }, (_, i) => xf([Math.cos(i / segs * TAU) * r, Math.sin(i / segs * TAU) * r, z]));
+      const A = ring(z0), B = ring(z1), cz0 = xf([0, 0, z0]), cz1 = xf([0, 0, z1]);
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [A[i], A[j], B[j], B[i]], color: colors ? colors[i % colors.length] : color, alpha }); }
+      if (caps) for (const [R, c] of [[A, cz0], [B, cz1]]) {
+        if (sectors) for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [c, R[i], R[j]], color: Math.floor(i / (segs / sectors)) % 2 ? color : (colors ? colors[1] : shade(color, 0.7)), alpha, group: c }); }
+        else F.push({ pts: R, color, alpha, edge: true });
+      }
+      return F;
+    },
+    box({ size: [sx, sy, sz], xf, color, alpha = 1 }) {
+      const c = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => xf([x * sx / 2, y * sy / 2, z * sz / 2]));
+      return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]].map(f => ({ pts: f.map(i => c[i]), color, alpha, edge: true }));
+    },
+  };
+  const LIGHT = V.norm([-0.45, 0.8, -0.55]);
+  function render3D(ctx, s, faces, opt = {}) {
+    const cam = s.cam, L = opt.light || LIGHT, list = [];
+    for (const f of faces) {
+      const vp = f.pts.map(p => cam.view(p)); let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0;
+      for (let i = 0; i < vp.length; i++) { const a = vp[i], b = vp[(i + 1) % vp.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); cx += a[0]; cy += a[1]; cz += a[2]; }
+      cx /= vp.length; cy /= vp.length; cz /= vp.length; let n = V.norm([nx, ny, nz]);
+      if (n[0] * cx + n[1] * cy + n[2] * cz > 0) n = [-n[0], -n[1], -n[2]]; // face the eye
+      const lam = Math.max(0, V.dot(n, L)), spec = Math.pow(Math.max(0, V.dot(n, V.norm(V.add(L, [0, 0, -1])))), 24);
+      list.push({ vp, hv: f.hole ? f.hole.map(p => cam.view(p)) : null, z: cz + (f.bias || 0), k: 0.55 + 0.5 * lam + 0.25 * spec, f });
+    }
+    list.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const it of list) {
+      ctx.beginPath(); it.vp.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+      if (it.hv) { it.hv.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+      const fill = shade(it.f.color, it.k, it.f.alpha ?? 1); ctx.fillStyle = fill; ctx.fill('evenodd');
+      ctx.strokeStyle = it.f.edge ? shade(it.f.color, 0.55, it.f.alpha ?? 1) : fill; ctx.lineWidth = it.f.edge ? 1 : 0.7; ctx.stroke();
+    }
+  }
+
+  /* ---------- 2D helpers ---------- */
+  function gear2D(ctx, cx, cy, N, r, angle, fill, opt = {}) {
+    const pts = gearOutline(N, r, opt); ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = opt.stroke || C.stroke; ctx.lineWidth = opt.lw || 1.5; ctx.stroke();
+    if (opt.mark !== false) { const q = TAU / N, m = 2 * r / N, ro = r + m * 0.9; ctx.beginPath(); ctx.moveTo(Math.cos(0.12 * q) * r * 0.8, Math.sin(0.12 * q) * r * 0.8); [[0.25, ro], [0.47, ro], [0.6, r * 0.8]].forEach(([f, R]) => ctx.lineTo(Math.cos(f * q) * R, Math.sin(f * q) * R)); ctx.closePath(); ctx.fillStyle = opt.markColor || C.red; ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(3, r * 0.12), 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function label(ctx, text, x, y, o = {}) {
+    ctx.save(); ctx.font = `${o.weight || 600} ${o.size || 13}px ${css.getPropertyValue('--sans')}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+    if (o.bg !== false) { const w = ctx.measureText(text).width + 10, hh = (o.size || 13) + 8; const x0 = o.align === 'left' ? x - 5 : o.align === 'right' ? x - w + 5 : x - w / 2; ctx.fillStyle = o.bg || 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - hh / 2, w, hh, 5) : ctx.rect(x0, y - hh / 2, w, hh); ctx.fill(); }
+    ctx.fillStyle = o.color || C.ink; ctx.fillText(text, x, y); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, color = C.ink, w = 2) {
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = 6 + w * 2; ctx.save(); ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hl * 0.6, y2 - Math.sin(a) * hl * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.4) * hl, y2 - Math.sin(a - 0.4) * hl); ctx.lineTo(x2 - Math.cos(a + 0.4) * hl, y2 - Math.sin(a + 0.4) * hl); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  /* ---------- figure ---------- */
+  function figure(sel, o) {
+    const host = typeof sel === 'string' ? document.querySelector(sel) : sel; host.classList.add('fig');
+    const id = host.id || 'fig' + figs.length;
+    const stage = el('div', 'stage'); stage.style.setProperty('--ar', o.aspect || '16 / 9'); if (o.aspectPhone) stage.style.setProperty('--ar-s', o.aspectPhone);
+    const cv = el('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.alt || 'animated figure'); stage.appendChild(cv); host.appendChild(stage);
+    const ctx = cv.getContext('2d');
+    const s = { t: 0, p: 0, dur: o.duration || 6, speed: 1, playing: false, params: {}, w: 1, h: 1, cam: o.camera ? new Camera(o.camera) : null, id };
+    if (s.cam) s.cam.s = s;
+    let hint = null; if (o.hint) { hint = el('div', 'hint', o.hint); stage.appendChild(hint); }
+    if (s.cam || o.drag) cv.classList.add('grab');
+    let dirty = true, visible = true, acc = 0, scrubbing = false;
+
+    // transport bar
+    const bar = el('div', 'bar'); host.appendChild(bar); if (o.transport === false) bar.style.display = 'none';
+    const play = el('button', 'btn play'); play.type = 'button'; bar.appendChild(play);
+    const setPlay = v => { s.playing = v; play.textContent = v ? '❚❚ Pause' : '▶ Play'; play.setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+    play.onclick = () => setPlay(!s.playing);
+    let scrub = null;
+    const stepBy = dt => { if (o.step) { for (let i = 0; i < 6; i++) { o.step(s, Math.abs(dt) / 6); s.t += Math.abs(dt) / 6; } } else moveTime(dt); dirty = true; };
+    if (!o.step) {
+      const b1 = el('button', 'btn', '‹'); b1.title = 'Step back'; b1.setAttribute('aria-label', 'Step back'); b1.onclick = () => { setPlay(false); stepBy(-s.dur / 60); };
+      scrub = el('input', 'scrub'); scrub.type = 'range'; scrub.min = 0; scrub.max = 1000; scrub.value = 0; scrub.setAttribute('aria-label', 'Scrub through time');
+      scrub.addEventListener('input', () => { scrubbing = true; setPlay(false); const nt = scrub.value / 1000 * s.dur; moveTime(nt - s.t); dirty = true; });
+      scrub.addEventListener('change', () => scrubbing = false);
+      const b2 = el('button', 'btn', '›'); b2.title = 'Step forward'; b2.setAttribute('aria-label', 'Step forward'); b2.onclick = () => { setPlay(false); stepBy(s.dur / 60); };
+      bar.append(b1, scrub, b2);
+    } else {
+      const r = el('button', 'btn', '↺ Reset'); r.type = 'button'; r.onclick = () => { s.t = 0; o.reset && o.reset(s); dirty = true; }; bar.appendChild(r);
+    }
+    bar.appendChild(el('span', 'brk'));
+    const sp = el('select'); sp.setAttribute('aria-label', 'Speed'); [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']].forEach(([v, t]) => { const op = el('option', null, t); op.value = v; if (v === 1) op.selected = true; sp.appendChild(op); });
+    sp.onchange = () => s.speed = +sp.value; bar.appendChild(sp);
+    const rec = el('button', 'btn rec', '● Save clip'); rec.type = 'button'; rec.title = 'Record one cycle as a video you can keep'; rec.onclick = () => record(); bar.appendChild(rec);
+
+    function moveTime(dt) {
+      if (!dt) return; let nt = s.t + dt;
+      if (o.loop !== false) { nt = ((nt % s.dur) + s.dur) % s.dur; } else nt = clamp(nt, 0, s.dur);
+      o.advance && o.advance(s, dt); s.t = nt; s.p = s.t / s.dur;
+    }
+
+    // controls
+    const ctrls = el('div', 'ctrls'); host.appendChild(ctrls);
+    const changed = () => { dirty = true; o.onChange && o.onChange(s); };
+    (o.controls || []).forEach(c => {
+      if (c.type === 'slider') {
+        const w = el('label', 'ctl'), lab = el('span', 'lab', c.label), inp = el('input'), out = el('output');
+        Object.assign(inp, { type: 'range', min: c.min, max: c.max, step: c.step ?? 'any', value: c.value }); s.params[c.key] = +c.value;
+        const fmt = c.fmt || (v => (+v).toFixed(c.step && c.step >= 1 ? 0 : 2)); out.textContent = fmt(c.value);
+        inp.addEventListener('input', () => { s.params[c.key] = +inp.value; out.textContent = fmt(+inp.value); changed(); });
+        w.append(lab, inp, out); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'toggle') {
+        const w = el('label', 'ctl tog'), inp = el('input'); inp.type = 'checkbox'; inp.checked = !!c.value; s.params[c.key] = !!c.value;
+        inp.onchange = () => { s.params[c.key] = inp.checked; changed(); }; w.append(inp, el('span', 'lab', c.label)); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'choice') {
+        const w = el('div', 'ctl'); if (c.label) w.appendChild(el('span', 'lab', c.label)); const seg = el('div', 'seg'); seg.setAttribute('role', 'group');
+        s.params[c.key] = c.value ?? c.options[0][0];
+        c.options.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', v === s.params[c.key]); b.onclick = () => { s.params[c.key] = v; [...seg.children].forEach(x => x.setAttribute('aria-pressed', x === b)); changed(); }; seg.appendChild(b); });
+        w.appendChild(seg); ctrls.appendChild(w);
+      } else if (c.type === 'button') {
+        const b = el('button', 'btn', c.label); b.type = 'button'; b.onclick = () => { c.action(s); changed(); }; ctrls.appendChild(b);
+      }
+    });
+
+    // pointer
+    let drag = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener('pointerdown', e => {
+      const p = pos(e); let mode = null;
+      if (o.drag && o.drag.down && o.drag.down(p.x, p.y, s)) mode = 'drag'; else if (s.cam) mode = 'orbit';
+      if (!mode) return; cv.setPointerCapture(e.pointerId); drag = { mode, x: p.x, y: p.y }; if (hint) hint.classList.add('gone'); e.preventDefault(); dirty = true;
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return; const p = pos(e);
+      if (drag.mode === 'orbit') { s.cam.yaw -= (p.x - drag.x) * 0.008; s.cam.pitch = clamp(s.cam.pitch + (p.y - drag.y) * 0.008, -1.45, 1.45); }
+      else o.drag.move(p.x, p.y, s);
+      drag.x = p.x; drag.y = p.y; dirty = true;
+    });
+    const end = () => { if (drag && drag.mode === 'drag' && o.drag.up) o.drag.up(s); drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+    // size + visibility
+    new ResizeObserver(() => { s.w = stage.clientWidth; s.h = stage.clientHeight; cv.width = Math.round(s.w * DPR); cv.height = Math.round(s.h * DPR); dirty = true; render(); }).observe(stage);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => visible = en.isIntersecting), { rootMargin: '100px' }).observe(stage);
+
+    function render() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = C.stage; ctx.fillRect(0, 0, s.w, s.h);
+      o.draw(ctx, s);
+      if (s.again) { s.again = false; dirty = true; } else dirty = false;
+      if (o.readouts) for (const [k, fn] of Object.entries(o.readouts)) document.querySelectorAll(`[data-read="${id}.${k}"]`).forEach(n => { const v = String(fn(s)); if (n.textContent !== v) n.textContent = v; });
+      if (scrub && !scrubbing) scrub.value = Math.round(s.t / s.dur * 1000);
+    }
+    function tick(dt) {
+      if (!visible && !recording) return;
+      if (s.playing) {
+        const d = dt * s.speed;
+        if (o.step) { acc += d; const hstep = o.h || 1 / 120; while (acc >= hstep) { o.step(s, hstep); s.t += hstep; acc -= hstep; } s.p = (s.t % s.dur) / s.dur; }
+        else { moveTime(d); if (o.loop === false && s.t >= s.dur) setPlay(false); }
+        dirty = true;
+      }
+      if (dirty) render();
+    }
+    let recording = false;
+    async function record() {
+      if (!cv.captureStream || !window.MediaRecorder) { alert('This browser cannot record the canvas. Try Chrome or Edge.'); return; }
+      const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+      const stream = cv.captureStream(60), mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      const secs = o.clipSeconds || (s.dur / s.speed);
+      mr.onstop = () => {
+        recording = false; rec.disabled = false; rec.textContent = '● Save clip';
+        const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
+        const name = (o.clipName || id) + '.' + ext, m = el('div', 'clip'), box = el('div'), v = el('video'); Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, controls: true, playsInline: true });
+        const a = el('a', null, 'Download ' + name); a.href = url; a.download = name; const close = el('button', 'btn', 'Close'); close.style.float = 'right';
+        close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+        const tip = el('p', null, ''); tip.append(a, document.createTextNode(' — or right-click the video and choose “Save video as…”. Loops seamlessly; convert to GIF anywhere if you need one.'));
+        if (DL) a.onclick = e => { e.preventDefault(); DL.save({ filename: name, data: blob }).then(() => a.textContent = 'Saved ' + name).catch(err => { a.textContent = err && err.code === 'declined' ? 'Download ' + name : 'Saving isn’t available here — right-click the video instead'; }); };
+        box.append(close, v, tip); m.appendChild(box); document.body.appendChild(m);
+        if (!DL && !window.claude) { try { a.click(); } catch (_) { } }
+      };
+      recording = true; rec.disabled = true; setPlay(true); if (!o.step) { moveTime(-s.t); } mr.start(100);
+      let left = Math.ceil(secs); rec.textContent = `● Recording ${left}s`; const iv = setInterval(() => { left--; rec.textContent = `● Recording ${Math.max(0, left)}s`; }, 1000);
+      setTimeout(() => { clearInterval(iv); mr.stop(); }, secs * 1000 + 120);
+    }
+    o.reset && o.reset(s); setPlay(!REDUCE && o.autoplay !== false);
+    const F = { s, tick, render, setPlay, el: host, opt: o, mark: () => dirty = true }; figs.push(F); return F;
+  }
+
+  /* ---------- three.js view drawn into a figure (needs three r128 <script> in content.html) ----------
+     const gl = Show.glView(s, {shadows:true, fov:35, near:5, far:30000}); gl.scene.add(...);
+     in draw(): gl.render(ctx). Orbit comes from s.cam (yaw/pitch/dist/target) — same drag as the canvas camera.
+     gl.project(new THREE.Vector3(x,y,z)) -> [sx, sy, depth] for 2D labels. */
+  function glView(s, o = {}) {
+    const T3 = window.THREE, r = new T3.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(DPR); r.outputEncoding = T3.sRGBEncoding; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = T3.PCFSoftShadowMap;
+    const scene = new T3.Scene(); scene.background = new T3.Color(o.background || C.stage).convertSRGBToLinear();
+    // NB: with sRGB output, convert every material colour too: mat.color.convertSRGBToLinear(), texture.encoding = sRGBEncoding
+    const camera = new T3.PerspectiveCamera(o.fov || 35, 1, o.near || 0.05, o.far || 500);
+    const v = {
+      renderer: r, scene, camera, THREE: T3,
+      render(ctx) {
+        if (r.__w !== s.w || r.__h !== s.h) { r.setSize(s.w, s.h, false); r.__w = s.w; r.__h = s.h; camera.aspect = s.w / Math.max(1, s.h); camera.updateProjectionMatrix(); }
+        if (s.cam) { const c = s.cam, cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), d = s.w < 560 && c.distPhone ? c.distPhone : c.dist;
+          camera.position.set(c.target[0] - d * cp * sy, c.target[1] + d * sp, c.target[2] - d * cp * cy); camera.lookAt(c.target[0], c.target[1], c.target[2]); }
+        r.render(scene, camera); ctx.drawImage(r.domElement, 0, 0, s.w, s.h);
+      },
+      project(p) { const q = p.clone().project(camera); return [(q.x + 1) / 2 * s.w, (1 - q.y) / 2 * s.h, q.z]; },
+    };
+    return v;
+  }
+  // Ease the orbit camera toward a preset; call every draw. Returns true while still moving.
+  function camTo(s, goal, k = 0.18) {
+    if (!goal) return false; const c = s.cam; let moving = false;
+    for (const key of ['yaw', 'pitch', 'dist']) { const d = goal[key] - c[key]; if (Math.abs(d) > 1e-3 * (key === 'dist' ? goal.dist : 1)) { c[key] += d * k; moving = true; } else c[key] = goal[key]; }
+    for (let i = 0; i < 3; i++) { const d = goal.target[i] - c.target[i]; if (Math.abs(d) > 0.5) { c.target[i] += d * k; moving = true; } else c.target[i] = goal.target[i]; }
+    if (moving) s.again = true; return moving;
+  }
+  // Camera preset from an eye point looking at a target.
+  function look(eye, target) { const d = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]], dist = Math.hypot(...d), pitch = Math.asin(d[1] / dist); return { yaw: Math.atan2(-d[0], -d[2]), pitch, dist, target: target.slice() }; }
+
+  // Angle for a gear of N2 teeth placed directly to the +x side of a gear of N1 teeth turned to a1, so teeth interleave.
+  // (The outline's tooth centre sits at 0.36 of a pitch; the gap opposite must face it.) For other placements add the
+  // placement angle β: a2 = meshAngle(a1 - β, N1, N2) + β.
+  const meshAngle = (a1, N1, N2) => Math.PI - 0.22 * TAU / N2 - a1 * N1 / N2;
+
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (const F of figs) F.tick(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  return { figure, figs, glView, camTo, look, meshAngle, C, V, mesh, frame, render3D, shade, gear2D, label, arrow, Camera, TAU, clamp, REDUCE };
+})();
+</script>
+
+<script>
+const C = Show.C, TAU = Show.TAU, clamp = Show.clamp, L = Show.label;
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1), ease = t => t * t * (3 - 2 * t), lerp = (a, b, t) => a + (b - a) * t;
+const COL = {
+  joy: '#FCD561', joy2: '#f2c13a', bad: '#e58b8b', badDark: '#b54848', water: '#7dbde3', waterDark: '#2f6f9a',
+  gem: '#c3b1ea', gemDark: '#6b4fb0', cost: '#ec9b8f', costDark: '#b54848', gain: '#8cc47e', gainDark: '#3f7f36',
+  pale: '#e9e5da', blue: '#7aa9d6', blueDark: '#2f5f95'
+};
+const money = v => (v < 0 ? '−$' : '$') + (Math.abs(v) < 10 && Math.abs(v) % 1 > 0.004 ? Math.abs(v).toFixed(2) : Math.round(Math.abs(v)).toLocaleString('en-US'));
+
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, Math.max(0, w), Math.max(0, h), Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); }
+function caption(ctx, s, text) {
+  const size = s.w < 560 ? 12 : 15; ctx.font = `600 ${size}px system-ui`;
+  if (ctx.measureText(text).width < s.w - 24) { L(ctx, text, s.w / 2, 20, { size, weight: 600, bg: 'rgba(255,255,255,.93)' }); return; }
+  const words = text.split(' '); let a = '', i = 0; while (i < words.length && ctx.measureText(a + words[i] + ' ').width < s.w - 24) a += words[i++] + ' ';
+  L(ctx, a.trim(), s.w / 2, 16, { size, weight: 600, bg: 'rgba(255,255,255,.93)' }); L(ctx, words.slice(i).join(' '), s.w / 2, 16 + size + 6, { size, weight: 600, bg: 'rgba(255,255,255,.93)' });
+}
+function glass(ctx, x, yb, w, h, level = 1, col = COL.water, alpha = 1) {
+  const tw = w / 2, bw = w * 0.36; ctx.save(); ctx.globalAlpha = alpha;
+  if (level > 0.01) {
+    const lh = h * 0.86 * level, wt = lerp(bw, tw, lh / h);
+    ctx.beginPath(); ctx.moveTo(x - bw, yb); ctx.lineTo(x + bw, yb); ctx.lineTo(x + wt, yb - lh); ctx.lineTo(x - wt, yb - lh); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  }
+  ctx.beginPath(); ctx.moveTo(x - tw, yb - h); ctx.lineTo(x - bw, yb); ctx.lineTo(x + bw, yb); ctx.lineTo(x + tw, yb - h);
+  ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore();
+}
+// n unit squares stacked up from yb (n<0: stacked down, red)
+function blocks(ctx, x, yb, bw, u, n, fill, alpha = 1) {
+  const k = Math.abs(n), down = n < 0; ctx.save(); ctx.globalAlpha = alpha;
+  for (let i = 0; i < k; i++) {
+    const y = down ? yb + i * u : yb - (i + 1) * u;
+    rrect(ctx, x - bw / 2, y + 1, bw, u - 2, Math.min(3, u / 4)); ctx.fillStyle = down ? COL.bad : fill; ctx.fill();
+    ctx.strokeStyle = down ? COL.badDark : C.stroke; ctx.lineWidth = 1; ctx.stroke();
+  }
+  ctx.restore();
+}
+// happiness squares in rows of 5, so they can be counted in fives
+function grid5(ctx, x0, y0, cell, n, fill) {
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / 5), c = i % 5, x = x0 + c * cell + (c >= 5 ? 0 : 0), y = y0 + r * cell;
+    rrect(ctx, x + 1, y + 1, cell - 2, cell - 2, 2); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+}
+function person(ctx, x, yb, sz, col, name, o = {}) {
+  ctx.save(); ctx.globalAlpha = o.alpha ?? 1; ctx.fillStyle = col; ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.4;
+  rrect(ctx, x - sz * 0.42, yb - sz * 1.15, sz * 0.84, sz * 1.15, sz * 0.35); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, yb - sz * 1.5, sz * 0.32, 0, TAU); ctx.fillStyle = '#f3d9bf'; ctx.fill(); ctx.stroke(); ctx.restore();
+  if (name) L(ctx, name, x, yb + 12, { size: o.size || 13, weight: o.weight || 600 });
+}
+
+/* ================= 1 · glasses of water ================= */
+const MU1 = (k, K) => k < K ? Math.max(1, Math.round(10 * Math.pow(1 - k / K, 1.3))) : -Math.min(2, k - K + 1);
+Show.figure('#thirst', {
+  aspect: '16 / 8', aspectPhone: '4 / 5', duration: 18, clipName: 'glasses-of-water',
+  alt: 'Eight glasses of water arrive one by one; each adds fewer yellow happiness squares than the one before, and the last ones make you feel worse.',
+  controls: [{ type: 'slider', key: 'K', label: 'How thirsty', min: 3, max: 9, step: 1, value: 5, fmt: v => v <= 3 ? 'a little' : v <= 5 ? 'hot day' : v <= 7 ? 'very thirsty' : 'desert hike' }],
+  readouts: {
+    second: s => MU1(1, s.params.K), fifth: s => MU1(4, s.params.K),
+    total: s => { let t = 0; for (let k = 0; k < 8; k++) t += MU1(k, s.params.K); return t; }
+  },
+  draw(ctx, s) {
+    const { w, h, p } = s, K = s.params.K, phone = w < 560, N = 8;
+    const left = phone ? 8 : 18, right = w * (phone ? 0.79 : 0.83), slot = (right - left) / N;
+    const gh = Math.max(14, Math.min(slot * 0.85, h * 0.12)), gyB = h - 24, top = phone ? 64 : 52;
+    const u = Math.max(4, (gyB - gh - 10 - top) / 12.6), gy = top + 10.4 * u, bw = Math.max(8, Math.min(slot * 0.56, u * 2.4));
+    const f = seg(p, 0.02, 0.88) * N, cur = Math.min(N - 1, Math.floor(f));
+    // baseline
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, gy); ctx.lineTo(right, gy); ctx.stroke();
+    let pos = 0, neg = 0;
+    for (let i = 0; i < N; i++) {
+      const x = left + slot * (i + 0.5), d = clamp(f - i, 0, 1), mu = MU1(i, K);
+      glass(ctx, x, gyB, gh * 0.8, gh, 1 - d * 0.92, COL.water, d > 0 ? 1 : 0.35);
+      L(ctx, String(i + 1), x, gyB + 11, { size: 11, bg: false, color: C.muted });
+      const shown = Math.round(Math.abs(mu) * ease(clamp(d * 1.4, 0, 1))) * Math.sign(mu);
+      if (shown) blocks(ctx, x, gy, bw, u, shown, i % 2 ? COL.joy2 : COL.joy);
+      if (d >= 1 || (d > 0 && shown)) L(ctx, (mu > 0 ? '+' : '') + mu, x, mu > 0 ? gy - shown * u - 10 : gy + Math.abs(shown) * u + 10, { size: phone ? 11 : 13, weight: 800, bg: false, color: mu > 0 ? '#7a5d00' : COL.badDark });
+      if (mu > 0) pos += Math.max(0, shown); else neg += Math.abs(shown);
+    }
+    // the margin tag
+    if (f > 0.05) {
+      const x = left + slot * (cur + 0.5), mu = MU1(cur, K), ty = mu > 0 ? gy - Math.abs(mu) * u - 30 : gy - 22;
+      L(ctx, phone ? 'the margin' : 'the margin ↓', x, Math.max(top + 4, ty), { size: phone ? 10 : 12, weight: 800, color: '#fff', bg: 'rgba(194,86,47,.92)' });
+    }
+    // total tower
+    const tx = w * (phone ? 0.9 : 0.915), tw = Math.max(16, Math.min(w * 0.07, 56)), tu = (gy - top - 4) / 45;
+    let y = gy; for (let i = 0; i < N; i++) {
+      const mu = MU1(i, K); if (mu <= 0) continue; const sh = Math.round(mu * ease(clamp((f - i) * 1.4, 0, 1))); if (!sh) continue;
+      ctx.fillStyle = i % 2 ? COL.joy2 : COL.joy; ctx.fillRect(tx - tw / 2, y - sh * tu, tw, sh * tu); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1; ctx.strokeRect(tx - tw / 2, y - sh * tu, tw, sh * tu);
+      if (sh * tu > 13) L(ctx, 'glass ' + (i + 1), tx, y - sh * tu / 2, { size: phone ? 8 : 10, bg: false, color: '#5b4a10' });
+      y -= sh * tu;
+    }
+    if (neg) { ctx.save(); ctx.fillStyle = 'rgba(229,139,139,.85)'; ctx.fillRect(tx - tw / 2, y, tw, neg * tu); ctx.strokeStyle = COL.badDark; ctx.setLineDash([4, 3]); ctx.strokeRect(tx - tw / 2, y, tw, neg * tu); ctx.restore(); }
+    ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(tx - tw, gy); ctx.lineTo(tx + tw, gy); ctx.stroke();
+    L(ctx, String(pos - neg), tx, y - 12, { size: phone ? 13 : 16, weight: 800 });
+    L(ctx, 'TOTAL', tx, gy + 12, { size: 11, weight: 800, bg: false });
+    L(ctx, 'happiness', tx, gy + 26, { size: 10, bg: false, color: C.muted });
+    let cap;
+    if (f < 0.05) cap = 'You walk in from the heat. Eight glasses of water arrive, one at a time.';
+    else if (p > 0.9) cap = 'The TOTAL keeps growing (right), but each extra glass adds less. The next glass is “the margin.”';
+    else { const mu = MU1(cur, K); cap = cur === 0 ? `Glass 1: you were parched. Worth ${mu} squares of happiness!` : mu > 0 ? `Glass ${cur + 1}: worth ${mu} square${mu > 1 ? 's' : ''} — less than glass ${cur}.` : `Glass ${cur + 1}: you're too full. It makes you feel worse.`; }
+    caption(ctx, s, cap);
+  }
+});
+
+/* ================= 2 · water and diamonds ================= */
+const MUw = k => 100 * Math.exp(-k / 5), MUg = k => 40 * Math.exp(-k / 12);
+Show.figure('#paradox', {
+  aspect: '16 / 8', aspectPhone: '3 / 4', duration: 12, clipName: 'water-and-diamonds',
+  alt: 'Two bar charts: one bar per glass of water and per diamond. The owned bars fill in; the price is the height of the next bar, which is tiny for water and large for diamonds.',
+  controls: [
+    { type: 'slider', key: 'water', label: 'Glasses of water around', min: 1, max: 40, step: 1, value: 40 },
+    { type: 'slider', key: 'gems', label: 'Diamonds around', min: 1, max: 40, step: 1, value: 3 }
+  ],
+  readouts: {
+    wprice: s => money(MUw(s.params.water)), gprice: s => money(MUg(s.params.gems)),
+    wtotal: s => { let t = 0; for (let k = 0; k < s.params.water; k++) t += MUw(k); return Math.round(t); },
+    gtotal: s => { let t = 0; for (let k = 0; k < s.params.gems; k++) t += MUg(k); return Math.round(t); }
+  },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, grow = ease(seg(p, 0.05, 0.72));
+    const pan = (x0, y0, pw, ph, title, fn, amt, col, dark) => {
+      const NB = 41, pad = 8, topPad = phone ? 40 : 46, bot = 22, bwid = (pw - pad * 2) / NB, Y = (ph - topPad - bot) / 100, base = y0 + ph - bot;
+      const have = Math.floor(amt * grow + 1e-6);
+      ctx.fillStyle = '#fff'; rrect(ctx, x0, y0, pw, ph, 10); ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.stroke();
+      let tot = 0;
+      for (let i = 0; i < NB; i++) {
+        const v = fn(i), x = x0 + pad + i * bwid, bh = Math.max(1, v * Y);
+        if (i < have) { tot += v; ctx.fillStyle = col; ctx.fillRect(x + 0.5, base - bh, bwid - 1, bh); ctx.strokeStyle = dark; ctx.lineWidth = 0.6; ctx.strokeRect(x + 0.5, base - bh, bwid - 1, bh); }
+        else if (i === have) { ctx.fillStyle = '#fff'; ctx.fillRect(x, base - bh, bwid, bh); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.strokeRect(x, base - bh, bwid, bh); }
+        else { ctx.fillStyle = COL.pale; ctx.fillRect(x + 0.5, base - bh, bwid - 1, bh); }
+      }
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0 + pad, base); ctx.lineTo(x0 + pw - pad, base); ctx.stroke();
+      L(ctx, `${title}: you have ${have}`, x0 + 12, y0 + 16, { size: phone ? 12 : 14, weight: 800, align: 'left', bg: false });
+      L(ctx, `Total usefulness: ${Math.round(tot)}`, x0 + 12, y0 + (phone ? 32 : 34), { size: phone ? 11 : 12, align: 'left', bg: false, color: dark });
+      L(ctx, phone ? '1 → 40' : 'each bar = one more (1st, 2nd, 3rd … 40th)', x0 + pw / 2, base + 11, { size: 10, bg: false, color: C.muted });
+      const nx = x0 + pad + (have + 0.5) * bwid, ny = base - Math.max(1, fn(have) * Y);
+      const tag = `next one: ${money(fn(have))}`, tagX = clamp(nx, x0 + 60, x0 + pw - 60), tagY = Math.max(y0 + topPad + 10, ny - 30);
+      L(ctx, tag, tagX, tagY, { size: phone ? 12 : 14, weight: 800, color: '#fff', bg: 'rgba(194,86,47,.94)' });
+      Show.arrow(ctx, tagX, tagY + 11, nx, ny - 3, C.accent, 1.8);
+      return { price: fn(have), tot };
+    };
+    const gap = 12, top = phone ? 44 : 40;
+    let a, b;
+    if (phone) { const ph = (h - top - gap - 6) / 2; a = pan(6, top, w - 12, ph, 'Water', MUw, s.params.water, COL.water, COL.waterDark); b = pan(6, top + ph + gap, w - 12, ph, 'Diamonds', MUg, s.params.gems, COL.gem, COL.gemDark); }
+    else { const pw = (w - 18 - gap) / 2, ph = h - top - 8; a = pan(9, top, pw, ph, 'Water', MUw, s.params.water, COL.water, COL.waterDark); b = pan(9 + pw + gap, top, pw, ph, 'Diamonds', MUg, s.params.gems, COL.gem, COL.gemDark); }
+    let cap;
+    if (p < 0.72) cap = 'Watch the orange tag: each extra unit you own pushes the price of the NEXT one down.';
+    else if (a.price < b.price) cap = a.tot > b.tot ? 'Water does more good in total — but the next glass is nearly free. Diamonds win on price.' : 'The next diamond is worth more than the next glass of water.';
+    else cap = 'Water is scarce now: the next glass is worth MORE than the next diamond!';
+    caption(ctx, s, cap);
+  }
+});
+
+/* ================= 3 · pearl divers (and mud pies) ================= */
+const DIVE_COST = i => 10 + 11 * i;
+Show.figure('#pearls', {
+  aspect: '16 / 8', aspectPhone: '4 / 5', duration: 8, clipName: 'pearl-divers',
+  alt: 'Eight divers on a dock. Each has a red bar showing what it takes to get them to dive. A green line shows the pearl price; divers whose bar is below the line dive.',
+  controls: [
+    { type: 'choice', key: 'good', label: 'What gets made', options: [['pearl', 'Pearls'], ['mud', 'Mud pies']], value: 'pearl' },
+    { type: 'slider', key: 'P', label: 'Pearl price', min: 0, max: 100, step: 5, value: 55, fmt: v => '$' + v }
+  ],
+  readouts: { divers: s => { let n = 0; for (let i = 0; i < 8; i++) if (s.params.P >= DIVE_COST(i)) n++; return n; } },
+  draw(ctx, s) {
+    const { w, h } = s, phone = w < 560, P = s.params.P, mud = s.params.good === 'mud';
+    const dockY = h * (phone ? 0.62 : 0.6), sz = Math.max(10, Math.min(w * 0.028, h * 0.06));
+    // sea
+    const sea = ctx.createLinearGradient(0, dockY, 0, h); sea.addColorStop(0, '#cfe6f3'); sea.addColorStop(1, '#8fc2df'); ctx.fillStyle = sea; ctx.fillRect(0, dockY + 4, w, h - dockY);
+    ctx.strokeStyle = '#5a9cc4'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let x = 0; x <= w; x += 6) { const y = dockY + 6 + 2.5 * Math.sin(x / 18 + s.t * 2); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    // dock
+    const dockR = w * (phone ? 0.86 : 0.8);
+    ctx.fillStyle = '#c9a77a'; ctx.fillRect(0, dockY - 4, dockR, 9); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1; ctx.strokeRect(0, dockY - 4, dockR, 9);
+    for (let x = 20; x < dockR; x += 60) { ctx.fillStyle = '#a8865a'; ctx.fillRect(x, dockY + 5, 6, h * 0.12); }
+    if (mud) {
+      const cx = w * 0.4; person(ctx, cx, dockY - 4, sz * 1.3, '#c9b28f', 'the mud-pie maker', { size: 12 });
+      ctx.fillStyle = '#7a5a3a'; ctx.beginPath(); ctx.ellipse(cx + sz * 2.4, dockY - 10, sz * 1.1, sz * 0.45, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = C.stroke; ctx.stroke();
+      // ten hours of work as ten clocks
+      const top = phone ? 70 : 64, cl = Math.min(22, w * 0.03);
+      L(ctx, '10 hours of hard work:', cx, top, { size: phone ? 12 : 14, weight: 700, bg: false });
+      for (let i = 0; i < 10; i++) { const x = cx - cl * 5 + cl * (i + 0.5), y = top + 24; ctx.beginPath(); ctx.arc(x, y, cl * 0.42, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - cl * 0.3); ctx.moveTo(x, y); ctx.lineTo(x + cl * 0.22, y); ctx.stroke(); }
+      L(ctx, 'Price anyone will pay: $0', cx, top + 64, { size: phone ? 14 : 18, weight: 800, color: '#fff', bg: 'rgba(181,72,72,.92)' });
+      L(ctx, '(the slider does nothing: nobody wants a mud pie)', cx, top + 92, { size: 11, bg: false, color: C.muted });
+      caption(ctx, s, 'Ten hours of work went in. Zero value came out. Work alone doesn’t make value.');
+      return;
+    }
+    const N = 8, x0 = w * 0.04, sp = (dockR - x0 - w * 0.03) / N, top = phone ? 66 : 54, barBase = dockY - sz * 2.2 - 10, Y = (barBase - top) / 100, bw = Math.min(sp * 0.42, 30);
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      const x = x0 + sp * (i + 0.5), c = DIVE_COST(i), go = P >= c; if (go) n++;
+      rrect(ctx, x - bw / 2, barBase - c * Y, bw, c * Y, 3); ctx.fillStyle = go ? COL.cost : COL.pale; ctx.fill(); ctx.strokeStyle = go ? COL.costDark : '#bdb6a6'; ctx.lineWidth = 1; ctx.stroke();
+      L(ctx, '$' + c, x, barBase - c * Y - 9, { size: phone ? 9 : 11, bg: false, weight: 700, color: go ? COL.costDark : C.muted });
+      if (!go) { person(ctx, x, dockY - 4, sz, '#d8d3c6', '', { alpha: 0.9 }); L(ctx, phone ? 'no' : 'stays dry', x, dockY - sz * 2.2, { size: 10, bg: false, color: C.muted }); continue; }
+      const ph = ((s.t / 4) + i * 0.137) % 1, D = (h - dockY) * 0.7, y = dockY - sz * 1.1 + (ph < 0.08 ? -sz * 0.8 * Math.sin(ph / 0.08 * Math.PI) : D * Math.sin(Math.PI * (ph - 0.08) / 0.92));
+      ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#e8b87a'; ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.3;
+      rrect(ctx, -sz * 0.35, -sz * 0.6, sz * 0.7, sz * 1.2, sz * 0.3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -sz * 0.95, sz * 0.3, 0, TAU); ctx.fillStyle = '#f3d9bf'; ctx.fill(); ctx.stroke();
+      if (ph > 0.55) { ctx.beginPath(); ctx.arc(sz * 0.55, 0, sz * 0.22, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+      if (y > dockY + 10) for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + 4 + k * 3, y - sz * 1.4 - k * 7 - (s.t * 20 % 7), 2 + k * 0.6, 0, TAU); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+    // price line
+    const py = barBase - P * Y; ctx.save(); ctx.strokeStyle = COL.gainDark; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(x0, py); ctx.lineTo(dockR, py); ctx.stroke(); ctx.restore();
+    L(ctx, `a pearl sells for $${P}`, x0 + 4, py - 12, { size: phone ? 11 : 13, weight: 800, align: 'left', color: '#fff', bg: 'rgba(63,127,54,.92)' });
+    // work tally
+    const tx = dockR + (w - dockR) / 2, cl = Math.min(18, (w - dockR) * 0.3);
+    L(ctx, phone ? 'work' : 'diving work', tx, top, { size: 11, weight: 800, bg: false });
+    L(ctx, phone ? 'today' : 'done today', tx, top + 14, { size: 10, bg: false, color: C.muted });
+    for (let i = 0; i < n; i++) { const y = top + 34 + i * (cl + 3); ctx.beginPath(); ctx.arc(tx, y, cl * 0.45, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(tx, y); ctx.lineTo(tx, y - cl * 0.32); ctx.moveTo(tx, y); ctx.lineTo(tx + cl * 0.24, y); ctx.stroke(); }
+    L(ctx, `${n} diver${n === 1 ? '' : 's'}`, tx, top + 34 + Math.max(n, 0.6) * (cl + 3) + 4, { size: 11, weight: 700, bg: false });
+    caption(ctx, s, P === 0 ? 'Nobody will pay for pearls, so nobody dives. No work happens at all.' : n === N ? 'Pearls are so wanted that even the most careful diver jumps in.' : `People pay $${P}, so ${n} diver${n === 1 ? '' : 's'} jump${n === 1 ? 's' : ''} in. The price came first; the work followed.`);
+  }
+});
+
+/* ================= 4 · the one-more rule (lemonade) ================= */
+const LCOST = k => 0.5 + 0.5 * k;
+function lemonPlan(P, avg) {
+  let n = 0;
+  if (!avg) { while (n < 12 && LCOST(n) < P) n++; }
+  else { let sum = 0; while (n < 12 && (sum + LCOST(n)) / (n + 1) < P) { sum += LCOST(n); n++; } }
+  let profit = 0; for (let k = 0; k < n; k++) profit += P - LCOST(k); return { n, profit };
+}
+Show.figure('#stand', {
+  aspect: '16 / 8', aspectPhone: '4 / 5', duration: 16, clipName: 'one-more-cup',
+  alt: 'Twelve cups of lemonade. Red bars show what each extra cup costs, rising. A green line is the selling price. Cups whose cost is under the line make money.',
+  controls: [
+    { type: 'slider', key: 'P', label: 'You sell a cup for', min: 1, max: 5, step: 0.5, value: 3, fmt: v => money(v) },
+    { type: 'toggle', key: 'avg', label: 'Use the “average” rule', value: false }
+  ],
+  readouts: {
+    cups: s => lemonPlan(s.params.P, false).n, best: s => money(lemonPlan(s.params.P, false).profit),
+    avgcups: s => lemonPlan(s.params.P, true).n, avgprofit: s => money(lemonPlan(s.params.P, true).profit)
+  },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, P = s.params.P, avg = s.params.avg, N = 12, plan = lemonPlan(P, avg), best = lemonPlan(P, false);
+    const left = phone ? 8 : 16, right = w * (phone ? 0.8 : 0.84), slot = (right - left) / N, cupH = Math.max(14, Math.min(slot * 0.85, h * 0.1));
+    const top = phone ? 66 : 56, base = h - 20 - cupH - 8, Y = (base - top) / 6.4, bw = Math.max(6, slot * 0.55);
+    const f = seg(p, 0.03, 0.88) * N, cur = Math.min(N - 1, Math.floor(f));
+    let profit = 0;
+    for (let k = 0; k < N; k++) {
+      const x = left + slot * (k + 0.5), c = LCOST(k), d = clamp(f - k, 0, 1), decided = d > 0.5, made = k < plan.n;
+      const cy = base - c * Y;
+      if (!decided) { rrect(ctx, x - bw / 2, cy, bw, c * Y, 3); ctx.fillStyle = COL.pale; ctx.fill(); }
+      else if (made) {
+        rrect(ctx, x - bw / 2, cy, bw, c * Y, 3); ctx.fillStyle = COL.cost; ctx.fill(); ctx.strokeStyle = COL.costDark; ctx.lineWidth = 1; ctx.stroke();
+        const py = base - P * Y;
+        if (P > c) { ctx.fillStyle = COL.gain; ctx.fillRect(x - bw / 2, py, bw, cy - py); ctx.strokeStyle = COL.gainDark; ctx.strokeRect(x - bw / 2, py, bw, cy - py); }
+        else if (P < c) { ctx.save(); ctx.fillStyle = 'rgba(181,72,72,.55)'; ctx.fillRect(x - bw / 2, cy, bw, py - cy); ctx.restore(); L(ctx, 'loss', x, cy - 10, { size: 10, weight: 800, color: '#fff', bg: 'rgba(181,72,72,.92)' }); }
+        profit += P - c;
+      } else { rrect(ctx, x - bw / 2, cy, bw, c * Y, 3); ctx.fillStyle = COL.pale; ctx.fill(); ctx.strokeStyle = '#bdb6a6'; ctx.lineWidth = 1; ctx.stroke(); }
+      if (!phone || k % 2 === 0) L(ctx, money(c), x, base + 9, { size: phone ? 8 : 10, bg: false, color: C.muted });
+      // cup
+      const cupY = h - 16; glass(ctx, x, cupY, cupH * 0.78, cupH, decided && made ? 0.85 : 0, '#f6df6b', decided ? 1 : 0.35);
+      if (decided && !made) { ctx.strokeStyle = COL.badDark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - cupH * 0.3, cupY - cupH * 0.85); ctx.lineTo(x + cupH * 0.3, cupY - cupH * 0.15); ctx.moveTo(x + cupH * 0.3, cupY - cupH * 0.85); ctx.lineTo(x - cupH * 0.3, cupY - cupH * 0.15); ctx.stroke(); }
+    }
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(left, base); ctx.lineTo(right, base); ctx.stroke();
+    const py = base - P * Y; ctx.save(); ctx.strokeStyle = COL.gainDark; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); ctx.restore();
+    L(ctx, `each cup sells for ${money(P)}`, left + 4, py - 12, { size: phone ? 11 : 13, weight: 800, align: 'left', color: '#fff', bg: 'rgba(63,127,54,.92)' });
+    if (!phone) L(ctx, 'red bar = what THIS cup costs you to make', right, top - 2, { size: 11, align: 'right', bg: false, color: COL.costDark });
+    if (f > 0.05 && f < N) { const x = left + slot * (cur + 0.5); L(ctx, `cup ${cur + 1}`, x, Math.max(top + 4, base - LCOST(cur) * Y - (cur < plan.n && P < LCOST(cur) ? 30 : 12)), { size: 11, weight: 800, color: '#fff', bg: 'rgba(194,86,47,.92)' }); }
+    // profit tower
+    const tx = w * (phone ? 0.9 : 0.92), tw = Math.max(16, Math.min(w * 0.06, 50)), U = (base - top - 10) / 16, pr = Math.max(0, profit);
+    ctx.fillStyle = COL.gain; ctx.fillRect(tx - tw / 2, base - pr * U, tw, pr * U); ctx.strokeStyle = COL.gainDark; ctx.lineWidth = 1; ctx.strokeRect(tx - tw / 2, base - pr * U, tw, pr * U);
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = COL.gainDark; ctx.strokeRect(tx - tw / 2, base - best.profit * U, tw, best.profit * U); ctx.restore();
+    ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(tx - tw, base); ctx.lineTo(tx + tw, base); ctx.stroke();
+    L(ctx, money(profit), tx, base - pr * U - 12, { size: phone ? 12 : 15, weight: 800 });
+    if (avg && best.profit - pr > 1.5) L(ctx, 'best ' + money(best.profit), tx, base - best.profit * U - 10, { size: 10, weight: 700, bg: false, color: COL.gainDark });
+    L(ctx, 'PROFIT', tx, base + 11, { size: 11, weight: 800, bg: false });
+    let cap;
+    if (f < 0.05) cap = avg ? 'This time you follow the “average” rule: keep going while the AVERAGE cup is cheap.' : 'Each extra cup costs a bit more to make (lemons run out, you get tired). Do you make it?';
+    else if (p > 0.9) cap = avg ? `Average rule: ${plan.n} cups, ${money(plan.profit)} profit. The one-more rule made ${money(best.profit)} with fewer cups.` : `Stop at ${plan.n} cups: the next cup would cost more than it sells for. Profit ${money(plan.profit)}.`;
+    else { const c = LCOST(cur); cap = cur < plan.n ? (P > c ? `Cup ${cur + 1} costs ${money(c)}, sells for ${money(P)}. Make it: +${money(P - c)}.` : P === c ? `Cup ${cur + 1}: costs exactly what it sells for. Nothing gained.` : `Cup ${cur + 1} costs ${money(c)} but sells for ${money(P)}. You LOSE ${money(c - P)} on it.`) : `Cup ${cur + 1} would cost ${money(c)}. That's more than ${money(P)}, so skip it.`; }
+    caption(ctx, s, cap);
+  }
+});
+
+/* ================= 5 · the two blades of the scissors ================= */
+const BUY = (i, heat) => 9.5 - 0.85 * i + heat, SELL = (i, lem) => 0.8 + 0.8 * i + lem;
+function market(heat, lem) {
+  let n = 0; while (n < 10 && BUY(n, heat) >= SELL(n, lem)) n++;
+  if (!n) return { n, price: null };
+  const lo = Math.max(SELL(n - 1, lem), n < 10 ? BUY(n, heat) : -Infinity), hi = Math.min(BUY(n - 1, heat), n < 10 ? SELL(n, lem) : Infinity);
+  return { n, price: (lo + hi) / 2 };
+}
+Show.figure('#scissors', {
+  aspect: '16 / 8', aspectPhone: '4 / 5', duration: 14, clipName: 'two-blades',
+  alt: 'Ten buyers sorted from most to least eager (blue bars falling) and ten sellers sorted from cheapest to dearest (red bars rising). Deals happen where blue is taller than red; the price settles where they cross.',
+  controls: [
+    { type: 'slider', key: 'heat', label: 'Heat wave', min: 0, max: 3, step: 0.5, value: 0, fmt: v => v ? '+' + money(v) : 'none' },
+    { type: 'slider', key: 'lem', label: 'Lemons cost more', min: 0, max: 3, step: 0.5, value: 0, fmt: v => v ? '+' + money(v) : 'none' }
+  ],
+  readouts: { n: s => market(s.params.heat, s.params.lem).n, price: s => { const m = market(s.params.heat, s.params.lem); return m.price == null ? '—' : money(m.price); } },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, { heat, lem } = s.params, m = market(heat, lem), N = 10;
+    const left = phone ? 26 : 40, right = w - (phone ? 8 : 20), slot = (right - left) / N, top = phone ? 70 : 58, base = h - (phone ? 44 : 40), Y = (base - top) / 13;
+    const bw = Math.max(5, slot * 0.34), f = seg(p, 0.03, 0.8) * N, show = p > 0.82;
+    // y-axis ticks
+    for (let v = 0; v <= 12; v += 4) { const y = base - v * Y; ctx.strokeStyle = '#ece8dd'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); L(ctx, '$' + v, left - 4, y, { size: 10, align: 'right', bg: false, color: C.muted }); }
+    const stair = (fn, col) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < N; i++) { const y = base - fn(i) * Y, xa = left + slot * i, xb = xa + slot; i ? ctx.lineTo(xa, y) : ctx.moveTo(xa, y); ctx.lineTo(xb, y); } ctx.stroke(); ctx.restore(); };
+    for (let i = 0; i < N; i++) {
+      const xc = left + slot * (i + 0.5), b = BUY(i, heat), c = SELL(i, lem), d = clamp(f - i, 0, 1), on = d > 0.3, deal = i < m.n;
+      const a = on ? 1 : 0.35;
+      ctx.globalAlpha = a;
+      rrect(ctx, xc - bw - 1, base - b * Y, bw, b * Y, 3); ctx.fillStyle = COL.blue; ctx.fill(); ctx.strokeStyle = COL.blueDark; ctx.lineWidth = 1; ctx.stroke();
+      rrect(ctx, xc + 1, base - c * Y, bw, c * Y, 3); ctx.fillStyle = COL.cost; ctx.fill(); ctx.strokeStyle = COL.costDark; ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (on) L(ctx, deal ? (phone ? '✓' : '✓ deal') : '✗', xc, base + 13, { size: phone ? 12 : 12, weight: 800, bg: false, color: deal ? COL.gainDark : COL.badDark });
+      L(ctx, String(i + 1), xc, base + (phone ? 28 : 28), { size: 9, bg: false, color: C.muted });
+    }
+    if (p > 0.6) { stair(i => BUY(i, heat), COL.blueDark); stair(i => SELL(i, lem), COL.costDark); }
+    if (show && m.price != null) {
+      const y = base - m.price * Y, a = ease(seg(p, 0.82, 0.92)); ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = COL.gainDark; ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); ctx.restore();
+      L(ctx, `price settles near ${money(m.price)}`, right - 4, y - 12, { size: phone ? 11 : 13, weight: 800, align: 'right', color: '#fff', bg: 'rgba(63,127,54,.92)' });
+    }
+    L(ctx, 'blue = what buyer #n would pay', left + 2, top - 10, { size: phone ? 10 : 12, align: 'left', bg: false, color: COL.blueDark, weight: 700 });
+    L(ctx, 'red = what seller #n needs', right - 2, top - 10, { size: phone ? 10 : 12, align: 'right', bg: false, color: COL.costDark, weight: 700 });
+    const cur = Math.min(N - 1, Math.floor(f));
+    let cap;
+    if (f < 0.05) cap = 'Line up buyers from most eager to least, and sellers from cheapest to dearest.';
+    else if (p < 0.82) cap = cur < m.n ? `Pair ${cur + 1}: buyer will pay ${money(BUY(cur, heat))}, seller needs ${money(SELL(cur, lem))}. A deal!` : `Pair ${cur + 1}: buyer will pay only ${money(BUY(cur, heat))}, seller needs ${money(SELL(cur, lem))}. No deal.`;
+    else cap = m.n ? `${m.n} cups get sold. The price lands where the two staircases cross — both blades cut.` : 'No buyer will pay what any seller needs. Nothing sells.';
+    caption(ctx, s, cap);
+  }
+});
+
+/* ================= 6 · dollar votes ================= */
+const MUV = [10, 7, 5, 3, 2, 1, 1, 1], USES = ['drink', 'drink', 'drink', 'cook', 'shower', 'plants', 'car wash', 'pool'];
+function auction(g) {
+  let a = 0, b = 0; const seq = [];
+  for (let r = 0; r < 8; r++) { const bidA = a < 8 ? MUV[a] * g : 0, bidB = b < 8 ? MUV[b] : 0, who = bidB >= bidA ? 'B' : 'A'; seq.push({ who, bidA, bidB, idx: who === 'A' ? a : b }); if (who === 'A') a++; else b++; }
+  const joy = n => MUV.slice(0, n).reduce((x, y) => x + y, 0);
+  return { seq, a, b, joyA: joy(a), joyB: joy(b) };
+}
+Show.figure('#votes', {
+  aspect: '16 / 9', aspectPhone: '3 / 4', duration: 18, clipName: 'dollar-votes',
+  alt: 'Eight glasses are auctioned between rich Ana and poor Ben. Ana’s bids are multiplied by how rich she is, so she wins glasses for her car and pool while Ben goes thirsty.',
+  controls: [{ type: 'slider', key: 'g', label: 'Ana is richer by', min: 1, max: 20, step: 1, value: 10, fmt: v => v === 1 ? 'same' : '×' + v }],
+  readouts: {
+    ben: s => auction(s.params.g).b, ana: s => auction(s.params.g).a,
+    joy: s => { const r = auction(s.params.g); return r.joyA + r.joyB; }
+  },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, g = s.params.g, R = auction(g), f = seg(p, 0.04, 0.86) * 8, cur = Math.min(7, Math.floor(f)), fr = f - Math.floor(f);
+    const top = phone ? 62 : 54, rowA = h * (phone ? 0.36 : 0.4), sz = Math.max(13, Math.min(w * 0.04, h * 0.085));
+    const xB = w * (phone ? 0.13 : 0.1), xA = w * (phone ? 0.87 : 0.9);
+    person(ctx, xB, rowA, sz, '#9cc3e0', phone ? 'Ben (poor)' : 'Ben — poor, thirsty', { size: phone ? 11 : 13, weight: 700 });
+    person(ctx, xA, rowA, sz, '#d9a6c8', phone ? 'Ana (rich)' : 'Ana — rich', { size: phone ? 11 : 13, weight: 700 });
+    // count winners so far
+    let wonA = 0, wonB = 0; const done = Math.min(8, Math.floor(f + 1e-9));
+    for (let r = 0; r < done; r++) R.seq[r].who === 'A' ? wonA++ : wonB++;
+    // bid bars for the current round
+    if (f > 0 && f < 8) {
+      const rd = R.seq[cur], maxBid = Math.max(10 * g, 10), Yb = (rowA - top - 26) / maxBid, bwid = Math.max(18, w * 0.05), cx = w / 2;
+      const bar = (x, v, col, dark, name) => { const bh = Math.max(2, v * Yb * ease(clamp(fr * 3, 0, 1))); rrect(ctx, x - bwid / 2, rowA - bh, bwid, bh, 3); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 1; ctx.stroke(); L(ctx, money(v), x, rowA - bh - 11, { size: phone ? 11 : 13, weight: 800, bg: false }); L(ctx, name, x, rowA + 12, { size: phone ? 10 : 11, bg: false, color: C.muted }); };
+      bar(cx - bwid * 0.8, rd.bidB, '#9cc3e0', COL.blueDark, 'Ben bids');
+      bar(cx + bwid * 0.8, rd.bidA, '#d9a6c8', '#8a4d77', 'Ana bids');
+      L(ctx, `glass ${cur + 1} of 8 — highest bid wins`, cx, top, { size: phone ? 11 : 13, weight: 700, bg: false });
+      // the glass travelling to the winner
+      const t = ease(seg(fr, 0.45, 0.95)), gx = lerp(cx, rd.who === 'A' ? xA - sz * 1.6 : xB + sz * 1.6, t), gyy = lerp(top + 30, rowA - sz * 0.5, t);
+      glass(ctx, gx, gyy, 20, 26, 0.9);
+    }
+    // glasses won, with what each is used for
+    const gw = Math.max(10, Math.min(w * 0.032, 22)), rowB = h * (phone ? 0.53 : 0.58);
+    const lane = (n, x0, dir, who) => { for (let i = 0; i < n; i++) { const x = x0 + dir * i * (gw + (phone ? 4 : 10)); glass(ctx, x, rowB, gw * 0.8, gw, 0.85); L(ctx, USES[i], x, rowB + 10 + (i % 2) * 11, { size: phone ? 8 : 9, bg: false, color: (who === 'A' && i >= 5) ? COL.badDark : C.muted, weight: (who === 'A' && i >= 5) ? 800 : 600 }); } };
+    lane(wonB, xB - gw * 0.4, 1, 'B'); lane(wonA, xA + gw * 0.4, -1, 'A');
+    if (!phone) L(ctx, 'glasses won', w / 2, rowB - gw * 0.5, { size: 10, bg: false, color: C.muted });
+    // happiness squares in fives
+    const cell = Math.max(6, Math.min(w * 0.022, (h - rowB - 48) / 6.4)), rowC = rowB + 34;
+    const jB = MUV.slice(0, wonB).reduce((x, y) => x + y, 0), jA = MUV.slice(0, wonA).reduce((x, y) => x + y, 0);
+    grid5(ctx, xB - cell * 0.5, rowC, cell, jB, COL.joy); grid5(ctx, xA - cell * 4.5, rowC, cell, jA, COL.joy);
+    L(ctx, `${jB} happiness`, xB + cell * 2, rowC + Math.ceil(Math.max(jB, 1) / 5) * cell + 10, { size: phone ? 10 : 12, weight: 700, bg: false });
+    L(ctx, `${jA} happiness`, xA - cell * 2, rowC + Math.ceil(Math.max(jA, 1) / 5) * cell + 10, { size: phone ? 10 : 12, weight: 700, bg: false });
+    // compare with a 4-and-4 split
+    if (p > 0.88) {
+      const cx = w / 2, by = h - 18, Hm = (h - rowC - 40) / 52, bwid = Math.max(18, w * 0.06), fair = 50, mk = R.joyA + R.joyB;
+      [[cx - bwid * 0.7, mk, 'market', COL.joy2], [cx + bwid * 0.7, fair, phone ? '4 + 4' : 'split 4 + 4', COL.gain]].forEach(([x, v, nm, col]) => {
+        rrect(ctx, x - bwid / 2, by - v * Hm, bwid, v * Hm, 3); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1; ctx.stroke();
+        L(ctx, String(v), x, by - v * Hm - 10, { size: 12, weight: 800, bg: false }); L(ctx, nm, x, by + 9, { size: 10, bg: false, color: C.muted });
+      });
+      L(ctx, phone ? 'total happiness' : 'total happiness of both people', cx, by - 52 * Hm - 16, { size: 11, weight: 700, bg: false });
+    }
+    let cap;
+    if (f <= 0) cap = 'Eight glasses go to whoever bids more. Ana has many dollars, so each dollar matters less to her.';
+    else if (p > 0.88) cap = R.b < 4 ? `Ana gets ${R.a} glasses — even for her ${R.a >= 8 ? 'car and pool' : R.a >= 7 ? 'plants and car' : 'plants'}. Ben gets ${R.b}. Dollars decided, not need.` : 'When both have the same money, the glasses go to whoever needs them most.';
+    else { const rd = R.seq[cur]; cap = rd.who === 'A' && rd.idx >= 5 ? `Ana's ${USES[rd.idx]} water (${money(rd.bidA)}) beats Ben's thirst (${money(rd.bidB)}).` : `Glass ${cur + 1}: Ben bids ${money(rd.bidB)}, Ana bids ${money(rd.bidA)}. ${rd.bidA === rd.bidB ? 'A tie, so Ben gets it.' : (rd.who === 'A' ? 'Ana' : 'Ben') + ' wins.'}`; }
+    caption(ctx, s, cap);
+  }
+});
+</script>
+</body>
+</html>

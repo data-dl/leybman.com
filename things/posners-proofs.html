@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Posner's Proofs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* Layout: a single reading column of opinions, each laid out like a casebook entry:
+   holding, plain argument, a numbered derivation with a justification column, a diagram, and "why it works". */
+:root{
+  --paper:#F3F5F6; --card:#FFFFFF; --ink:#1B2430; --muted:#58646F; --rule:#D3DAE0;
+  --accent:#1E5A70; --accent-soft:#E2EEF2; --key:#9A6512; --key-soft:#FBF0DC;
+  --yes:#2C7653; --yes-soft:#E1F1E8; --no:#A8402F; --no-soft:#F7E3DE;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#1A2129; --card:#222B35; --ink:#E4E9EE; --muted:#9DA8B3; --rule:#36414D;
+  --accent:#7FC0D6; --accent-soft:#223A45; --key:#E7B45E; --key-soft:#3A3020;
+  --yes:#78C79C; --yes-soft:#1F3A2C; --no:#EE8E7C; --no-soft:#432622; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#1A2129; --card:#222B35; --ink:#E4E9EE; --muted:#9DA8B3; --rule:#36414D;
+  --accent:#7FC0D6; --accent-soft:#223A45; --key:#E7B45E; --key-soft:#3A3020;
+  --yes:#78C79C; --yes-soft:#1F3A2C; --no:#EE8E7C; --no-soft:#432622; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+.wrap{max-width:880px;margin:0 auto}
+h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(2.4rem,6vw,3.6rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.9rem;font-weight:700}
+h3{font-size:1.25rem;font-weight:600}
+h4{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+p{margin:0}
+.prose{max-width:66ch;display:grid;gap:.9rem}
+a{color:var(--accent)}
+code,.m{font-family:var(--f-mono);font-size:.88em}
+.eyebrow{font-family:var(--f-display);font-weight:600;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.cite{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+
+header.hero{padding-block:3.5rem 2rem;display:grid;gap:1.1rem;border-bottom:1px solid var(--rule)}
+.hero .lede{font-size:1.2rem;max-width:60ch}
+.friendly{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:start;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:1rem 1.1rem;max-width:66ch}
+.friendly .yr{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space:nowrap;padding-top:.2rem}
+.friendly p{font-size:.97rem}
+
+nav.toc{display:flex;flex-wrap:wrap;gap:.5rem;padding-block:1.2rem}
+nav.toc a{font-family:var(--f-display);font-weight:600;font-size:.92rem;text-decoration:none;color:var(--ink);border:1px solid var(--rule);background:var(--card);border-radius:999px;padding:.3rem .8rem}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+section{padding-block:2.8rem;border-bottom:1px solid var(--rule);display:grid;gap:1.4rem}
+section > *{min-width:0}
+.case-head{display:grid;gap:.4rem}
+.question{font-size:1.1rem;font-style:italic;color:var(--muted);max-width:66ch}
+
+.holding{background:var(--accent-soft);border-radius:6px;padding:.9rem 1.1rem;display:grid;gap:.3rem;max-width:72ch}
+.holding .lab{font-family:var(--f-display);font-weight:600;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+
+/* Derivation table */
+.proof{background:var(--card);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.proof .cap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.6rem 1rem;border-bottom:1px solid var(--rule);font-family:var(--f-display);font-weight:600;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:grid;grid-template-columns:2.4rem minmax(0,1fr) 13.5rem;gap:.2rem 1rem;padding:.55rem 1rem;border-bottom:1px solid var(--rule);align-items:baseline}
+.row:last-child{border-bottom:0}
+.row .n{font-family:var(--f-mono);font-size:.85rem;color:var(--muted)}
+.row .s{font-size:.98rem}
+.row .s .f{display:block;font-family:var(--f-mono);font-size:.9rem;margin-top:.15rem;color:var(--accent)}
+.row .j{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.row.key{background:var(--key-soft)}
+.row.key .n{color:var(--key);font-weight:500}
+.row.concl{background:var(--accent-soft)}
+.row.concl .s{font-weight:600}
+.row.struck .s{text-decoration:line-through;text-decoration-color:var(--no)}
+@media (max-width:640px){
+  .row{grid-template-columns:2rem minmax(0,1fr)}
+  .row .j{grid-column:2}
+}
+.legend-line{font-size:.85rem;color:var(--muted);display:flex;gap:1.2rem;flex-wrap:wrap}
+.sw{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;vertical-align:-1px;margin-right:.35rem}
+
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.why div{border-top:2px solid var(--accent);padding-top:.6rem;display:grid;gap:.3rem;font-size:.95rem}
+.why b{font-family:var(--f-display);font-size:1rem}
+
+.figure{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:1rem;display:grid;gap:.8rem}
+.figure .scroll{overflow-x:auto}
+.figcap{font-size:.88rem;color:var(--muted)}
+svg text{font-family:var(--f-display);fill:var(--ink)}
+svg .mut{fill:var(--muted)}
+svg .ax{stroke:var(--muted);stroke-width:1}
+svg .grid{stroke:var(--rule);stroke-width:1}
+
+/* interactive */
+.lab-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:1.2rem;align-items:start}
+@media (max-width:720px){.lab-grid{grid-template-columns:1fr}}
+.ctl{display:grid;gap:.15rem;margin-bottom:.8rem}
+.ctl label{font-family:var(--f-display);font-weight:600;font-size:.9rem;display:flex;justify-content:space-between;gap:.6rem}
+.ctl output{font-family:var(--f-mono);font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+.ctl small{color:var(--muted);font-size:.8rem}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.verdict{font-family:var(--f-display);font-weight:700;font-size:1.15rem;padding:.5rem .8rem;border-radius:5px;display:inline-block}
+.verdict.yes{background:var(--yes-soft);color:var(--yes)}
+.verdict.no{background:var(--no-soft);color:var(--no)}
+.calc{font-family:var(--f-mono);font-size:.85rem;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.7}
+.bars{display:grid;gap:.55rem}
+.bar{display:grid;grid-template-columns:9.5rem minmax(0,1fr) 6.5rem;gap:.6rem;align-items:center;font-size:.88rem}
+.bar .track{height:1.1rem;background:var(--paper);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;border-radius:3px}
+.bar .v{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+@media (max-width:520px){.bar{grid-template-columns:1fr 5.5rem}.bar .track{grid-column:1/-1;grid-row:2}}
+
+/* gate */
+.gates{display:grid;gap:.6rem}
+.gate{display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:.8rem;align-items:start;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.7rem .9rem}
+.gate .tv{font-family:var(--f-mono);font-weight:500;font-size:1.05rem;text-align:center;border-radius:4px;padding:.1rem 0}
+.gate .tv.t{background:var(--yes-soft);color:var(--yes)}
+.gate .tv.f{background:var(--no-soft);color:var(--no)}
+.gate p{font-size:.95rem}
+.gate .src{font-size:.82rem;color:var(--muted);margin-top:.2rem}
+
+/* reductio chain */
+.chain{display:grid;gap:0}
+.link{display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:.8rem;position:relative;padding-bottom:1rem}
+.link .dot{width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:.85rem;background:var(--card);border:1.5px solid var(--muted);z-index:1}
+.link:not(:last-child)::before{content:"";position:absolute;left:1.1rem;top:2.2rem;bottom:0;width:1.5px;background:var(--rule)}
+.link.hyp .dot{border-color:var(--key);color:var(--key)}
+.link.bad .dot{border-color:var(--no);color:var(--no)}
+.link.out .dot{border-color:var(--accent);background:var(--accent);color:var(--card)}
+.link p{padding-top:.2rem;font-size:.97rem}
+
+table.patterns{width:100%;border-collapse:collapse;font-size:.93rem;min-width:620px}
+table.patterns th{font-family:var(--f-display);text-align:left;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--rule);padding:.5rem .6rem}
+table.patterns td{border-bottom:1px solid var(--rule);padding:.6rem;vertical-align:top}
+table.patterns td.m{font-family:var(--f-mono);font-size:.83rem;color:var(--accent)}
+
+.schema{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px;padding:1rem 1.2rem;font-family:var(--f-mono);font-size:.9rem;line-height:1.8;overflow-x:auto;white-space:pre}
+.note{font-size:.9rem;color:var(--muted);max-width:70ch}
+ol.src{display:grid;gap:.4rem;font-size:.9rem;padding-left:1.2rem;margin:0}
+footer{padding-block:2rem;font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">U.S. Court of Appeals, Seventh Circuit · 1981–2017</div>
+  <h1>Posner's Proofs</h1>
+  <p class="lede">Richard Posner's best opinions do something most judicial writing avoids. They turn a vague legal standard into an explicit decision rule, show that the conclusion follows from premises the reader already accepts, and show that it keeps following even if you change the numbers. This page takes four opinions apart, writes each argument out as a numbered derivation, and explains why each step holds.</p>
+  <div class="friendly">
+    <div class="yr">1982–86</div>
+    <p><b>On Friendly.</b> You remembered right. Henry Friendly (1903–1986), the Second Circuit judge Posner later called the most powerful legal reasoner in American history, wrote to Posner for the last four years of his life. In a 1984 letter he called Posner "the best judge in the country." The letters were published by William Domnarski in the <i>American Journal of Legal History</i> (2011). The admiration went both ways: Posner wrote the foreword to David Dorsen's biography <i>Henry Friendly, Greatest Judge of His Era</i>. Friendly prized what these opinions share: concrete facts, the purpose of the rule stated out loud, and no hiding behind labels.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#method">The method</a>
+  <a href="#ahs">1 · Injunction formula</a>
+  <a href="#ihb">2 · Strict liability</a>
+  <a href="#lake">3 · Penalty clause</a>
+  <a href="#marshall">4 · LSD dissent</a>
+  <a href="#why">Why it works</a>
+</nav>
+
+<!-- METHOD -->
+<section id="method">
+  <div class="case-head">
+    <div class="eyebrow">The common skeleton</div>
+    <h2>Every opinion runs the same five moves</h2>
+  </div>
+  <div class="prose">
+    <p>Read enough Posner and a pattern shows. He never starts from the label ("is this abnormally dangerous?"). He starts by asking what the rule is <i>for</i>, writes that purpose as something that can be measured or compared, and then asks which outcome serves it. Text and precedent come in as hard limits on which answers are allowed, not as the source of the answer.</p>
+  </div>
+  <div class="figure">
+    <div class="scroll">
+      <svg viewBox="0 0 820 210" width="820" height="210" role="img" aria-label="Flow: facts, purpose of the rule, model, compare rules, legal constraints, holding">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/></marker></defs>
+        <g>
+          <rect x="6" y="40" width="130" height="86" rx="6" style="fill:var(--card);stroke:var(--rule)"/>
+          <text x="71" y="68" text-anchor="middle" font-weight="600" font-size="15">1 · Facts</text>
+          <text x="71" y="90" text-anchor="middle" class="mut" font-size="12">stated concretely,</text>
+          <text x="71" y="106" text-anchor="middle" class="mut" font-size="12">with numbers</text>
+
+          <rect x="166" y="40" width="130" height="86" rx="6" style="fill:var(--card);stroke:var(--rule)"/>
+          <text x="231" y="68" text-anchor="middle" font-weight="600" font-size="15">2 · Purpose</text>
+          <text x="231" y="90" text-anchor="middle" class="mut" font-size="12">what is the rule</text>
+          <text x="231" y="106" text-anchor="middle" class="mut" font-size="12">trying to do?</text>
+
+          <rect x="326" y="40" width="130" height="86" rx="6" style="fill:var(--key-soft);stroke:var(--key)"/>
+          <text x="391" y="68" text-anchor="middle" font-weight="600" font-size="15">3 · Model</text>
+          <text x="391" y="90" text-anchor="middle" class="mut" font-size="12">variables, costs,</text>
+          <text x="391" y="106" text-anchor="middle" class="mut" font-size="12">incentives</text>
+
+          <rect x="486" y="40" width="130" height="86" rx="6" style="fill:var(--card);stroke:var(--rule)"/>
+          <text x="551" y="68" text-anchor="middle" font-weight="600" font-size="15">4 · Compare</text>
+          <text x="551" y="90" text-anchor="middle" class="mut" font-size="12">each candidate rule</text>
+          <text x="551" y="106" text-anchor="middle" class="mut" font-size="12">against the purpose</text>
+
+          <rect x="646" y="40" width="168" height="86" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+          <text x="730" y="68" text-anchor="middle" font-weight="600" font-size="15">5 · Holding</text>
+          <text x="730" y="90" text-anchor="middle" class="mut" font-size="12">best rule the law</text>
+          <text x="730" y="106" text-anchor="middle" class="mut" font-size="12">permits, applied</text>
+
+          <line x1="136" y1="83" x2="163" y2="83" class="ax" marker-end="url(#ar)"/>
+          <line x1="296" y1="83" x2="323" y2="83" class="ax" marker-end="url(#ar)"/>
+          <line x1="456" y1="83" x2="483" y2="83" class="ax" marker-end="url(#ar)"/>
+          <line x1="616" y1="83" x2="643" y2="83" class="ax" marker-end="url(#ar)"/>
+
+          <rect x="326" y="160" width="488" height="40" rx="6" style="fill:var(--no-soft);stroke:var(--no)"/>
+          <text x="570" y="185" text-anchor="middle" font-size="13" font-weight="600">Constraint: statute text and binding precedent cut down the set of allowed rules</text>
+          <line x1="551" y1="160" x2="551" y2="129" style="stroke:var(--no)" marker-end="url(#ar)"/>
+          <line x1="730" y1="160" x2="730" y2="129" style="stroke:var(--no)" marker-end="url(#ar)"/>
+        </g>
+      </svg>
+    </div>
+    <div class="schema">Holding(facts) = R*(facts)
+
+where  R* = the rule R in 𝓛 that minimizes  E[ cost of wrong outcomes under R ] + cost of administering R
+       𝓛  = the rules that statute and precedent leave open
+
+Read:  "Of the answers the law allows, pick the one that does the job the rule exists to do,
+        at the lowest expected cost of getting it wrong."</div>
+    <p class="figcap">Step 3 is the distinctive one, marked in gold here and in every derivation below. Once the purpose is a variable, the rest is ordinary logic or arithmetic, and a reader can check it line by line.</p>
+  </div>
+  <p class="legend-line"><span><span class="sw" style="background:var(--key-soft);border:1px solid var(--key)"></span>decisive premise</span><span><span class="sw" style="background:var(--accent-soft);border:1px solid var(--accent)"></span>conclusion</span><span>Right column = what justifies the line</span></p>
+</section>
+
+<!-- CASE 1 -->
+<section id="ahs">
+  <div class="case-head">
+    <div class="eyebrow">Opinion 1 · Decision under uncertainty</div>
+    <h2>American Hospital Supply Corp. v. Hospital Products Ltd.</h2>
+    <div class="cite">780 F.2d 589 (7th Cir. 1986)</div>
+    <p class="question">When should a judge order relief before trial, when she can't yet know who's right?</p>
+  </div>
+  <div class="prose">
+    <p>The two companies disagreed about whether their distribution contract had been renewed. Hospital Products, a small supplier in Chapter 11 reorganization, got a preliminary injunction making American Hospital Supply keep performing until trial. The standard test was a list of factors: likelihood of success, irreparable harm to each side, the balance of hardships, the public interest. Courts recited it and then did whatever seemed right.</p>
+    <p>Posner asked what the test is for. A preliminary ruling is a bet made with incomplete information, and either answer can turn out wrong. The judge's job is to make the cheaper mistake. Once you say that, the factor list becomes a single inequality.</p>
+  </div>
+
+  <div class="proof">
+    <div class="cap"><span>Derivation</span><span>expected-error minimization</span></div>
+    <div class="row"><span class="n">1</span><span class="s">The judge must grant or deny now, before the merits are known.</span><span class="j">setup</span></div>
+    <div class="row"><span class="n">2</span><span class="s">Let P be the probability the plaintiff wins at trial.<span class="f">P ∈ [0, 1]</span></span><span class="j">definition</span></div>
+    <div class="row"><span class="n">3</span><span class="s">Only <i>irreparable</i> harm counts: harm the final judgment can't undo. Call it Hp for the plaintiff and Hd for the defendant.</span><span class="j">definition; reparable harm is fixed by damages later</span></div>
+    <div class="row"><span class="n">4</span><span class="s">Deny when the plaintiff is right → plaintiff suffers Hp.<span class="f">E[cost | deny] = P · Hp</span></span><span class="j">from 2, 3</span></div>
+    <div class="row"><span class="n">5</span><span class="s">Grant when the defendant is right → defendant suffers Hd.<span class="f">E[cost | grant] = (1 − P) · Hd</span></span><span class="j">from 2, 3</span></div>
+    <div class="row key"><span class="n">6</span><span class="s">A court should pick the ruling with the lower expected cost of error.</span><span class="j">purpose of interim relief</span></div>
+    <div class="row concl"><span class="n">7</span><span class="s">Grant if and only if<span class="f">P · Hp  &gt;  (1 − P) · Hd</span></span><span class="j">4, 5, 6</span></div>
+    <div class="row"><span class="n">8</span><span class="s">Equivalently, grant when the merits clear a threshold set by the harms:<span class="f">P  &gt;  Hd / (Hp + Hd)</span></span><span class="j">algebra on 7</span></div>
+    <div class="row"><span class="n">9</span><span class="s">So the more lopsided the irreparable harm in the plaintiff's favor, the weaker the merits case needs to be. This is the "sliding scale" courts had described in words.</span><span class="j">corollary of 8</span></div>
+  </div>
+
+  <div class="figure">
+    <h3>Try it: where the threshold falls</h3>
+    <div class="lab-grid">
+      <div>
+        <div class="ctl"><label for="ahs-p">P, chance plaintiff wins <output id="ahs-p-o">0.45</output></label><input id="ahs-p" type="range" min="0" max="100" value="45"></div>
+        <div class="ctl"><label for="ahs-hp">Hp, irreparable harm to plaintiff <output id="ahs-hp-o">80</output></label><input id="ahs-hp" type="range" min="1" max="100" value="80"><small>e.g. a reorganizing company losing its distributor</small></div>
+        <div class="ctl"><label for="ahs-hd">Hd, irreparable harm to defendant <output id="ahs-hd-o">25</output></label><input id="ahs-hd" type="range" min="1" max="100" value="25"></div>
+        <div id="ahs-v" class="verdict yes">Grant</div>
+        <div id="ahs-calc" class="calc"></div>
+      </div>
+      <div class="scroll">
+        <svg id="ahs-svg" viewBox="0 0 360 290" width="100%" style="max-width:420px" role="img" aria-label="Chart of grant and deny regions">
+          <polygon id="ahs-grant" points="" style="fill:var(--yes-soft)"/>
+          <polygon id="ahs-deny" points="" style="fill:var(--no-soft)"/>
+          <line class="grid" x1="50" y1="125" x2="330" y2="125"/>
+          <line class="grid" x1="190" y1="20" x2="190" y2="230"/>
+          <line class="ax" x1="50" y1="230" x2="330" y2="230"/>
+          <line class="ax" x1="50" y1="20" x2="50" y2="230"/>
+          <line id="ahs-line" x1="50" y1="20" x2="330" y2="230" style="stroke:var(--ink);stroke-width:2"/>
+          <text x="44" y="234" text-anchor="end" font-size="11" class="mut">0</text>
+          <text x="44" y="129" text-anchor="end" font-size="11" class="mut">.5</text>
+          <text x="44" y="24" text-anchor="end" font-size="11" class="mut">1</text>
+          <text x="50" y="246" text-anchor="middle" font-size="11" class="mut">0</text>
+          <text x="190" y="246" text-anchor="middle" font-size="11" class="mut">.5</text>
+          <text x="330" y="246" text-anchor="middle" font-size="11" class="mut">1</text>
+          <text x="190" y="266" text-anchor="middle" font-size="12">plaintiff's share of the irreparable harm, Hp / (Hp + Hd)</text>
+          <text x="16" y="125" text-anchor="middle" font-size="12" transform="rotate(-90 16 125)">P (merits)</text>
+          <text x="268" y="52" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--yes)">GRANT</text>
+          <text x="108" y="206" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--no)">DENY</text>
+          <circle id="ahs-pt" r="7" cx="0" cy="0" style="fill:var(--accent);stroke:var(--card);stroke-width:2"/>
+        </svg>
+      </div>
+    </div>
+    <p class="figcap">The diagonal is P = Hd / (Hp + Hd). Above it, denying risks more harm than granting. The chart is to scale; the harm units are arbitrary because only the ratio matters.</p>
+  </div>
+
+  <div class="why">
+    <div><b>It translates, it doesn't invent.</b>Every factor in the old test appears as a term. Public interest folds into Hp or Hd. So a judge can't reject the formula without rejecting the test itself.</div>
+    <div><b>It explains the word "irreparable."</b>Harm a damages award can repair costs nothing to get wrong now, so it drops out of lines 4–5. The doctrine's odd word turns out to be essential.</div>
+    <div><b>No numbers needed.</b>Posner said judges wouldn't plug in figures. The formula's value is that a rough sense of P and the harm ratio tells you which side of the line you're on.</div>
+  </div>
+  <p class="note">The opinion drew a dissent objecting to reducing judicial discretion to algebra. That objection is a good test of the method: it attacks line 6 (should error cost be the only goal?) rather than the arithmetic, which is exactly where a formal layout says the disagreement should be.</p>
+</section>
+
+<!-- CASE 2 -->
+<section id="ihb">
+  <div class="case-head">
+    <div class="eyebrow">Opinion 2 · A conjunctive test, one conjunct fails</div>
+    <h2>Indiana Harbor Belt R.R. v. American Cyanamid Co.</h2>
+    <div class="cite">916 F.2d 1174 (7th Cir. 1990)</div>
+    <p class="question">Is a shipper of a toxic chemical strictly liable when its rail car leaks, even if nobody was careless?</p>
+  </div>
+  <div class="prose">
+    <p>Cyanamid shipped about 20,000 gallons of acrylonitrile, a flammable and toxic chemical, in a leased tank car. At a switching yard just south of Chicago the car leaked. Nearby homes were evacuated and the railroad spent close to $1 million on cleanup. The trial court held Cyanamid strictly liable because shipping acrylonitrile is "abnormally dangerous," the label the Restatement attaches six factors to.</p>
+    <p>Posner reversed. He didn't count factors. He asked what strict liability adds that negligence doesn't, and found that here it adds nothing.</p>
+  </div>
+
+  <div class="proof">
+    <div class="cap"><span>Derivation</span><span>purpose of the rule → elimination</span></div>
+    <div class="row"><span class="n">1</span><span class="s">Negligence already makes an actor take every precaution worth its cost (burden B less than probability × loss).<span class="f">liable if B &lt; P · L and precaution not taken</span></span><span class="j">Hand formula</span></div>
+    <div class="row key"><span class="n">2</span><span class="s">So strict liability adds deterrence only for risk that remains <i>after</i> due care: it pushes the actor to do less of the activity, or to do it somewhere safer.</span><span class="j">purpose of strict liability, from 1</span></div>
+    <div class="row"><span class="n">3</span><span class="s">Strict liability is warranted only if all three hold:<span class="f">SL ⇔ A ∧ B ∧ C</span>A: due care can't prevent this kind of accident. B: changing the activity's level or location would cut the risk. C: the defendant controls that change.</span><span class="j">from 2</span></div>
+    <div class="row"><span class="n">4</span><span class="s">The leak came from a faulty outlet on the car, the kind of failure inspection and maintenance prevent. The chemical doesn't eat through steel.</span><span class="j">record</span></div>
+    <div class="row"><span class="n">5</span><span class="s">∴ A is false.<span class="f">¬A</span></span><span class="j">4</span></div>
+    <div class="row"><span class="n">6</span><span class="s">Rerouting around Chicago is close to impossible (it is the nation's rail hub), and the railroads, not the shipper, choose the route.<span class="f">¬B ∧ ¬C (independently)</span></span><span class="j">facts about rail network</span></div>
+    <div class="row concl"><span class="n">7</span><span class="s">∴ No strict liability for the shipper. Reverse; let the negligence claim go to trial.<span class="f">¬A ⊢ ¬(A ∧ B ∧ C) ⊢ ¬SL</span></span><span class="j">3, 5 (6 makes it overdetermined)</span></div>
+  </div>
+
+  <div class="figure">
+    <h3>The test as a logic gate</h3>
+    <div class="gates">
+      <div class="gate"><span class="tv f">F</span><div><p><b>A.</b> Due care can't prevent the accident.</p><p class="src">The leak was a maintenance failure. Negligence law already reaches it.</p></div></div>
+      <div class="gate"><span class="tv f">F</span><div><p><b>B.</b> Less activity, or relocating it, would meaningfully cut risk.</p><p class="src">Hazardous cargo has to pass through the Chicago hub. No practical detour.</p></div></div>
+      <div class="gate"><span class="tv f">F</span><div><p><b>C.</b> The defendant controls that change.</p><p class="src">The shipper isn't the one running the trains or picking the yard.</p></div></div>
+      <div class="gate" style="background:var(--accent-soft);border-color:var(--accent)"><span class="tv f">F</span><div><p><b>A ∧ B ∧ C</b> → strict liability</p><p class="src">One false input is enough to close an AND gate. All three are false, so the result doesn't hang on any single disputed fact.</p></div></div>
+    </div>
+  </div>
+
+  <div class="why">
+    <div><b>Function decides the label.</b>"Abnormally dangerous" has no meaning apart from the job strict liability does. Ask the job question and the six factors sort themselves.</div>
+    <div><b>Comparative, not absolute.</b>The question isn't whether the chemical is dangerous (it is). It's whether one liability rule does better than the other. Both are on the table.</div>
+    <div><b>Overdetermined.</b>Any one of the three failures defeats the claim. A reader who doubts one fact still reaches the same holding. That makes the opinion hard to reverse.</div>
+  </div>
+</section>
+
+<!-- CASE 3 -->
+<section id="lake">
+  <div class="case-head">
+    <div class="eyebrow">Opinion 3 · A sign argument, and a judge bound by law he doubts</div>
+    <h2>Lake River Corp. v. Carborundum Co.</h2>
+    <div class="cite">769 F.2d 1284 (7th Cir. 1985)</div>
+    <p class="question">Is a contract's minimum-payment clause enforceable damages, or a penalty?</p>
+  </div>
+  <div class="prose">
+    <p>Lake River bagged and distributed a steelmaking material for Carborundum and bought equipment to do it. The contract guaranteed a minimum quantity over three years. If Carborundum shipped less, it owed the full contract price on the shortfall. Demand collapsed, Carborundum shipped far less, and Lake River sued under the clause.</p>
+    <p>Illinois law enforces such a clause only as a reasonable forecast of loss that is hard to estimate; otherwise it's a penalty and void. Posner showed with one subtraction that this clause could never be a forecast of loss.</p>
+  </div>
+
+  <div class="proof">
+    <div class="cap"><span>Derivation</span><span>proof by sign</span></div>
+    <div class="row"><span class="n">1</span><span class="s">Let S be the shortfall in tons, p the price per ton, and c the cost per ton Lake River <i>saves</i> by not bagging it (labor, bags, handling).<span class="f">S ≥ 0,  p &gt; c &gt; 0</span></span><span class="j">definitions</span></div>
+    <div class="row"><span class="n">2</span><span class="s">The clause pays the full price on the shortfall.<span class="f">D = S · p</span></span><span class="j">contract</span></div>
+    <div class="row"><span class="n">3</span><span class="s">Lake River's real loss is the profit it missed: price minus the cost it no longer incurs.<span class="f">L = S · (p − c)</span></span><span class="j">expectation damages</span></div>
+    <div class="row key"><span class="n">4</span><span class="s">Subtract.<span class="f">D − L = S · c  &gt; 0   for every S &gt; 0</span></span><span class="j">2, 3, algebra; needs only c &gt; 0</span></div>
+    <div class="row"><span class="n">5</span><span class="s">The overpayment grows with S, so it's largest when the breach comes earliest, the case where Lake River has saved the most costs.</span><span class="j">4, S larger when breach earlier</span></div>
+    <div class="row"><span class="n">6</span><span class="s">A formula that exceeds the loss in every possible state of the world, and by more as the loss shrinks, isn't a forecast of the loss.</span><span class="j">Illinois penalty rule</span></div>
+    <div class="row concl"><span class="n">7</span><span class="s">∴ The clause is a penalty. Lake River gets actual damages L, not D.</span><span class="j">4, 5, 6</span></div>
+  </div>
+
+  <div class="figure">
+    <h3>Try it: the gap never closes</h3>
+    <div class="lab-grid">
+      <div>
+        <div class="ctl"><label for="lr-s">Shortfall S, tons <output id="lr-s-o">12,000</output></label><input id="lr-s" type="range" min="0" max="22500" step="500" value="12000"><small>slide right = breach earlier in the contract</small></div>
+        <div class="ctl"><label for="lr-c">Cost saved per ton, c <output id="lr-c-o">$8</output></label><input id="lr-c" type="range" min="0" max="19" step="1" value="8"><small>price fixed at an illustrative $20/ton</small></div>
+        <p class="figcap">Illustrative numbers only. The opinion's real figures differ; the point is that no choice of numbers makes the clause match the loss unless c = 0.</p>
+      </div>
+      <div class="bars">
+        <div class="bar"><span>Clause pays, D</span><span class="track"><span id="lr-bd" class="fill" style="display:block;background:var(--no)"></span></span><span id="lr-vd" class="v"></span></div>
+        <div class="bar"><span>Actual loss, L</span><span class="track"><span id="lr-bl" class="fill" style="display:block;background:var(--yes)"></span></span><span id="lr-vl" class="v"></span></div>
+        <div class="bar"><span>Windfall, S·c</span><span class="track"><span id="lr-bw" class="fill" style="display:block;background:var(--key)"></span></span><span id="lr-vw" class="v"></span></div>
+        <div id="lr-msg" class="calc"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="why">
+    <div><b>Only a sign is needed.</b>Line 4 holds for every positive c and every positive S. Nobody has to agree on the numbers, only that bagging nothing is cheaper than bagging something.</div>
+    <div><b>It answers the doctrine's own question.</b>The penalty rule asks "is this a forecast of loss?" The derivation answers that question in the doctrine's own terms, not in Posner's.</div>
+    <div><b>Candor about the constraint.</b>Posner spent pages doubting the penalty rule's economics: sophisticated parties may have good reasons for such clauses. Then he applied it, because Illinois law governed. That is the red box in the method diagram, working.</div>
+  </div>
+</section>
+
+<!-- CASE 4 -->
+<section id="marshall">
+  <div class="case-head">
+    <div class="eyebrow">Opinion 4 · Reductio ad absurdum, in dissent</div>
+    <h2>United States v. Marshall</h2>
+    <div class="cite">908 F.2d 1312 (7th Cir. 1990) (en banc), Posner, J., dissenting</div>
+    <p class="question">Does the "weight of a mixture or substance containing LSD" include the blotter paper it's sold on?</p>
+  </div>
+  <div class="prose">
+    <p>Federal mandatory minimums for LSD turn on the weight of the "mixture or substance" containing it. A dose of LSD weighs a tiny fraction of a milligram; the paper or sugar cube carrying it weighs many times more. The majority counted the carrier. Posner dissented with a classic reductio: assume the majority's reading and follow it until it contradicts what the statute is trying to do.</p>
+  </div>
+
+  <div class="chain">
+    <div class="link hyp"><span class="dot">H</span><p><b>Assume</b> the carrier's weight counts toward the sentence.</p></div>
+    <div class="link"><span class="dot">1</span><p>Then the sentence depends mostly on the carrier, which can outweigh the drug by a factor of a hundred or more.</p></div>
+    <div class="link"><span class="dot">2</span><p>The carrier is the seller's choice. Two people selling the same number of doses can face sentences years apart because one used sugar cubes and the other used paper.</p></div>
+    <div class="link"><span class="dot">3</span><p>The statute uses weight as a stand-in for the scale of the dealing. Under H, weight stops tracking scale: small retail sellers can be punished like large traffickers.</p></div>
+    <div class="link bad"><span class="dot">✕</span><p><b>Contradiction</b> with the statute's own design, and serious enough to raise a constitutional problem of irrational punishment.</p></div>
+    <div class="link out"><span class="dot">∴</span><p><b>Reject H</b> when the text allows another reading: measure the drug, not the paper.</p></div>
+  </div>
+
+  <div class="proof">
+    <div class="cap"><span>Where the argument was decided</span><span>validity vs. premises</span></div>
+    <div class="row"><span class="n">P1</span><span class="s">Under H, sentences don't track the scale of dealing.</span><span class="j">lines 1–3, factual</span></div>
+    <div class="row key"><span class="n">P2</span><span class="s">When one reading makes a statute irrational and another is available, a court should choose the other.</span><span class="j">avoidance canon</span></div>
+    <div class="row concl"><span class="n">C</span><span class="s">Reject H.<span class="f">(H → absurd) ∧ P2  ⊢  ¬H</span></span><span class="j">P1, P2</span></div>
+  </div>
+  <div class="prose">
+    <p>The Supreme Court disagreed the next year in <i>Chapman v. United States</i>, 500 U.S. 453 (1991), 7–2. It didn't dispute P1. It held that "mixture" plainly includes the carrier, so no other reading was available, and that Congress could rationally aim at retail sellers. In formal terms, the Court attacked P2's condition, not the logic. The argument was valid; the majority denied a premise. Because Posner had laid the premises out, everyone could see exactly where the case turned.</p>
+  </div>
+</section>
+
+<!-- SYNTHESIS -->
+<section id="why">
+  <div class="case-head">
+    <div class="eyebrow">Synthesis</div>
+    <h2>Why this kind of reasoning works</h2>
+  </div>
+  <div class="figure">
+    <div class="scroll">
+      <table class="patterns">
+        <thead><tr><th>Pattern</th><th>Formal shape</th><th>What it buys</th><th>Opinion</th></tr></thead>
+        <tbody>
+          <tr><td>Expected-error minimization</td><td class="m">choose a minimizing E[cost of error]</td><td>Turns a list of factors into one comparison with a clear threshold</td><td>American Hospital Supply</td></tr>
+          <tr><td>Purpose test + elimination</td><td class="m">SL ⇔ A ∧ B ∧ C; ¬A ⊢ ¬SL</td><td>One false conjunct ends the inquiry; extra failures make it robust</td><td>Indiana Harbor Belt</td></tr>
+          <tr><td>Proof by sign</td><td class="m">D − L = S·c &gt; 0 ∀ S, c &gt; 0</td><td>Conclusion holds for every plausible number, so no figures need proving</td><td>Lake River</td></tr>
+          <tr><td>Reductio ad absurdum</td><td class="m">(H → ⊥) ⊢ ¬H</td><td>Shows the cost of a reading without needing a theory of the right one</td><td>Marshall (dissent)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="why">
+    <div><b>1. Every premise is visible.</b>A conventional opinion hides its real reason behind "balancing." Posner's lists the premises, so a reader who disagrees has to name which line is wrong. Disagreement gets located instead of diffused.</div>
+    <div><b>2. The inference steps are trivial.</b>Modus ponens, one subtraction, an AND gate. All the hard work sits in the premises, which are about the world and the rule's purpose. Nobody gets lost in the logic.</div>
+    <div><b>3. It asks for orderings, not numbers.</b>Courts can't measure P or Hd precisely. They don't have to. The arguments only need "bigger than," "positive," or "false," which a judge can actually know.</div>
+    <div><b>4. The rule's own reason decides the case.</b>Old maxim: when the reason for a rule stops, the rule stops. Posner applies it systematically. If strict liability exists to change activity levels and no activity change is possible, it doesn't apply.</div>
+    <div><b>5. Rival rules are compared.</b>He never asks whether a rule is good in a vacuum. He asks whether it beats the alternative on the table, which is the question a court actually faces.</div>
+    <div><b>6. The law is a constraint, said plainly.</b>Lake River shows him applying a rule he thought economically wrong, and saying so. Separating "what I'd prefer" from "what binds me" is what makes the rest trustworthy.</div>
+  </div>
+
+  <div class="prose">
+    <h3>Where critics push back</h3>
+    <p>The formal layout also shows where the method is weakest. The decisive gold line is always a claim about purpose, and purpose is contestable. Some values (dignity, desert, the plain meaning of words Congress chose) don't reduce to costs, which is why the Supreme Court sided against him in <i>Chapman</i>. And a formula can look more precise than the inputs behind it. Posner's defense, implicit in all four opinions, is that the alternative is not precision. It is the same judgment made with the reasons hidden.</p>
+  </div>
+</section>
+
+<section style="border-bottom:0">
+  <h4>Sources</h4>
+  <ol class="src">
+    <li>American Hospital Supply Corp. v. Hospital Products Ltd., 780 F.2d 589 (7th Cir. 1986).</li>
+    <li>Indiana Harbor Belt R.R. Co. v. American Cyanamid Co., 916 F.2d 1174 (7th Cir. 1990).</li>
+    <li>Lake River Corp. v. Carborundum Co., 769 F.2d 1284 (7th Cir. 1985).</li>
+    <li>United States v. Marshall, 908 F.2d 1312 (7th Cir. 1990) (en banc); Chapman v. United States, 500 U.S. 453 (1991).</li>
+    <li>William Domnarski, "The Correspondence of Henry Friendly and Richard A. Posner, 1982–86," <i>American Journal of Legal History</i> (2011).</li>
+    <li>David M. Dorsen, <i>Henry Friendly, Greatest Judge of His Era</i> (Harvard University Press, 2012), foreword by Richard A. Posner.</li>
+  </ol>
+  <p class="note">Case facts are summarized from memory of the opinions and kept to what the reasoning needs; dollar figures and tonnage in the interactive panels are illustrative. The Friendly quote comes from secondary accounts of the letters.</p>
+</section>
+
+<footer>Made with Claude · November 2026</footer>
+</div>
+
+<script>
+(function(){
+  // American Hospital Supply
+  var X0=50,X1=330,Y0=230,Y1=20;
+  function sx(s){return X0+s*(X1-X0)} function sy(p){return Y0-p*(Y0-Y1)}
+  var pEl=document.getElementById('ahs-p'),hpEl=document.getElementById('ahs-hp'),hdEl=document.getElementById('ahs-hd');
+  document.getElementById('ahs-grant').setAttribute('points',[sx(0)+','+sy(1),sx(1)+','+sy(1),sx(1)+','+sy(0)].join(' '));
+  document.getElementById('ahs-deny').setAttribute('points',[sx(0)+','+sy(1),sx(1)+','+sy(0),sx(0)+','+sy(0)].join(' '));
+  function ahs(){
+    var P=pEl.value/100,Hp=+hpEl.value,Hd=+hdEl.value;
+    document.getElementById('ahs-p-o').textContent=P.toFixed(2);
+    document.getElementById('ahs-hp-o').textContent=Hp;
+    document.getElementById('ahs-hd-o').textContent=Hd;
+    var lhs=P*Hp,rhs=(1-P)*Hd,s=Hp/(Hp+Hd),thr=Hd/(Hp+Hd),grant=lhs>rhs;
+    var pt=document.getElementById('ahs-pt');pt.setAttribute('cx',sx(s));pt.setAttribute('cy',sy(P));
+    var v=document.getElementById('ahs-v');v.textContent=grant?'Grant the injunction':'Deny the injunction';v.className='verdict '+(grant?'yes':'no');
+    document.getElementById('ahs-calc').innerHTML=
+      'P·Hp = '+P.toFixed(2)+' × '+Hp+' = <b>'+lhs.toFixed(1)+'</b><br>'+
+      '(1−P)·Hd = '+(1-P).toFixed(2)+' × '+Hd+' = <b>'+rhs.toFixed(1)+'</b><br>'+
+      'threshold P* = '+Hd+' / '+(Hp+Hd)+' = <b>'+thr.toFixed(2)+'</b>';
+  }
+  [pEl,hpEl,hdEl].forEach(function(e){e.addEventListener('input',ahs)});ahs();
+
+  // Lake River
+  var sEl=document.getElementById('lr-s'),cEl=document.getElementById('lr-c'),PRICE=20,MAX=22500*PRICE;
+  function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
+  function lr(){
+    var S=+sEl.value,c=+cEl.value,D=S*PRICE,L=S*(PRICE-c),W=S*c;
+    document.getElementById('lr-s-o').textContent=S.toLocaleString('en-US');
+    document.getElementById('lr-c-o').textContent='$'+c;
+    [['d',D],['l',L],['w',W]].forEach(function(a){
+      document.getElementById('lr-b'+a[0]).style.width=(MAX?a[1]/MAX*100:0)+'%';
+      document.getElementById('lr-v'+a[0]).textContent=money(a[1]);
+    });
+    var m=document.getElementById('lr-msg');
+    if(S===0){m.textContent='No shortfall, no claim. The clause and the loss agree only here.';}
+    else if(c===0){m.textContent='Only when Lake River saves nothing by not working (c = 0) does the clause equal the loss. That never happens in fact.';}
+    else{m.innerHTML='D − L = '+S.toLocaleString('en-US')+' × $'+c+' = <b>'+money(W)+'</b> over the real loss.';}
+  }
+  [sEl,cEl].forEach(function(e){e.addEventListener('input',lr)});lr();
+})();
+</script>
+
+</body>
+</html>

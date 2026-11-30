@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Multiplier</title>
+<style>
+:root{
+  --bg:#fbfaf6; --card:#ffffff; --stage:#f6f4ee; --ink:#1f2328; --muted:#5b6069; --line:#dedad0;
+  --accent:#c2562f; --accent-ink:#9a3f1f; --focus:#2f6fb5;
+  --yellow:#FCD561; --green:#78AD6C; --blue:#5EAAD4; --red:#D45E5E; --grey:#b9b4a8; --stroke:#555555;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
+header,main>section,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:40px}
+h1{font:700 clamp(28px,5vw,42px)/1.15 var(--sans);letter-spacing:-.01em;margin:0 0 12px}
+h2{font:700 24px/1.25 var(--sans);margin:48px 0 8px}
+.lede{font-size:20px;color:var(--muted);margin:0 0 8px}
+.key{border-left:4px solid var(--accent);background:#fff7f2;padding:10px 14px;margin:20px 0;font-size:18px}
+.key b{color:var(--accent-ink)}
+p{margin:0 0 14px}
+.fig{max-width:980px;margin:18px auto 6px;padding:0;position:relative}
+main>section .fig{margin-left:calc(min(0px, (760px - 980px)/2));margin-right:calc(min(0px, (760px - 980px)/2))}
+@media (max-width:1012px){main>section .fig{margin-left:0;margin-right:0}}
+.stage{position:relative;width:100%;aspect-ratio:var(--ar,16 / 9);background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.stage canvas.grab{cursor:grab;touch-action:none}
+.stage canvas.grab:active{cursor:grabbing}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px/1 var(--sans);color:#fff;background:rgba(31,35,40,.72);padding:7px 12px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.hint.gone{opacity:0}
+.bar,.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:14px/1.3 var(--sans);margin-top:8px}
+.ctrls{margin-top:6px}
+.btn{font:600 14px/1 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px}
+.btn:hover{border-color:#bdb6a6}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn.play{min-width:84px}
+.btn.rec{color:var(--accent-ink)}
+.scrub{flex:1 1 160px;min-width:120px}
+.bar select{font:14px var(--sans);padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:36px}
+.ctl{display:flex;align-items:center;gap:8px;flex:1 1 230px}
+.ctl .lab{font-weight:600;white-space:nowrap}
+.ctl input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.ctl output{min-width:4.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ctl.tog{flex:0 1 auto;cursor:pointer}
+.ctl.tog input{width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{font:600 14px/1 var(--sans);border:0;background:none;padding:9px 11px;cursor:pointer;color:var(--ink);min-height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range].scrub{accent-color:var(--ink)}
+.notes{font-size:16.5px;line-height:1.55;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0 8px}
+.notes p{margin:0 0 6px}.notes p:last-child{margin:0}
+.notes .tag{font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-right:6px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent-ink)}
+.clip{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.clip>div{background:var(--card);border-radius:12px;padding:14px;max-width:min(92vw,760px);font:15px/1.4 var(--sans)}
+.clip video{width:100%;border-radius:8px;background:var(--stage);display:block;margin-bottom:10px}
+.clip a{color:var(--accent-ink);font-weight:700}
+footer{color:var(--muted);font-size:15px;padding-top:30px;padding-bottom:60px}
+.brk{display:none}
+@media (max-width:560px){body{font-size:17px}.ctl{flex-basis:100%}.notes{font-size:16px}
+  .stage{aspect-ratio:var(--ar-s,1 / 1)}.brk{display:block;flex-basis:100%;height:0}.scrub{flex:1 1 50px;min-width:50px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>How $100 becomes $1,000</h1>
+  <p class="lede">The money multiplier and the spending multiplier: how money gets made, and how one purchase ripples through a whole town. Every picture runs the real arithmetic, and you can pause, scrub and break each one.</p>
+  <p class="key"><b>The key:</b> when a bank lends, the person who deposited <b>still has their money</b>, and the borrower now has some too. Every time money is re-lent or re-spent, a slice drops out. The ripple stops only when all of the first $100 has <b>leaked</b> out.</p>
+  <p style="font-size:16px;color:var(--muted)">How to read the pictures: money is always a <b>green block</b>, and a taller block means more money. Time runs <b>left to right</b>. On the right, money is piled into stacks of $100 each, so you can <b>count stacks</b> instead of reading numbers.</p>
+</header>
+<main>
+<section>
+  <h2>1 · One deposit, one loan</h2>
+  <p>Begin with one person, one bank and one loan. Watch the bars at the bottom of the picture. They show who has money in a bank account.</p>
+  <div class="fig" id="oneloan"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the top bar. Alice's account stays at $100 the whole time, even after the bank lends <span class="num" data-read="oneloan.loan">$90</span> to Bob.</p>
+    <p><span class="tag">Try</span>drag <b>Bank keeps</b> up to 50%. The loan shrinks, so Carol's bar shrinks, and so does the total.</p>
+    <p><span class="tag">Why</span>Alice's deposit is a <b>promise</b>: the bank owes her $100 whenever she asks for it. The bank is betting that she won't ask today. So it keeps only <span class="num" data-read="oneloan.keep">$10</span> on hand and lends the rest. Now Alice's promise and Carol's deposit both count as money: <span class="num" data-read="oneloan.total">$190</span> that people can spend, built from one $100 bill.</p>
+  </div>
+</section>
+
+<section>
+  <h2>2 · The chain</h2>
+  <p>Bank B does the same thing with Carol's deposit that Bank A did with Alice's. It keeps a slice and lends the rest, and that loan gets spent and deposited somewhere else. Each round is a little smaller than the last.</p>
+  <div class="fig" id="chain"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the blue column on the right. Each round drops a little more into the vaults. The chain stops when the vaults hold <b>exactly the first $100</b>.</p>
+    <p><span class="tag">Try</span>set <b>Banks keep</b> to 50%. You get only 2 stacks. At 10% you get 10 stacks, and at 20% you get 5. The multiplier is <span class="num" data-read="chain.mult">10.0</span>.</p>
+    <p><span class="tag">Why</span>the chain can only end when nothing is left to re-lend, and that happens when the whole original $100 sits in vaults. If each bank keeps 10%, the vaults reach $100 only after $1,000 of deposits have passed through (10% of $1,000 is $100). That is why the multiplier is <b>1 ÷ the share kept</b>.</p>
+  </div>
+</section>
+
+<section>
+  <h2>3 · Leaks make it smaller</h2>
+  <p>Real people don't deposit every dollar. Some of each loan stays in wallets as cash. Cash in a pocket can't be re-lent, so it drops out of the chain just like money in a vault.</p>
+  <div class="fig" id="leaks"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the right-hand column now fills with two colours, <b>vault</b> (blue) and <b>pockets</b> (yellow). It still ends at exactly $100.</p>
+    <p><span class="tag">Try</span>slide <b>People keep as cash</b> from 0% to 40%. The ten stacks drop to about two. Set it to 0% and you're back to figure 2.</p>
+    <p><span class="tag">Why</span>every leak, whether a vault or a pocket, takes a bite out of every round. More leaks mean the first $100 runs out sooner, so fewer stacks get built. Right now the multiplier is <span class="num" data-read="leaks.mult">4.3</span>. In a panic the leaks get huge: people pull out cash and banks hoard reserves, so the multiplier <b>shrinks</b>. That happened in 2008. The Fed pumped in reserves, and the money supply grew far less than the textbook ratio said it should.</p>
+  </div>
+</section>
+
+<section>
+  <h2>4 · Where the money is actually made</h2>
+  <p>Figures 1–3 tell the classic story: savings come in first, and loans are cut out of them. Banks don't actually work in that order. In 2014 the Bank of England published a plain explanation: <b>the loan comes first, and it creates the deposit</b>. Switch between the two stories below.</p>
+  <div class="fig" id="making"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>step 2 of <b>What banks actually do</b>. An asset ("Loan to Bob") and a debt ("Bob's deposit") appear at the same moment on both sides of the books. Nobody's savings moved.</p>
+    <p><span class="tag">Try</span>scrub to step 5. When Bob repays, both lines disappear and the money meter drops back down. <b>Repaying a loan destroys money.</b></p>
+    <p><span class="tag">Why</span>a deposit is just a number the bank owes you. When the bank approves a loan, it types that number into your account and writes down your IOU as something it owns. What limits this isn't a stack of savings in the back room. It's whether there are borrowers worth lending to, the capital rules banks must meet, and the interest rate the central bank sets. The US reserve requirement has been <b>zero</b> since March 2020. The "share kept" in figures 1–3 still teaches the leaks correctly, but it is not what actually limits lending today.</p>
+  </div>
+</section>
+
+<section>
+  <h2>5 · How it reverberates: the spending ripple</h2>
+  <p>A second multiplier works through spending instead of bank lending. Say the town pays a builder $100 for a bridge. The builder spends most of it at the diner. The diner owner spends most of <i>that</i> at the grocer, and so on around the ring. Each hop is somebody's income. This last figure is the sandbox, and every control is live.</p>
+  <div class="fig" id="ripple"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the green pulse shrink as it hops. At each shop a blue drop falls into the savings jar. The ripple fades once the jar holds the whole $100.</p>
+    <p><span class="tag">Try</span>(1) set <b>re-spends</b> to 90% and you get 10 stacks of income. At 50% you get 2. (2) Turn on <b>imports</b>, and purple drops fly out of town, making the ripple much smaller. (3) Choose <b>Factory lays off</b>. The same ripple runs <b>in reverse</b>: laid-off workers stop spending, so the diner earns less and cuts back too. That is how a recession spreads.</p>
+    <p><span class="tag">Why</span>it's the same arithmetic as the banks: total = $100 ÷ the share that leaks at each hop. With these settings the multiplier is <span class="num" data-read="ripple.mult">4.0</span>, a total of <span class="num" data-read="ripple.total">$400</span>. Real economies leak much more (taxes, imports, saving, and a central bank that may raise rates to cool things down). So when economists actually measure government-spending multipliers, they mostly find something <b>between about 0.5 and 2</b>, not 10. The ripple is real, but it is smaller than the textbook version.</p>
+  </div>
+</section>
+</main>
+<footer>
+  <p><b>Sources.</b> McLeay, Radia &amp; Thomas, “Money creation in the modern economy,” <i>Bank of England Quarterly Bulletin</i> 2014 Q1. Federal Reserve Board, reserve requirement ratios reduced to 0% effective March 26, 2020. Ramey, “Ten Years After the Financial Crisis: What Have We Learned from the Renaissance in Fiscal Research?” <i>Journal of Economic Perspectives</i> 2019 (multiplier estimates). Keynes, <i>The General Theory</i> (1936); Kahn, “The Relation of Home Investment to Unemployment” (1931).</p>
+  <p>Made with the show-how skill. The figures compute every bar from the model (deposit × (1 − leak) each round), so the stacks you count are the real sums.</p>
+</footer>
+
+<script>
+/* ===================== SHOW ENGINE (shared; don't fork per page) =====================
+ Show.figure('#id', {
+   aspect:'16 / 9', aspectPhone:'1 / 1', duration:6, loop:true, autoplay:true, hint:'Drag to rotate',
+   camera:{yaw,pitch,dist,span,spanPhone,target}, // enables 3D orbit-on-drag (s.cam); span = world units across
+   controls:[{type:'slider',key,label,min,max,step,value,fmt},
+             {type:'toggle',key,label,value},
+             {type:'choice',key,label,options:[[value,label],...],value},
+             {type:'button',label,action(s)}],
+   readouts:{name: s => '1.23'},               // fills <span data-read="id.name">
+   advance(s, dt){},                           // called with SIGNED dt on play/step/scrub: integrate angles here
+   step(s, h){},                               // fixed-step simulation (no scrubber, adds Reset)
+   reset(s){},                                 // initial state for sims
+   draw(ctx, s){},                             // pure: s.t, s.p (0..1), s.w, s.h, s.params, s.cam
+   drag:{down(x,y,s)->bool, move(x,y,s), up(s)},
+   clipName:'gears', transport:false (hide play/scrub bar for static charts),
+   set s.again = true inside draw() to request another frame while paused (camera easing)
+ })
+ Helpers: Show.gear2D, Show.label, Show.arrow, Show.C (palette), Show.mesh.*, Show.render3D, Show.shade
+ ======================================================================================*/
+const Show = (() => {
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {}; ['bg','stage','ink','muted','line','accent','yellow','green','blue','red','grey','stroke'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+  const figs = [];
+  // Inside a claude.ai artifact, files can only be handed over through the `downloads` capability
+  // (publish with capabilities: {downloads: true}). On file:// or a plain server, a normal download link works.
+  let DL = null;
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => DL = d).catch(() => { }); } catch (_) { }
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const TAU = Math.PI * 2;
+
+  /* ---------- colour ---------- */
+  function rgb(hex) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function shade(hex, k, a = 1) { const [r, g, b] = rgb(hex); const f = v => Math.round(clamp(k <= 1 ? v * k : v + (255 - v) * (k - 1), 0, 255)); return a < 1 ? `rgba(${f(r)},${f(g)},${f(b)},${a})` : `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+  /* ---------- 3D camera ---------- */
+  function Camera(o = {}) {
+    this.yaw = o.yaw ?? 0.6; this.pitch = o.pitch ?? 0.35; this.dist = o.dist ?? 12; this.span = o.span ?? 8; this.spanPhone = o.spanPhone ?? null;
+    this.target = o.target || [0, 0, 0]; this.s = null;
+  }
+  Camera.prototype.view = function (p) { // world (y up) -> view (x right, y up, z away from eye)
+    const x = p[0] - this.target[0], y = p[1] - this.target[1], z = p[2] - this.target[2];
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    return [x1, y * cp + z1 * sp, -y * sp + z1 * cp + this.dist];
+  };
+  Camera.prototype.toScreen = function (v) {
+    const s = this.s, span = s.w < 560 ? (this.spanPhone || this.span) : this.span, f = (Math.min(s.w, s.h) / span) * this.dist / Math.max(0.05, v[2]);
+    return [s.w / 2 + v[0] * f, s.h / 2 - v[1] * f];
+  };
+  Camera.prototype.project = function (p) { return this.toScreen(this.view(p)); };
+
+  /* ---------- tiny vector + mesh kit (painter's algorithm, flat shading) ---------- */
+  const V = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    rotX: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; },
+    rotY: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; },
+    rotZ: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; },
+  };
+  // A local frame whose z axis is `axis`; local points are spun about z by `spin`, then placed at `origin`, then `post` (world->world).
+  function frame(origin, axis, spin = 0, post = null) {
+    const w = V.norm(axis); const up = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = V.norm(V.cross(up, w)), v = V.cross(w, u); const cs = Math.cos(spin), sn = Math.sin(spin);
+    return l => { const x = l[0] * cs - l[1] * sn, y = l[0] * sn + l[1] * cs; let p = [origin[0] + u[0] * x + v[0] * y + w[0] * l[2], origin[1] + u[1] * x + v[1] * y + w[1] * l[2], origin[2] + u[2] * x + v[2] * y + w[2] * l[2]]; return post ? post(p) : p; };
+  }
+  function gearOutline(N, r, opt = {}) { // 2D tooth outline; one point list
+    const m = 2 * r / N, ro = r + m * (opt.addendum ?? 0.9), ri = r - m * (opt.dedendum ?? 1.1), pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, q = TAU / N;
+      [[0, ri], [0.12, ri], [0.25, ro], [0.47, ro], [0.6, ri]].forEach(([f, rr]) => pts.push([Math.cos(a + f * q) * rr, Math.sin(a + f * q) * rr]));
+    }
+    return pts;
+  }
+  const mesh = {
+    // Bevel gear: pitch radius r at distance a from the cone apex (local origin), teeth spanning a±hw along local z.
+    // Set taper:false for a straight (spur) gear centred on z=a.
+    gear({ N, r, a = 0, hw = 0.3, xf, color, mark = C.red, bore = 0, taper = true, alpha = 1 }) {
+      const out = gearOutline(N, r), d0 = a - hw, d1 = a + hw, k0 = taper && a ? d0 / a : 1, k1 = taper && a ? d1 / a : 1;
+      const P0 = out.map(p => xf([p[0] * k0, p[1] * k0, d0])), P1 = out.map(p => xf([p[0] * k1, p[1] * k1, d1])), F = [], n = out.length;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push({ pts: [P0[i], P0[j], P1[j], P1[i]], color, alpha }); }
+      const hole = bore ? k => Array.from({ length: 24 }, (_, i) => [Math.cos(i / 24 * TAU) * bore * k, Math.sin(i / 24 * TAU) * bore * k]) : null;
+      F.push({ pts: P1, hole: hole ? hole(k1).map(p => xf([p[0], p[1], d1])) : null, color, alpha, edge: true });
+      F.push({ pts: P0, hole: hole ? hole(k0).map(p => xf([p[0], p[1], d0])) : null, color, alpha, edge: true });
+      if (bore) { const h0 = hole(k0), h1 = hole(k1); for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; F.push({ pts: [xf([...h0[i], d0]), xf([...h0[j], d0]), xf([...h1[j], d1]), xf([...h1[i], d1])], color, alpha }); } }
+      if (mark) { const q = TAU / N, rr = r * k1, z = d1 + 0.002; // marked tooth face, outer cap
+        F.push({ pts: [[0, rr * 0.55], [0.12, rr + 0.04], [0.47, rr + 0.04], [0.6, rr * 0.55]].map(([f, R]) => xf([Math.cos(f * q) * R, Math.sin(f * q) * R, z])), color: mark, bias: -0.05, alpha }); }
+      return F;
+    },
+    // Cylinder along local z from z0 to z1. `colors` alternate around the side and as sectors on the caps, so spin is visible.
+    cylinder({ r, z0, z1, xf, color, colors = null, segs = 24, caps = true, sectors = 0, alpha = 1 }) {
+      const F = [], ring = z => Array.from({ length: segs }, (_, i) => xf([Math.cos(i / segs * TAU) * r, Math.sin(i / segs * TAU) * r, z]));
+      const A = ring(z0), B = ring(z1), cz0 = xf([0, 0, z0]), cz1 = xf([0, 0, z1]);
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [A[i], A[j], B[j], B[i]], color: colors ? colors[i % colors.length] : color, alpha }); }
+      if (caps) for (const [R, c] of [[A, cz0], [B, cz1]]) {
+        if (sectors) for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [c, R[i], R[j]], color: Math.floor(i / (segs / sectors)) % 2 ? color : (colors ? colors[1] : shade(color, 0.7)), alpha, group: c }); }
+        else F.push({ pts: R, color, alpha, edge: true });
+      }
+      return F;
+    },
+    box({ size: [sx, sy, sz], xf, color, alpha = 1 }) {
+      const c = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => xf([x * sx / 2, y * sy / 2, z * sz / 2]));
+      return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]].map(f => ({ pts: f.map(i => c[i]), color, alpha, edge: true }));
+    },
+  };
+  const LIGHT = V.norm([-0.45, 0.8, -0.55]);
+  function render3D(ctx, s, faces, opt = {}) {
+    const cam = s.cam, L = opt.light || LIGHT, list = [];
+    for (const f of faces) {
+      const vp = f.pts.map(p => cam.view(p)); let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0;
+      for (let i = 0; i < vp.length; i++) { const a = vp[i], b = vp[(i + 1) % vp.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); cx += a[0]; cy += a[1]; cz += a[2]; }
+      cx /= vp.length; cy /= vp.length; cz /= vp.length; let n = V.norm([nx, ny, nz]);
+      if (n[0] * cx + n[1] * cy + n[2] * cz > 0) n = [-n[0], -n[1], -n[2]]; // face the eye
+      const lam = Math.max(0, V.dot(n, L)), spec = Math.pow(Math.max(0, V.dot(n, V.norm(V.add(L, [0, 0, -1])))), 24);
+      list.push({ vp, hv: f.hole ? f.hole.map(p => cam.view(p)) : null, z: cz + (f.bias || 0), k: 0.55 + 0.5 * lam + 0.25 * spec, f });
+    }
+    list.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const it of list) {
+      ctx.beginPath(); it.vp.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+      if (it.hv) { it.hv.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+      const fill = shade(it.f.color, it.k, it.f.alpha ?? 1); ctx.fillStyle = fill; ctx.fill('evenodd');
+      ctx.strokeStyle = it.f.edge ? shade(it.f.color, 0.55, it.f.alpha ?? 1) : fill; ctx.lineWidth = it.f.edge ? 1 : 0.7; ctx.stroke();
+    }
+  }
+
+  /* ---------- 2D helpers ---------- */
+  function gear2D(ctx, cx, cy, N, r, angle, fill, opt = {}) {
+    const pts = gearOutline(N, r, opt); ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = opt.stroke || C.stroke; ctx.lineWidth = opt.lw || 1.5; ctx.stroke();
+    if (opt.mark !== false) { const q = TAU / N, m = 2 * r / N, ro = r + m * 0.9; ctx.beginPath(); ctx.moveTo(Math.cos(0.12 * q) * r * 0.8, Math.sin(0.12 * q) * r * 0.8); [[0.25, ro], [0.47, ro], [0.6, r * 0.8]].forEach(([f, R]) => ctx.lineTo(Math.cos(f * q) * R, Math.sin(f * q) * R)); ctx.closePath(); ctx.fillStyle = opt.markColor || C.red; ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(3, r * 0.12), 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function label(ctx, text, x, y, o = {}) {
+    ctx.save(); ctx.font = `${o.weight || 600} ${o.size || 13}px ${css.getPropertyValue('--sans')}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+    if (o.bg !== false) { const w = ctx.measureText(text).width + 10, hh = (o.size || 13) + 8; const x0 = o.align === 'left' ? x - 5 : o.align === 'right' ? x - w + 5 : x - w / 2; ctx.fillStyle = o.bg || 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - hh / 2, w, hh, 5) : ctx.rect(x0, y - hh / 2, w, hh); ctx.fill(); }
+    ctx.fillStyle = o.color || C.ink; ctx.fillText(text, x, y); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, color = C.ink, w = 2) {
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = 6 + w * 2; ctx.save(); ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hl * 0.6, y2 - Math.sin(a) * hl * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.4) * hl, y2 - Math.sin(a - 0.4) * hl); ctx.lineTo(x2 - Math.cos(a + 0.4) * hl, y2 - Math.sin(a + 0.4) * hl); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  /* ---------- figure ---------- */
+  function figure(sel, o) {
+    const host = typeof sel === 'string' ? document.querySelector(sel) : sel; host.classList.add('fig');
+    const id = host.id || 'fig' + figs.length;
+    const stage = el('div', 'stage'); stage.style.setProperty('--ar', o.aspect || '16 / 9'); if (o.aspectPhone) stage.style.setProperty('--ar-s', o.aspectPhone);
+    const cv = el('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.alt || 'animated figure'); stage.appendChild(cv); host.appendChild(stage);
+    const ctx = cv.getContext('2d');
+    const s = { t: 0, p: 0, dur: o.duration || 6, speed: 1, playing: false, params: {}, w: 1, h: 1, cam: o.camera ? new Camera(o.camera) : null, id };
+    if (s.cam) s.cam.s = s;
+    let hint = null; if (o.hint) { hint = el('div', 'hint', o.hint); stage.appendChild(hint); }
+    if (s.cam || o.drag) cv.classList.add('grab');
+    let dirty = true, visible = true, acc = 0, scrubbing = false;
+
+    // transport bar
+    const bar = el('div', 'bar'); host.appendChild(bar); if (o.transport === false) bar.style.display = 'none';
+    const play = el('button', 'btn play'); play.type = 'button'; bar.appendChild(play);
+    const setPlay = v => { s.playing = v; play.textContent = v ? '❚❚ Pause' : '▶ Play'; play.setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+    play.onclick = () => setPlay(!s.playing);
+    let scrub = null;
+    const stepBy = dt => { if (o.step) { for (let i = 0; i < 6; i++) { o.step(s, Math.abs(dt) / 6); s.t += Math.abs(dt) / 6; } } else moveTime(dt); dirty = true; };
+    if (!o.step) {
+      const b1 = el('button', 'btn', '‹'); b1.title = 'Step back'; b1.setAttribute('aria-label', 'Step back'); b1.onclick = () => { setPlay(false); stepBy(-s.dur / 60); };
+      scrub = el('input', 'scrub'); scrub.type = 'range'; scrub.min = 0; scrub.max = 1000; scrub.value = 0; scrub.setAttribute('aria-label', 'Scrub through time');
+      scrub.addEventListener('input', () => { scrubbing = true; setPlay(false); const nt = scrub.value / 1000 * s.dur; moveTime(nt - s.t); dirty = true; });
+      scrub.addEventListener('change', () => scrubbing = false);
+      const b2 = el('button', 'btn', '›'); b2.title = 'Step forward'; b2.setAttribute('aria-label', 'Step forward'); b2.onclick = () => { setPlay(false); stepBy(s.dur / 60); };
+      bar.append(b1, scrub, b2);
+    } else {
+      const r = el('button', 'btn', '↺ Reset'); r.type = 'button'; r.onclick = () => { s.t = 0; o.reset && o.reset(s); dirty = true; }; bar.appendChild(r);
+    }
+    bar.appendChild(el('span', 'brk'));
+    const sp = el('select'); sp.setAttribute('aria-label', 'Speed'); [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']].forEach(([v, t]) => { const op = el('option', null, t); op.value = v; if (v === 1) op.selected = true; sp.appendChild(op); });
+    sp.onchange = () => s.speed = +sp.value; bar.appendChild(sp);
+    const rec = el('button', 'btn rec', '● Save clip'); rec.type = 'button'; rec.title = 'Record one cycle as a video you can keep'; rec.onclick = () => record(); bar.appendChild(rec);
+
+    function moveTime(dt) {
+      if (!dt) return; let nt = s.t + dt;
+      if (o.loop !== false) { nt = ((nt % s.dur) + s.dur) % s.dur; } else nt = clamp(nt, 0, s.dur);
+      o.advance && o.advance(s, dt); s.t = nt; s.p = s.t / s.dur;
+    }
+
+    // controls
+    const ctrls = el('div', 'ctrls'); host.appendChild(ctrls);
+    const changed = () => { dirty = true; o.onChange && o.onChange(s); };
+    (o.controls || []).forEach(c => {
+      if (c.type === 'slider') {
+        const w = el('label', 'ctl'), lab = el('span', 'lab', c.label), inp = el('input'), out = el('output');
+        Object.assign(inp, { type: 'range', min: c.min, max: c.max, step: c.step ?? 'any', value: c.value }); s.params[c.key] = +c.value;
+        const fmt = c.fmt || (v => (+v).toFixed(c.step && c.step >= 1 ? 0 : 2)); out.textContent = fmt(c.value);
+        inp.addEventListener('input', () => { s.params[c.key] = +inp.value; out.textContent = fmt(+inp.value); changed(); });
+        w.append(lab, inp, out); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'toggle') {
+        const w = el('label', 'ctl tog'), inp = el('input'); inp.type = 'checkbox'; inp.checked = !!c.value; s.params[c.key] = !!c.value;
+        inp.onchange = () => { s.params[c.key] = inp.checked; changed(); }; w.append(inp, el('span', 'lab', c.label)); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'choice') {
+        const w = el('div', 'ctl'); if (c.label) w.appendChild(el('span', 'lab', c.label)); const seg = el('div', 'seg'); seg.setAttribute('role', 'group');
+        s.params[c.key] = c.value ?? c.options[0][0];
+        c.options.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', v === s.params[c.key]); b.onclick = () => { s.params[c.key] = v; [...seg.children].forEach(x => x.setAttribute('aria-pressed', x === b)); changed(); }; seg.appendChild(b); });
+        w.appendChild(seg); ctrls.appendChild(w);
+      } else if (c.type === 'button') {
+        const b = el('button', 'btn', c.label); b.type = 'button'; b.onclick = () => { c.action(s); changed(); }; ctrls.appendChild(b);
+      }
+    });
+
+    // pointer
+    let drag = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener('pointerdown', e => {
+      const p = pos(e); let mode = null;
+      if (o.drag && o.drag.down && o.drag.down(p.x, p.y, s)) mode = 'drag'; else if (s.cam) mode = 'orbit';
+      if (!mode) return; cv.setPointerCapture(e.pointerId); drag = { mode, x: p.x, y: p.y }; if (hint) hint.classList.add('gone'); e.preventDefault(); dirty = true;
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return; const p = pos(e);
+      if (drag.mode === 'orbit') { s.cam.yaw -= (p.x - drag.x) * 0.008; s.cam.pitch = clamp(s.cam.pitch + (p.y - drag.y) * 0.008, -1.45, 1.45); }
+      else o.drag.move(p.x, p.y, s);
+      drag.x = p.x; drag.y = p.y; dirty = true;
+    });
+    const end = () => { if (drag && drag.mode === 'drag' && o.drag.up) o.drag.up(s); drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+    // size + visibility
+    new ResizeObserver(() => { s.w = stage.clientWidth; s.h = stage.clientHeight; cv.width = Math.round(s.w * DPR); cv.height = Math.round(s.h * DPR); dirty = true; render(); }).observe(stage);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => visible = en.isIntersecting), { rootMargin: '100px' }).observe(stage);
+
+    function render() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = C.stage; ctx.fillRect(0, 0, s.w, s.h);
+      o.draw(ctx, s);
+      if (s.again) { s.again = false; dirty = true; } else dirty = false;
+      if (o.readouts) for (const [k, fn] of Object.entries(o.readouts)) document.querySelectorAll(`[data-read="${id}.${k}"]`).forEach(n => { const v = String(fn(s)); if (n.textContent !== v) n.textContent = v; });
+      if (scrub && !scrubbing) scrub.value = Math.round(s.t / s.dur * 1000);
+    }
+    function tick(dt) {
+      if (!visible && !recording) return;
+      if (s.playing) {
+        const d = dt * s.speed;
+        if (o.step) { acc += d; const hstep = o.h || 1 / 120; while (acc >= hstep) { o.step(s, hstep); s.t += hstep; acc -= hstep; } s.p = (s.t % s.dur) / s.dur; }
+        else { moveTime(d); if (o.loop === false && s.t >= s.dur) setPlay(false); }
+        dirty = true;
+      }
+      if (dirty) render();
+    }
+    let recording = false;
+    async function record() {
+      if (!cv.captureStream || !window.MediaRecorder) { alert('This browser cannot record the canvas. Try Chrome or Edge.'); return; }
+      const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+      const stream = cv.captureStream(60), mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      const secs = o.clipSeconds || (s.dur / s.speed);
+      mr.onstop = () => {
+        recording = false; rec.disabled = false; rec.textContent = '● Save clip';
+        const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
+        const name = (o.clipName || id) + '.' + ext, m = el('div', 'clip'), box = el('div'), v = el('video'); Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, controls: true, playsInline: true });
+        const a = el('a', null, 'Download ' + name); a.href = url; a.download = name; const close = el('button', 'btn', 'Close'); close.style.float = 'right';
+        close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+        const tip = el('p', null, ''); tip.append(a, document.createTextNode(' — or right-click the video and choose “Save video as…”. Loops seamlessly; convert to GIF anywhere if you need one.'));
+        if (DL) a.onclick = e => { e.preventDefault(); DL.save({ filename: name, data: blob }).then(() => a.textContent = 'Saved ' + name).catch(err => { a.textContent = err && err.code === 'declined' ? 'Download ' + name : 'Saving isn’t available here — right-click the video instead'; }); };
+        box.append(close, v, tip); m.appendChild(box); document.body.appendChild(m);
+        if (!DL && !window.claude) { try { a.click(); } catch (_) { } }
+      };
+      recording = true; rec.disabled = true; setPlay(true); if (!o.step) { moveTime(-s.t); } mr.start(100);
+      let left = Math.ceil(secs); rec.textContent = `● Recording ${left}s`; const iv = setInterval(() => { left--; rec.textContent = `● Recording ${Math.max(0, left)}s`; }, 1000);
+      setTimeout(() => { clearInterval(iv); mr.stop(); }, secs * 1000 + 120);
+    }
+    o.reset && o.reset(s); setPlay(!REDUCE && o.autoplay !== false);
+    const F = { s, tick, render, setPlay, el: host, opt: o, mark: () => dirty = true }; figs.push(F); return F;
+  }
+
+  /* ---------- three.js view drawn into a figure (needs three r128 <script> in content.html) ----------
+     const gl = Show.glView(s, {shadows:true, fov:35, near:5, far:30000}); gl.scene.add(...);
+     in draw(): gl.render(ctx). Orbit comes from s.cam (yaw/pitch/dist/target) — same drag as the canvas camera.
+     gl.project(new THREE.Vector3(x,y,z)) -> [sx, sy, depth] for 2D labels. */
+  function glView(s, o = {}) {
+    const T3 = window.THREE, r = new T3.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(DPR); r.outputEncoding = T3.sRGBEncoding; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = T3.PCFSoftShadowMap;
+    const scene = new T3.Scene(); scene.background = new T3.Color(o.background || C.stage).convertSRGBToLinear();
+    // NB: with sRGB output, convert every material colour too: mat.color.convertSRGBToLinear(), texture.encoding = sRGBEncoding
+    const camera = new T3.PerspectiveCamera(o.fov || 35, 1, o.near || 0.05, o.far || 500);
+    const v = {
+      renderer: r, scene, camera, THREE: T3,
+      render(ctx) {
+        if (r.__w !== s.w || r.__h !== s.h) { r.setSize(s.w, s.h, false); r.__w = s.w; r.__h = s.h; camera.aspect = s.w / Math.max(1, s.h); camera.updateProjectionMatrix(); }
+        if (s.cam) { const c = s.cam, cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), d = s.w < 560 && c.distPhone ? c.distPhone : c.dist;
+          camera.position.set(c.target[0] - d * cp * sy, c.target[1] + d * sp, c.target[2] - d * cp * cy); camera.lookAt(c.target[0], c.target[1], c.target[2]); }
+        r.render(scene, camera); ctx.drawImage(r.domElement, 0, 0, s.w, s.h);
+      },
+      project(p) { const q = p.clone().project(camera); return [(q.x + 1) / 2 * s.w, (1 - q.y) / 2 * s.h, q.z]; },
+    };
+    return v;
+  }
+  // Ease the orbit camera toward a preset; call every draw. Returns true while still moving.
+  function camTo(s, goal, k = 0.18) {
+    if (!goal) return false; const c = s.cam; let moving = false;
+    for (const key of ['yaw', 'pitch', 'dist']) { const d = goal[key] - c[key]; if (Math.abs(d) > 1e-3 * (key === 'dist' ? goal.dist : 1)) { c[key] += d * k; moving = true; } else c[key] = goal[key]; }
+    for (let i = 0; i < 3; i++) { const d = goal.target[i] - c.target[i]; if (Math.abs(d) > 0.5) { c.target[i] += d * k; moving = true; } else c.target[i] = goal.target[i]; }
+    if (moving) s.again = true; return moving;
+  }
+  // Camera preset from an eye point looking at a target.
+  function look(eye, target) { const d = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]], dist = Math.hypot(...d), pitch = Math.asin(d[1] / dist); return { yaw: Math.atan2(-d[0], -d[2]), pitch, dist, target: target.slice() }; }
+
+  // Angle for a gear of N2 teeth placed directly to the +x side of a gear of N1 teeth turned to a1, so teeth interleave.
+  // (The outline's tooth centre sits at 0.36 of a pitch; the gap opposite must face it.) For other placements add the
+  // placement angle β: a2 = meshAngle(a1 - β, N1, N2) + β.
+  const meshAngle = (a1, N1, N2) => Math.PI - 0.22 * TAU / N2 - a1 * N1 / N2;
+
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (const F of figs) F.tick(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  return { figure, figs, glView, camTo, look, meshAngle, C, V, mesh, frame, render3D, shade, gear2D, label, arrow, Camera, TAU, clamp, REDUCE };
+})();
+</script>
+
+<script>
+const C = Show.C, TAU = Show.TAU, clamp = Show.clamp, L = Show.label;
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1), ease = t => t * t * (3 - 2 * t), lerp = (a, b, t) => a + (b - a) * t;
+const COL = { dep: '#8cc47e', depDark: '#4f8f45', vault: '#3f6fa0', cash: '#FCD561', loan: '#f0b35a', cap: '#b9b4a8', lost: '#e58b8b', lostDark: '#b54848' };
+const $ = v => (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString('en-US');
+
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); }
+// money block anchored at its bottom-centre
+function block(ctx, x, yb, w, h, fill, txt, o = {}) {
+  if (h < 0.4) return;
+  rrect(ctx, x - w / 2, yb - h, w, h, 4); ctx.fillStyle = fill; ctx.globalAlpha = o.alpha ?? 1; ctx.fill();
+  ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalAlpha = 1;
+  if (txt && h > 15) L(ctx, txt, x, yb - h / 2, { size: o.size || 13, bg: false, color: o.ink || '#1b2a17' });
+}
+function person(ctx, x, yb, sz, col, name) {
+  ctx.save(); ctx.fillStyle = col; ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.4;
+  rrect(ctx, x - sz * 0.42, yb - sz * 1.15, sz * 0.84, sz * 1.15, sz * 0.35); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, yb - sz * 1.5, sz * 0.32, 0, TAU); ctx.fillStyle = '#f3d9bf'; ctx.fill(); ctx.stroke(); ctx.restore();
+  L(ctx, name, x, yb + 13, { size: 13 });
+}
+function bank(ctx, x, yb, w, name) {
+  const h = w * 0.8; ctx.save(); ctx.fillStyle = '#efe9dc'; ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.4;
+  ctx.fillRect(x - w / 2, yb - h * 0.12, w, h * 0.12); ctx.strokeRect(x - w / 2, yb - h * 0.12, w, h * 0.12);
+  for (let i = 0; i < 4; i++) { const cx = x - w * 0.36 + i * w * 0.24; ctx.fillRect(cx - w * 0.05, yb - h * 0.7, w * 0.1, h * 0.58); ctx.strokeRect(cx - w * 0.05, yb - h * 0.7, w * 0.1, h * 0.58); }
+  ctx.beginPath(); ctx.moveTo(x - w * 0.56, yb - h * 0.7); ctx.lineTo(x, yb - h); ctx.lineTo(x + w * 0.56, yb - h * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore(); L(ctx, name, x, yb + 13, { size: 13, weight: 700 });
+}
+function caption(ctx, s, text) {
+  const size = s.w < 560 ? 12 : 15; ctx.font = `600 ${size}px system-ui`;
+  if (ctx.measureText(text).width < s.w - 24) { L(ctx, text, s.w / 2, 20, { size, weight: 600, bg: 'rgba(255,255,255,.93)' }); return; }
+  const words = text.split(' '); let a = '', i = 0; while (i < words.length && ctx.measureText(a + words[i] + ' ').width < s.w - 24) a += words[i++] + ' ';
+  L(ctx, a.trim(), s.w / 2, 16, { size, weight: 600, bg: 'rgba(255,255,255,.93)' }); L(ctx, words.slice(i).join(' '), s.w / 2, 16 + size + 6, { size, weight: 600, bg: 'rgba(255,255,255,.93)' });
+}
+
+/* ---------- 1 · one deposit, one loan ---------- */
+Show.figure('#oneloan', {
+  aspect: '16 / 8', aspectPhone: '4 / 5', duration: 16, clipName: 'one-deposit-one-loan',
+  alt: 'A $100 deposit at Bank A; the bank keeps a slice and lends the rest, which ends up deposited at Bank B.',
+  controls: [{ type: 'slider', key: 'r', label: 'Bank keeps', min: 0.1, max: 0.5, step: 0.05, value: 0.1, fmt: v => Math.round(v * 100) + '%' }],
+  readouts: { loan: s => $(100 * (1 - s.params.r)), keep: s => $(100 * s.params.r), total: s => $(200 - 100 * s.params.r) },
+  draw(ctx, s) {
+    const { w, h, p } = s, r = s.params.r, phone = w < 560, keep = 100 * r, lend = 100 - keep;
+    const X = [0.08, 0.29, 0.5, 0.71, 0.91].map(f => f * w), gy = h * (phone ? 0.46 : 0.55);
+    const U = h * (phone ? 0.16 : 0.2) / 100, bw = Math.max(30, w * 0.06), lane = gy - h * (phone ? 0.13 : 0.2), sz = Math.min(w * 0.035, h * 0.07);
+    ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    person(ctx, X[0], gy, sz, '#d9a6c8', 'Alice'); bank(ctx, X[1], gy, bw * 1.5, 'Bank A');
+    person(ctx, X[2], gy, sz, '#9cc3e0', 'Bob'); person(ctx, X[3], gy, sz, '#e8c27a', phone ? 'Carol' : 'Carol (carpenter)'); bank(ctx, X[4], gy, bw * 1.5, 'Bank B');
+    const a = ease(seg(p, .03, .15)), b = ease(seg(p, .18, .30)), c = ease(seg(p, .33, .46)), d = ease(seg(p, .49, .60)), e = ease(seg(p, .63, .74));
+    // vault under bank A
+    const vy = gy + h * 0.02;
+    // the moving money
+    if (p < .18) block(ctx, lerp(X[0], X[1], a), lane, bw, 100 * U, COL.dep, '$100');
+    else {
+      // kept slice falls from the top of the block into the vault
+      const kx = X[1] + bw * 0.9 * b, ky = lerp(lane - lend * U, lane + h * 0.12, b);
+      if (p < .3) block(ctx, kx, ky, bw, keep * U, COL.vault, '', {});
+      let lx = X[1]; if (p >= .33) lx = p < .49 ? lerp(X[1], X[2], c) : p < .63 ? lerp(X[2], X[3], d) : lerp(X[3], X[4], e);
+      const fade = p > .74 ? 1 - seg(p, .74, .8) * 0.6 : 1;
+      block(ctx, lx, lane, bw, lend * U, COL.dep, $(lend), { alpha: fade });
+      if (p > .8) { Show.arrow(ctx, X[4] + bw * 0.1, lane - lend * U * 0.5, Math.min(w - 6, X[4] + bw * 1.1), lane - lend * U * 0.5, COL.depDark, 2); }
+    }
+    // ledger panel: who holds what
+    const top = gy + h * (phone ? 0.13 : 0.14), rowH = (h - top - 10) / 4, x0 = phone ? w * 0.36 : w * 0.3, S = (w - x0 - 20) / 110;
+    const rows = [
+      ['Alice’s bank account', 100 * a, COL.dep],
+      ['Carol’s bank account', lend * e, COL.dep],
+      ['Cash in Bank A’s vault', p < .18 ? 0 : keep * (p >= .3 ? 1 : b), COL.vault],
+    ];
+    rows.forEach(([name, v, col], i) => {
+      const y = top + i * rowH + rowH * 0.5; L(ctx, name, x0 - 10, y, { size: phone ? 11 : 13, align: 'right', bg: false });
+      ctx.fillStyle = '#ece8dd'; ctx.fillRect(x0, y - rowH * 0.3, 100 * S, rowH * 0.6);
+      if (v > 0.2) { rrect(ctx, x0, y - rowH * 0.3, v * S, rowH * 0.6, 3); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.stroke(); L(ctx, $(v), x0 + v * S + 6, y, { size: 12, align: 'left', bg: false }); }
+    });
+    const tot = 100 * a + lend * e, y3 = top + 3 * rowH + rowH * 0.5;
+    L(ctx, 'Money in accounts', x0 - 10, y3, { size: phone ? 12 : 14, align: 'right', weight: 800, bg: false });
+    L(ctx, $(tot) + (p > .76 ? '  — from one $100 bill' : ''), x0, y3, { size: phone ? 13 : 15, align: 'left', weight: 800, color: COL.depDark, bg: false });
+    if (p > .36 && p < .62) L(ctx, 'Alice’s $100 is still all there', x0 + 100 * S * 0.5, top + rowH * 0.5, { size: 12, weight: 700, color: '#fff', bg: 'rgba(79,143,69,.9)' });
+    const cap = p < .17 ? 'Alice deposits $100 of cash at Bank A.' : p < .32 ? `Bank A keeps ${$(keep)} in its vault…` : p < .48 ? `…and lends the other ${$(lend)} to Bob.` :
+      p < .62 ? 'Bob spends the loan on a table from Carol.' : p < .78 ? `Carol deposits the ${$(lend)} at Bank B.` : 'Two accounts now hold money. Bank B can lend most of Carol’s.';
+    caption(ctx, s, cap);
+  }
+});
+
+/* ---------- 2 & 3 · the chain (with optional cash leak) ---------- */
+function chainFig(sel, withCash) {
+  const controls = [{ type: 'slider', key: 'r', label: 'Banks keep', min: 0.1, max: 0.5, step: 0.05, value: withCash ? 0.1 : 0.1, fmt: v => Math.round(v * 100) + '%' }];
+  if (withCash) controls.push({ type: 'slider', key: 'c', label: 'People keep as cash', min: 0, max: 0.4, step: 0.05, value: 0.15, fmt: v => Math.round(v * 100) + '%' });
+  const q = s => (1 - s.params.r) * (1 - (s.params.c || 0));
+  return Show.figure(sel, {
+    aspect: '16 / 8', aspectPhone: '4 / 5', duration: 18, clipName: withCash ? 'multiplier-with-leaks' : 'multiplier-chain',
+    alt: 'Each re-deposit is smaller; the deposits pile up in $100 stacks while the vaults fill to exactly the original $100.',
+    controls,
+    readouts: { mult: s => (1 / (1 - q(s))).toFixed(1), total: s => $(100 / (1 - q(s))), stacks: s => (1 / (1 - q(s))).toFixed(1) },
+    draw(ctx, s) {
+      const { w, h, p } = s, phone = w < 560, r = s.params.r, c = withCash ? s.params.c : 0, qq = (1 - r) * (1 - c);
+      const total = 100 / (1 - qq), N = Math.min(70, Math.ceil(Math.log(0.004) / Math.log(qq)));
+      const kf = seg(p, 0.03, 0.85) * N;
+      let dep = 0, res = 0, cash = 0;
+      for (let k = 0; k < N; k++) { const f = clamp(kf - k, 0, 1); if (!f) break; const D = 100 * Math.pow(qq, k); dep += D * f; res += r * D * f; cash += c * (1 - r) * D * f; }
+      // regions
+      const A = phone ? { x: 16, y: 50, w: w - 32, h: h * 0.3 } : { x: 18, y: 56, w: w * 0.4, h: h - 110 };
+      const B = phone ? { x: 16, y: h * 0.5, w: w * 0.72, h: h * 0.42 } : { x: w * 0.47, y: 56, w: w * 0.36, h: h - 110 };
+      const Vt = phone ? { x: w * 0.8, y: h * 0.5, w: w * 0.17, h: h * 0.42 } : { x: w * 0.86, y: 56, w: w * 0.11, h: h - 110 };
+      // A: the rounds
+      const bwA = A.w / N, sA = A.h / 100, baseA = A.y + A.h;
+      L(ctx, 'Each new deposit, round by round', A.x, A.y - 14, { size: 13, weight: 700, align: 'left', bg: false });
+      for (let k = 0; k < N; k++) {
+        const f = clamp(kf - k, 0, 1); if (!f) break; const D = 100 * Math.pow(qq, k), x = A.x + k * bwA, hh = D * sA * ease(f);
+        ctx.fillStyle = k % 2 ? COL.dep : '#a6d49a'; ctx.fillRect(x + bwA * 0.08, baseA - hh, bwA * 0.84, hh);
+        ctx.fillStyle = COL.vault; ctx.fillRect(x + bwA * 0.08, baseA - hh, bwA * 0.84, hh * r);
+        if (c) { ctx.fillStyle = COL.cash; ctx.fillRect(x + bwA * 0.08, baseA - hh + hh * r, bwA * 0.84, hh * (1 - r) * c); }
+        if (k < 3 && bwA > 14) L(ctx, $(D), x + bwA / 2, baseA - hh - 10, { size: 11, bg: false });
+      }
+      if (N > 0) { const names = ['Alice', 'Carol', 'Dev']; for (let k = 0; k < 3 && k < kf; k++) if (bwA > 30) L(ctx, names[k], A.x + (k + 0.5) * bwA, baseA + 12, { size: 11, bg: false, color: C.muted }); }
+      ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(A.x, baseA); ctx.lineTo(A.x + A.w, baseA); ctx.stroke();
+      // B: the stacks of $100
+      const nCol = Math.ceil(total / 100 - 1e-6), maxCol = 10, cw = B.w / maxCol, colH = B.h;
+      L(ctx, 'All the deposits, piled into $100 stacks', B.x, B.y - 14, { size: 13, weight: 700, align: 'left', bg: false });
+      for (let i = 0; i < nCol; i++) {
+        const x = B.x + i * cw + cw * 0.1, ww = cw * 0.8, cap = Math.min(100, total - 100 * i), fill = clamp(dep - 100 * i, 0, 100);
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = '#9a9384'; ctx.lineWidth = 1; ctx.strokeRect(x, B.y + colH * (1 - cap / 100), ww, colH * cap / 100); ctx.setLineDash([]);
+        if (fill > 0) { rrect(ctx, x, B.y + colH * (1 - fill / 100), ww, colH * fill / 100, 3); ctx.fillStyle = i === 0 ? '#a6d49a' : COL.dep; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.1; ctx.stroke(); }
+        L(ctx, String(i + 1), x + ww / 2, B.y + colH + 12, { size: 11, bg: false, color: C.muted });
+      }
+      L(ctx, `${$(dep)} of deposits`, B.x + B.w / 2, B.y + colH * 0.5 - 0, { size: phone ? 13 : 15, weight: 800, color: COL.depDark, bg: 'rgba(255,255,255,.85)' });
+      // vault (+ pocket) column: always ends exactly full = the original $100
+      L(ctx, c ? 'Where the first $100 ends up' : 'In the vaults', Vt.x + Vt.w / 2, Vt.y - 14, { size: 12, weight: 700, bg: false });
+      ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.2; ctx.strokeRect(Vt.x, Vt.y, Vt.w, Vt.h);
+      const sV = Vt.h / 100; ctx.fillStyle = COL.vault; ctx.fillRect(Vt.x, Vt.y + Vt.h - res * sV, Vt.w, res * sV);
+      if (c) { ctx.fillStyle = COL.cash; ctx.fillRect(Vt.x, Vt.y + Vt.h - (res + cash) * sV, Vt.w, cash * sV); }
+      if (res * sV > 16) L(ctx, (c ? 'vault ' : '') + $(res), Vt.x + Vt.w / 2, Vt.y + Vt.h - res * sV / 2, { size: 11, bg: false, color: '#fff' });
+      if (c && cash * sV > 16) L(ctx, 'pockets ' + $(cash), Vt.x + Vt.w / 2, Vt.y + Vt.h - res * sV - cash * sV / 2, { size: 11, bg: false });
+      L(ctx, '$100 line', Vt.x + Vt.w / 2, Vt.y + Vt.h + 12, { size: 11, bg: false, color: C.muted });
+      const done = p > 0.86;
+      caption(ctx, s, done ? `Stops when the whole first $100 is ${c ? 'in vaults or pockets' : 'sitting in vaults'}: ${(total / 100).toFixed(1)} stacks of $100.` :
+        `Round ${Math.min(N, Math.floor(kf) + 1)}: each re-deposit is ${Math.round(qq * 100)}% of the one before.`);
+    }
+  });
+}
+chainFig('#chain', false);
+chainFig('#leaks', true);
+
+/* ---------- 4 · where the money is really made ---------- */
+const BS = {
+  text: [
+    { A: [['Reserves', 30, COL.vault]], Lb: [['Others’ deposits', 20, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [['Alice’s cash', 100, COL.cash]], cap: 'Start: Alice holds $100 of paper cash.' },
+    { A: [['Reserves', 130, COL.vault]], Lb: [['Others’ deposits', 20, COL.dep], ['Alice’s deposit', 100, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [], cap: 'She deposits it. Money in the economy is unchanged: it just moved.' },
+    { A: [['Reserves', 40, COL.vault], ['Loan to Bob', 90, COL.loan]], Lb: [['Others’ deposits', 20, COL.dep], ['Alice’s deposit', 100, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [['Bob’s cash', 90, COL.cash]], cap: 'Textbook: the bank hands $90 of Alice’s cash to Bob. Money +$90.' },
+    { A: [['Reserves', 40, COL.vault], ['Loan to Bob', 90, COL.loan]], Lb: [['Others’ deposits', 20, COL.dep], ['Alice’s deposit', 100, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [['Bob’s cash', 90, COL.cash]], cap: 'Textbook moral: savings come in first; loans are cut out of them.' },
+  ],
+  real: [
+    { A: [['Reserves', 30, COL.vault]], Lb: [['Others’ deposits', 20, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [], cap: 'Start. Nobody walks in with savings.' },
+    { A: [['Reserves', 30, COL.vault], ['Loan to Bob', 90, COL.loan]], Lb: [['Others’ deposits', 20, COL.dep], ['Bob’s deposit', 90, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [], cap: 'Bob’s loan is approved. Two lines are typed at once. Money +$90.' },
+    { A: [['Reserves', 30, COL.vault], ['Loan to Bob', 90, COL.loan]], Lb: [['Others’ deposits', 20, COL.dep], ['Carol’s deposit', 90, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [], cap: 'Bob pays Carol for a table. The $90 deposit just changes owner.' },
+    { A: [['Reserves', 30, COL.vault], ['Loan to Bob', 90, COL.loan]], Lb: [['Others’ deposits', 20, COL.dep], ['Bob’s deposit', 90, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [], cap: 'Months later Carol pays Bob $90 for some work.' },
+    { A: [['Reserves', 30, COL.vault]], Lb: [['Others’ deposits', 20, COL.dep], ['Owners’ capital', 10, COL.cap]], out: [], cap: 'Bob repays. Loan and deposit both vanish: $90 of money is destroyed.' },
+  ]
+};
+function mix(a, b, t) { // match items by name; missing = 0
+  const names = []; [...a, ...b].forEach(([n]) => { if (!names.includes(n)) names.push(n); });
+  return names.map(n => { const x = a.find(i => i[0] === n), y = b.find(i => i[0] === n); return [n, lerp(x ? x[1] : 0, y ? y[1] : 0, t), (y || x)[2]]; });
+}
+Show.figure('#making', {
+  aspect: '16 / 9', aspectPhone: '4 / 5', duration: 20, clipName: 'where-money-is-made',
+  alt: 'A bank balance sheet: assets on the left, what it owes on the right, with a meter of money in the economy.',
+  controls: [{ type: 'choice', key: 'mode', label: 'Story', options: [['text', 'The textbook story'], ['real', 'What banks actually do']], value: 'real' }],
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, st = BS[s.params.mode], n = st.length, pos = p * n, i = Math.min(n - 1, Math.floor(pos));
+    const t = ease(seg(pos - i, 0, 0.35)), prev = st[Math.max(0, i - 1)], cur = st[i], tt = i === 0 ? 1 : t;
+    const A = mix(prev.A, cur.A, tt), Lb = mix(prev.Lb, cur.Lb, tt), out = mix(prev.out, cur.out, tt);
+    const base = h - 44, S = (h - 130) / 150;
+    const colW = phone ? w * 0.27 : w * 0.2, xA = phone ? w * 0.04 : w * 0.1, xL = xA + colW + (phone ? 6 : 14), xM = phone ? w * 0.7 : w * 0.66, mW = phone ? w * 0.27 : w * 0.2;
+    L(ctx, 'Bank A owns', xA + colW / 2, 62, { size: 13, weight: 700, bg: false }); L(ctx, 'Bank A owes', xL + colW / 2, 62, { size: 13, weight: 700, bg: false });
+    L(ctx, 'Money people can spend', xM + mW / 2, 62, { size: 13, weight: 700, bg: false });
+    const stack = (items, x, ww) => { let y = base; items.forEach(([n, v, col]) => { const hh = v * S; if (hh > 0.5) { rrect(ctx, x, y - hh, ww, hh, 4); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.1; ctx.stroke(); if (hh > 15) L(ctx, `${n} ${$(v)}`, x + ww / 2, y - hh / 2, { size: phone ? 10 : 12, bg: false, color: col === COL.vault ? '#fff' : C.ink }); } y -= hh; }); return base - y; };
+    stack(A, xA, colW); stack(Lb, xL, colW);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xA - 4, base + 1); ctx.lineTo(xL + colW + 4, base + 1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xL - (phone ? 3 : 7), 74); ctx.lineTo(xL - (phone ? 3 : 7), base + 1); ctx.stroke();
+    // money meter: deposits held by the public + cash in pockets (owners' capital and reserves are not "money people spend")
+    const money = [...Lb.filter(x => x[0].includes('deposit')), ...out];
+    const mh = stack(money, xM, mW), tot = money.reduce((a, x) => a + x[1], 0);
+    ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(xM - 4, base + 1); ctx.lineTo(xM + mW + 4, base + 1); ctx.stroke();
+    L(ctx, $(tot), xM + mW / 2, base - mh - 14, { size: 15, weight: 800, color: COL.depDark });
+    // the "typed at once" flash
+    if (s.params.mode === 'real' && i === 1 && pos - i < 0.6) { const a = 1 - seg(pos - i, 0.2, 0.6); ctx.globalAlpha = a; L(ctx, '+ $90', xA + colW / 2, base - 120 * S, { size: 18, weight: 800, color: '#9a5a00' }); L(ctx, '+ $90', xL + colW / 2, base - 130 * S, { size: 18, weight: 800, color: COL.depDark }); ctx.globalAlpha = 1; }
+    if (s.params.mode === 'real' && i === 4 && pos - i < 0.6) { const a = 1 - seg(pos - i, 0.2, 0.6); ctx.globalAlpha = a; L(ctx, '− $90 (gone)', xL + colW / 2, base - 70 * S, { size: 16, weight: 800, color: COL.lostDark }); ctx.globalAlpha = 1; }
+    caption(ctx, s, `${i + 1}/${n} · ${cur.cap}`);
+  }
+});
+
+/* ---------- 5 · the ripple through a town (sandbox) ---------- */
+const SHOPS = ['Builder', 'Diner', 'Grocer', 'Barber', 'Bookshop', 'Mechanic', 'Bakery', 'Tailor'];
+Show.figure('#ripple', {
+  aspect: '16 / 9', aspectPhone: '4 / 5', duration: 22, clipName: 'spending-ripple',
+  alt: 'A ring of eight shops; a pulse of spending hops from shop to shop, shrinking as some is saved.',
+  controls: [
+    { type: 'slider', key: 'mpc', label: 'Each person re-spends', min: 0.5, max: 0.9, step: 0.05, value: 0.75, fmt: v => Math.round(v * 100) + '%' },
+    { type: 'toggle', key: 'imp', label: 'A fifth of spending leaves town (imports)', value: false },
+    { type: 'choice', key: 'sign', label: '', options: [[1, 'Town builds a bridge: +$100'], [-1, 'Factory lays off: −$100']], value: 1 },
+  ],
+  readouts: { mult: s => (1 / (1 - s.params.mpc * (s.params.imp ? 0.8 : 1))).toFixed(1), total: s => $(s.params.sign * 100 / (1 - s.params.mpc * (s.params.imp ? 0.8 : 1))) },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, mpc = s.params.mpc, imp = s.params.imp ? 0.2 : 0, sg = s.params.sign, m = mpc * (1 - imp);
+    const N = Math.min(40, Math.ceil(Math.log(0.01) / Math.log(m))), kf = seg(p, 0.03, 0.86) * N;
+    const cx = phone ? w * 0.5 : w * 0.33, cy = phone ? h * 0.36 : h * 0.57, R = phone ? Math.min(w * 0.34, h * 0.22) : Math.min(h * 0.3, w * 0.24);
+    const pos = j => { const a = -Math.PI / 2 + j / 8 * TAU; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; };
+    const good = sg > 0, cMain = good ? COL.dep : COL.lost, cDark = good ? COL.depDark : COL.lostDark;
+    // income credited so far
+    const inc = new Array(8).fill(0); let total = 0, saved = 0, left = 0;
+    for (let k = 0; k < N; k++) {
+      const A = 100 * Math.pow(m, k), arr = clamp((kf - k) / 0.6, 0, 1); if (kf <= k) break;
+      if (arr >= 1) { inc[k % 8] += A; total += A; }
+      const lf = clamp(kf - (k + 1), 0, 0.6) / 0.6; saved += A * (1 - mpc) * lf; left += A * mpc * imp * lf;
+    }
+    // savings jar in the middle
+    const jr = R * 0.32; ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.4; rrect(ctx, cx - jr, cy - jr * 0.8, jr * 2, jr * 1.7, 10); ctx.stroke();
+    const jf = clamp(saved / 100, 0, 1); if (jf > 0) { rrect(ctx, cx - jr + 2, cy + jr * 0.9 - jr * 1.7 * jf, jr * 2 - 4, jr * 1.7 * jf - 2, 8); ctx.fillStyle = COL.vault; ctx.globalAlpha = 0.75; ctx.fill(); ctx.globalAlpha = 1; }
+    L(ctx, good ? 'saved' : 'savings not made', cx, cy - jr * 0.8 - 10, { size: 11, bg: false, color: C.muted }); L(ctx, $(saved), cx, cy + jr * 0.05, { size: 13, weight: 700, bg: false });
+    // shops
+    for (let j = 0; j < 8; j++) {
+      const [x, y] = pos(j), sz = Math.min(26, R * 0.2);
+      ctx.fillStyle = '#efe9dc'; ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.3; ctx.fillRect(x - sz, y - sz * 0.6, sz * 2, sz * 1.2); ctx.strokeRect(x - sz, y - sz * 0.6, sz * 2, sz * 1.2);
+      ctx.beginPath(); ctx.moveTo(x - sz * 1.15, y - sz * 0.6); ctx.lineTo(x, y - sz * 1.25); ctx.lineTo(x + sz * 1.15, y - sz * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const bh = Math.min(inc[j], 200) * sz * 0.006; if (bh > 0.5) { ctx.fillStyle = cMain; ctx.fillRect(x - sz * 0.55, y + sz * 0.6 - bh, sz * 1.1, bh); ctx.strokeRect(x - sz * 0.55, y + sz * 0.6 - bh, sz * 1.1, bh); }
+      L(ctx, SHOPS[j], x, y + sz * 0.6 + 11, { size: 11, bg: 'rgba(255,255,255,.8)' });
+      if (inc[j] > 0.5 && !phone) L(ctx, (good ? '+' : '−') + $(inc[j]).replace('−', ''), x, y - sz * 1.25 - 9, { size: 11, bg: false, color: cDark, weight: 700 });
+    }
+    // the travelling pulse + its leaks
+    const k = Math.floor(kf);
+    if (k < N) {
+      const A = 100 * Math.pow(m, k), f = clamp((kf - k) / 0.6, 0, 1), to = pos(k % 8), from = k === 0 ? [phone ? 24 : 30, phone ? 24 : 40] : pos((k - 1) % 8);
+      const x = lerp(from[0], to[0], ease(f)), y = lerp(from[1], to[1], ease(f)), rad = 4 + Math.sqrt(A) * 1.6;
+      if (f < 1) { ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fillStyle = cMain; ctx.fill(); ctx.strokeStyle = cDark; ctx.lineWidth = 1.5; ctx.stroke(); L(ctx, $(A), x, y - rad - 9, { size: 12, weight: 700 }); }
+      else { const g = clamp((kf - k - 0.6) / 0.4, 0, 1); ctx.beginPath(); ctx.arc(to[0], to[1], 20 + g * 40, 0, TAU); ctx.strokeStyle = cDark; ctx.globalAlpha = 1 - g; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1; }
+      if (k > 0 && f < 1) { // leaks leaving the shop that just re-spent
+        const sv = 100 * Math.pow(m, k - 1) * (1 - mpc); ctx.beginPath(); ctx.arc(lerp(from[0], cx, f), lerp(from[1], cy, f), 3 + Math.sqrt(sv) * 1.2, 0, TAU); ctx.fillStyle = COL.vault; ctx.fill();
+        if (imp) { const ex = from[0] + (from[0] - cx) * 0.9 * f, ey = from[1] + (from[1] - cy) * 0.9 * f; ctx.beginPath(); ctx.arc(ex, ey, 3 + Math.sqrt(100 * Math.pow(m, k - 1) * mpc * imp) * 1.2, 0, TAU); ctx.fillStyle = '#c9a3d9'; ctx.fill(); }
+      }
+    }
+    if (k === 0 || kf < 1) L(ctx, good ? 'Town treasury' : 'Factory', phone ? 24 : 30, phone ? 12 : 22, { size: 11, align: 'left', bg: false, color: C.muted });
+    if (imp) L(ctx, `left town: ${$(left)}`, cx, cy + R + (phone ? 40 : 46), { size: 11, bg: false, color: '#7a4f8f' });
+    // income tower on the right, in $100 stacks
+    const T = phone ? { x: 16, y: h * 0.7, w: w - 32, h: h * 0.22 } : { x: w * 0.64, y: 70, w: w * 0.33, h: h - 118 }, cw = T.w / 10, nCol = Math.ceil(100 / (1 - m) / 100 - 1e-6);
+    L(ctx, good ? 'Extra income earned in town' : 'Income lost in town', T.x, T.y - 14, { size: 13, weight: 700, align: 'left', bg: false });
+    for (let i = 0; i < nCol; i++) {
+      const x = T.x + i * cw + cw * 0.1, ww = cw * 0.8, cap = Math.min(100, 100 / (1 - m) - 100 * i), fill = clamp(total - 100 * i, 0, 100);
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = '#9a9384'; ctx.lineWidth = 1; ctx.strokeRect(x, T.y + T.h * (1 - cap / 100), ww, T.h * cap / 100); ctx.setLineDash([]);
+      if (fill > 0) { rrect(ctx, x, T.y + T.h * (1 - fill / 100), ww, T.h * fill / 100, 3); ctx.fillStyle = i === 0 ? (good ? '#a6d49a' : '#f0b0b0') : cMain; ctx.fill(); ctx.strokeStyle = C.stroke; ctx.lineWidth = 1.1; ctx.stroke(); }
+    }
+    L(ctx, (good ? '' : '−') + $(total).replace('−', ''), T.x + T.w / 2, T.y + T.h * 0.5, { size: 15, weight: 800, color: cDark, bg: 'rgba(255,255,255,.85)' });
+    caption(ctx, s, p > 0.87 ? `${good ? 'A $100 bridge' : 'A $100 layoff'} became ${(1 / (1 - m)).toFixed(1)} stacks of $100 of ${good ? 'income' : 'lost income'}.` :
+      `Hop ${Math.min(N, k + 1)}: ${good ? 'whoever is paid' : 'whoever loses income'} ${good ? 're-spends' : 'cuts spending by'} ${Math.round(mpc * 100)}%${imp ? ', a fifth of it out of town' : ''}.`);
+  }
+});
+// end figures
+</script>
+</body>
+</html>

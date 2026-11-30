@@ -1,0 +1,494 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dmitri Leybman</title>
+<meta name="description" content="Dmitri (Dima) Leybman. My page: projects, CV and a bit about me.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#ffffff; --card:#ffffff; --ink:#0f1e3d; --soft:#5a6272; --faint:#8a909c;
+  --line:#e6e8ec; --accent:#1f4ec9; --accent-soft:#eef3ff; --slate:#1f4ec9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0d1b38; --card:#13254a; --ink:#ffffff; --soft:#c3cad8; --faint:#8f9bb3;
+    --line:#23365e; --accent:#7ea6ff; --accent-soft:#1a2f5a; --slate:#9dbbff;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0d1b38; --card:#13254a; --ink:#ffffff; --soft:#c3cad8; --faint:#8f9bb3;
+  --line:#23365e; --accent:#7ea6ff; --accent-soft:#1a2f5a; --slate:#9dbbff;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--slate);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--accent)}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+header{padding:72px 0 40px}
+.name{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(40px,7vw,60px);line-height:1.05;margin:0;letter-spacing:-.01em}
+.role{margin:14px 0 0;font-size:19px;color:var(--soft)}
+.role b{color:var(--ink);font-weight:500}
+.status{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font-size:14px;color:var(--soft);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:pulse 3.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 6px transparent}}
+@media (prefers-reduced-motion: reduce){.dot{animation:none}}
+nav.links{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:22px;font-size:15px}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 18px}
+.lede{font-size:19px;margin:0 0 14px}
+p{margin:0 0 14px}
+.muted{color:var(--soft)}
+.work{display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 22px 18px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line));transform:translateY(-1px)}
+.card h3{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:22px;margin:0 0 4px;line-height:1.25}
+.card .kicker{font-size:13px;color:var(--faint);margin:0 0 10px;letter-spacing:.02em}
+.card p{font-size:16px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px;padding:0;list-style:none}
+.facts li{font-size:13px;background:var(--accent-soft);color:var(--ink);border-radius:6px;padding:3px 9px}
+.card .go{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;font-weight:500}
+.principles{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.principles li{display:grid;grid-template-columns:28px 1fr;gap:6px}
+.principles .n{font-family:Fraunces,Georgia,serif;color:var(--accent);font-weight:600}
+.principles b{font-weight:600}
+.stack{display:flex;flex-wrap:wrap;gap:8px}
+.stack span{font-size:14px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:4px 10px}
+.path{list-style:none;margin:0;padding:0}
+.path li{display:grid;grid-template-columns:118px 1fr;gap:14px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.path li:last-child{border-bottom:0}
+.path .yr{color:var(--faint);font-size:14px;padding-top:2px;font-variant-numeric:tabular-nums}
+.path .what{font-weight:500}
+.path .sub{display:block;color:var(--soft);font-size:15px;font-weight:400}
+.offclock{display:grid;gap:10px}
+.cvbtn{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-weight:500;font-size:15px;background:var(--ink);color:var(--paper);text-decoration:none;border-radius:8px;padding:9px 16px}
+.cvbtn:hover{background:var(--accent);color:#fff}
+.job{padding:14px 0;border-bottom:1px dashed var(--line)}
+.job:last-of-type{border-bottom:0}
+.job .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px}
+.job .t{font-weight:600}
+.job .yr{color:var(--faint);font-size:14px;font-variant-numeric:tabular-nums}
+.job .org{color:var(--soft);font-size:15px;margin:0 0 6px}
+.job ul{margin:4px 0 0;padding-left:20px;font-size:15.5px}
+.job li{margin:3px 0}
+.edu p{margin:0 0 6px;font-size:15.5px}
+footer{border-top:1px solid var(--line);padding:28px 0 56px;font-size:14px;color:var(--faint)}
+@media (max-width:560px){
+  body{font-size:16px}
+  header{padding:48px 0 28px}
+  .path li{grid-template-columns:1fr;gap:2px}
+  .wrap{padding:0 16px}
+}
+</style>
+</head>
+<body>
+<style>
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;flex-wrap:wrap}
+.brand{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px;color:var(--ink);text-decoration:none}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{font-size:15px;color:var(--soft);text-decoration:none;padding:6px 12px;border-radius:8px}
+.tabs a:hover{color:var(--ink);background:var(--card)}
+.tabs a[aria-current="page"]{color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:500}
+.page{padding:8px 0 24px}
+.js .page{display:none}
+.js .page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.page{animation:none}}
+.page > section:first-child{border-top:0}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tile{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}
+.tile:hover{border-color:var(--accent);transform:translateY(-1px);color:var(--ink)}
+.tile b{display:block;font-weight:600;margin-bottom:3px}
+.tile span{display:block;font-size:14.5px;color:var(--soft);line-height:1.5}
+.tile em{display:block;font-style:normal;font-size:12.5px;color:var(--accent);margin-top:8px;letter-spacing:.02em}
+.intro{color:var(--soft);margin:-4px 0 16px}
+.essay{padding:16px 0;border-bottom:1px dashed var(--line)}
+.essay:last-child{border-bottom:0}
+.essay h3{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:21px;margin:0 0 2px;line-height:1.3}
+.essay .meta{font-size:13.5px;color:var(--faint);margin:0 0 8px}
+.essay p{font-size:16px;margin:0 0 8px}
+.essay a.read{font-weight:500;font-size:15px}
+.reviews{columns:2;column-gap:28px;padding-left:18px;margin:0}
+.reviews li{margin:0 0 6px;font-size:15.5px;break-inside:avoid}
+@media (max-width:560px){.reviews{columns:1}}
+.door{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s}
+.door:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line));transform:translateY(-2px);color:var(--ink)}
+.door b{display:block;font-family:Fraunces,Georgia,serif;font-size:20px;margin-bottom:4px}
+.door span{font-size:15px;color:var(--soft)}
+.door i{font-style:normal;color:var(--accent);font-size:14px;display:block;margin-top:10px}
+.hero{display:flex;align-items:center;gap:28px}
+.me{width:190px;height:190px;flex:none;overflow:visible}
+.me .wave{transform-box:view-box;transform-origin:205px 150px;animation:wave 2.6s ease-in-out infinite}
+@keyframes wave{0%,55%,100%{transform:rotate(0)}10%{transform:rotate(16deg)}20%{transform:rotate(-8deg)}30%{transform:rotate(14deg)}40%{transform:rotate(-4deg)}}
+@media (prefers-reduced-motion: reduce){.me .wave{animation:none}}
+@media (max-width:560px){.hero{flex-direction:column;align-items:flex-start;gap:14px}.me{width:150px;height:150px}}
+body{border-top:6px solid var(--accent)}
+.facts li{background:transparent;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+.mono{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:Fraunces,Georgia,serif;font-weight:600;font-size:30px;margin-bottom:20px}
+#home header{padding-bottom:28px}
+.hello{border-top:0;padding-top:0}
+.lately{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.lately b{display:block;font-weight:600;margin-bottom:4px}
+.lately span{font-size:15.5px;color:var(--soft)}
+@media (max-width:640px){.lately{grid-template-columns:1fr;gap:14px}}
+.pagehead{padding:44px 0 6px}
+.pagehead h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(32px,5vw,42px);margin:0 0 6px;line-height:1.1}
+.pagehead p{color:var(--soft);margin:0}
+@media (max-width:640px){.doors{grid-template-columns:1fr}.topbar .wrap{padding-top:8px;padding-bottom:8px}}
+</style>
+
+<div class="topbar"><div class="wrap">
+  <a class="brand" href="#home">Dmitri Leybman</a>
+  <nav class="tabs" aria-label="Pages">
+    <a href="#home">Home</a>
+    <a href="#projects">Projects</a>
+    <a href="#writing">Writing</a>
+    <a href="#about">About me</a>
+    <a href="#cv">CV</a>
+  </nav>
+</div></div>
+
+<div class="wrap">
+
+<!-- HOME -->
+<div class="page" id="home">
+  <header>
+    <div class="hero">
+    <svg class="me" viewBox="0 0 240 240" role="img" aria-label="A drawing of Dima waving hello">
+      <defs><clipPath id="disc"><circle cx="110" cy="130" r="100"/></clipPath></defs>
+      <circle cx="110" cy="130" r="100" fill="var(--accent)"/>
+      <g clip-path="url(#disc)">
+        <path d="M18 242 C22 188 60 168 110 168 C160 168 198 188 202 242 Z" fill="#fff" stroke="#0f1e3d" stroke-width="3"/>
+        <rect x="96" y="138" width="28" height="36" rx="10" fill="#f0c2ae"/>
+        <path d="M86 170 Q110 192 134 170" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="68" cy="106" rx="7" ry="11" fill="#eab5a1"/>
+      <ellipse cx="152" cy="106" rx="7" ry="11" fill="#eab5a1"/>
+      <ellipse cx="110" cy="100" rx="42" ry="48" fill="#f4c9b6"/>
+      <path d="M71 104 Q68 70 92 57" fill="none" stroke="#b8b2ad" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+      <path d="M149 104 Q152 70 128 57" fill="none" stroke="#b8b2ad" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+      <ellipse cx="96" cy="66" rx="12" ry="6" fill="#fff" opacity=".35"/>
+      <path d="M70 106 Q70 152 110 157 Q150 152 150 106 Q146 128 132 126 Q110 121 88 126 Q74 128 70 106 Z" fill="#6b6560"/>
+      <ellipse cx="110" cy="147" rx="17" ry="9" fill="#aaa49e"/>
+      <path d="M90 125 Q110 112 130 125 Q110 119 90 125 Z" fill="#57514d"/>
+      <path d="M98 130 Q110 143 122 130 Z" fill="#fff" stroke="#3a2f2c" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="84" cy="114" r="6" fill="#ec8f88" opacity=".45"/>
+      <circle cx="136" cy="114" r="6" fill="#ec8f88" opacity=".45"/>
+      <path d="M110 100 Q105 111 110 114" fill="none" stroke="#d49482" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M85 82 Q94 77 103 81" fill="none" stroke="#8c8580" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M117 81 Q126 77 135 82" fill="none" stroke="#8c8580" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="94" cy="98" r="3.3" fill="#1b2233"/>
+      <circle cx="126" cy="98" r="3.3" fill="#1b2233"/>
+      <rect x="80" y="88" width="28" height="20" rx="7" fill="#fff" fill-opacity=".18" stroke="#0f1e3d" stroke-width="3"/>
+      <rect x="112" y="88" width="28" height="20" rx="7" fill="#fff" fill-opacity=".18" stroke="#0f1e3d" stroke-width="3"/>
+      <path d="M108 96 Q110 92.5 112 96 M80 95 L69 99 M140 95 L151 99" fill="none" stroke="#0f1e3d" stroke-width="3" stroke-linecap="round"/>
+      <path d="M163 204 Q182 168 197 142 L214 150 Q199 182 189 214 Z" fill="#fff" stroke="#0f1e3d" stroke-width="3" stroke-linejoin="round"/>
+      <g class="wave">
+        <rect x="197" y="90" width="17" height="60" rx="8.5" fill="#f4c9b6"/>
+        <rect x="190.5" y="57" width="7.5" height="24" rx="3.75" fill="#f4c9b6"/>
+        <rect x="199" y="51" width="7.5" height="28" rx="3.75" fill="#f4c9b6"/>
+        <rect x="207.5" y="53" width="7.5" height="27" rx="3.75" fill="#f4c9b6"/>
+        <rect x="215.5" y="60" width="7" height="21" rx="3.5" fill="#f4c9b6"/>
+        <ellipse cx="206" cy="84" rx="15.5" ry="15" fill="#f4c9b6"/>
+        <ellipse cx="189" cy="92" rx="5" ry="9.5" transform="rotate(-38 189 92)" fill="#f0c2ae"/>
+        <path d="M226 44 Q233 52 231 62 M222 36 Q236 46 236 64" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      </g>
+    </svg>
+    <div>
+    <h1 class="name">Hi, I'm Dmitri.</h1>
+    <p class="role">Dima to my friends. This is my page.</p>
+    </div>
+    </div>
+  </header>
+  <section class="hello">
+    <p class="lede">I live in Brooklyn, I read more than I should, and I like making things, usually small tools that answer a question I can't stop wondering about.</p>
+    <p>This is where I keep the things I've made, a little about who I am, and my CV for anyone who wants it. Have a wander around. If something here makes you curious, I'd genuinely like to hear about it.</p>
+  </section>
+  <section>
+    <h2>Lately</h2>
+    <div class="lately">
+      <div><b>Reading</b><span>Whatever the university presses put out next season. I keep a page that tracks it.</span></div>
+      <div><b>Making</b><span>Small data projects about books, journals and New York, mostly for the fun of it.</span></div>
+      <div><b>Out and about</b><span>Films, talks and long walks around the city, ideally all in one evening.</span></div>
+    </div>
+  </section>
+  <section>
+  <h2>Look around</h2>
+  <div class="doors">
+    <a class="door" href="#projects"><b>Projects</b><span>Data projects and explainers.</span><i>Have a look →</i></a>
+    <a class="door" href="#writing"><b>Writing</b><span>Essays and reviews from college.</span><i>Read some →</i></a>
+    <a class="door" href="#about"><b>About me</b><span>A bit about me.</span><i>Say hello →</i></a>
+    <a class="door" href="#cv"><b>CV</b><span>The work history.</span><i>Open it →</i></a>
+  </div>
+  </section>
+  <section>
+    <h2>Find me</h2>
+    <p>The best place to reach me is <a href="https://www.linkedin.com/in/dleybman">LinkedIn</a>. My code lives on <a href="https://github.com/data-dl">GitHub</a>.</p>
+  </section>
+</div>
+
+<!-- PROJECTS -->
+<div class="page" id="projects">
+  <div class="pagehead"><h1>Projects</h1><p>Data pipelines, explainers, and a few things I made because I was curious.</p></div>
+  <section>
+  <h2>Data projects</h2>
+  <p class="intro">Pipelines, trackers and dashboards. Anything about real people's private data runs on made-up data, so you can poke at it freely.</p>
+  <div class="work">
+
+    <article class="card">
+      <h3>AI Jobs Forecast Tracker</h3>
+      <p class="kicker">Predictions vs. the numbers · Python, BLS data, prediction markets</p>
+      <ul class="facts"><li>19 BLS series</li><li>4 prediction markets</li><li>every call dated</li></ul>
+      <p>Economists and tech leaders have made a lot of bold calls about what AI will do to jobs. This tracker writes each claim down, decides in advance what the data would show if it were true, and scores it against live government employment data and betting markets.</p>
+      <div class="go"><a href="things/ai-jobs-forecast-tracker.html">See the tracker</a></div>
+    </article>
+
+    <article class="card">
+      <h3>The Obituary Atlas</h3>
+      <p class="kicker">Who gets remembered · dbt, DuckDB, Python</p>
+      <ul class="facts"><li>two newspapers</li><li>staging → marts in dbt</li></ul>
+      <p>Compares the obituaries The Economist and The New York Times choose to run: who gets one, how that has changed, and who both papers agree on. Matching the same person across two sources turned out to be the interesting part, including a column that quietly held the wrong person's name.</p>
+      <div class="go"><a href="things/obituary-atlas.html">Open the atlas</a></div>
+    </article>
+
+    <article class="card">
+      <h3>The Frontlist</h3>
+      <p class="kicker">What prize-winning publishers are betting on · Python, publisher catalogs</p>
+      <ul class="facts"><li>52 imprints</li><li>a "push score" per book</li></ul>
+      <p>Gathers the upcoming books from 52 imprints that win the big literary prizes, then gives each title a "push score" for how much its publisher is getting behind it, so you can spot next season's contenders early.</p>
+      <div class="go"><a href="things/frontlist/index.html">Browse the list</a></div>
+    </article>
+
+    <article class="card">
+      <h3>CivicWorks Automation Lab</h3>
+      <p class="kicker">Eight small data pipelines · Python, SQL</p>
+      <ul class="facts"><li>8 pipelines</li><li>108 tests</li><li>starts with one command</li></ul>
+      <p>A collection of everyday data jobs, like publishing a directory, reconciling two lists of people, or producing a quarterly report, each built carefully and fed some deliberately broken data. My favourite part: every pipeline has one safety check you can switch off in your browser to see what goes wrong without it. If you're new to pipelines, the three-minute toy model is a gentle start.</p>
+      <div class="go">
+        <a href="https://data-dl.github.io/civicworks-automation-lab/">Take a look</a>
+        <a href="https://data-dl.github.io/civicworks-automation-lab/toy.html">3-minute toy model</a>
+        <a href="https://github.com/data-dl/civicworks-automation-lab">Code</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <h3>Population Health Pipeline</h3>
+      <p class="kicker">A weekly warehouse for a pretend health network · Python, DuckDB, dbt, R, Airflow</p>
+      <ul class="facts"><li>5,000 synthetic patients</li><li>9 quality measures</li><li>84 tests</li></ul>
+      <p>Five suppliers send files every week: patients, screenings, lab results, appointments and pharmacy claims. The pipeline cleans and checks all of it, works out nine quality measures, and makes a de-identified copy that's safe to share. I hid 269 problems in the fake data, and it finds every one.</p>
+      <div class="go">
+        <a href="https://data-dl.github.io/population-health-pipeline/">See the report</a>
+        <a href="https://github.com/data-dl/population-health-pipeline">Code</a>
+      </div>
+    </article>
+
+  </div>
+  <h2 style="margin-top:30px">More data projects</h2>
+  <div class="tiles">
+    <a class="tile" href="things/law-and-order-on-your-block.html"><b>Law &amp; Order on Your Block</b><span>6,700 scene cards from the shows, placed on a map of New York. Type a ZIP code to see every scene set there.</span><em>Geocoding · NYC open data</em></a>
+    <a class="tile" href="https://data-dl.github.io/season-ahead/"><b>The Season Ahead</b><span>What the university presses are publishing next season, gathered from their own catalogs.</span><em>Web data · books</em></a>
+    <a class="tile" href="https://data-dl.github.io/journal-analytics-pipeline/"><b>Journal Radar</b><span>New papers from journals I read, pulled from OpenAlex and PubMed and summed up in plain English.</span><em>APIs · reading</em></a>
+    <a class="tile" href="https://github.com/data-dl/directory-qa-pipeline/blob/main/docs/guidebook.md"><b>Directory QA Pipeline</b><span>A careful monthly clean-up for a directory kept in an old single-file database. Works on a copy and explains every change.</span><em>Data quality · Python</em></a>
+  </div>
+  </section>
+  <section>
+    <h2>Explainers</h2>
+    <p class="intro">Questions I wanted to really understand, turned into pages you can play with. I picked the question and checked the answers; an AI assistant (Claude) helped me build them.</p>
+    <div class="tiles">
+      <a class="tile" href="things/kripke-names.html"><b>Why a Name Is Not a Description</b><span>Saul Kripke's argument that sank the old theory of names, in plain words.</span><em>Philosophy</em></a>
+      <a class="tile" href="things/counterexample-engine.html"><b>The Counterexample Engine</b><span>How Gettier and Frankfurt cases are built, plus a kit for building new ones.</span><em>Philosophy · essay</em></a>
+      <a class="tile" href="things/posners-proofs.html"><b>Posner's Proofs</b><span>Four Richard Posner opinions laid out as step-by-step derivations.</span><em>Law</em></a>
+      <a class="tile" href="things/marginal-thinking.html"><b>Why One More Changed Economics</b><span>Marginal thinking, shown with things you can drag.</span><em>Economics</em></a>
+      <a class="tile" href="things/money-multiplier.html"><b>The Money Multiplier</b><span>How one deposit turns into many loans, and where that story breaks.</span><em>Economics</em></a>
+      <a class="tile" href="things/natural-experiments.html"><b>Natural Experiments</b><span>How economists find cause and effect when they can't run a trial.</span><em>Economics</em></a>
+      <a class="tile" href="things/bayes.html"><b>How Bayes' Theorem Works</b><span>Updating a belief when new evidence comes in, step by step.</span><em>Probability</em></a>
+      <a class="tile" href="things/borrowing-and-negatives.html"><b>Borrowing and Negatives</b><span>Why subtraction borrows, and why a negative times a negative is positive.</span><em>Math</em></a>
+      <a class="tile" href="things/differential.html"><b>How a Differential Works</b><span>The gears that let a car's wheels turn at different speeds.</span><em>Machines</em></a>
+      <a class="tile" href="things/bike-gears.html"><b>How Bike Gears Work</b><span>What actually changes when you shift.</span><em>Machines</em></a>
+      <a class="tile" href="things/two-ways-to-make-an-r.html"><b>Two Ways to Make an R</b><span>The French R and the Russian Р, with a real MRI of a French speaker.</span><em>Language</em></a>
+    </div>
+  </section>
+</div>
+
+<!-- WRITING -->
+<div class="page" id="writing">
+  <div class="pagehead"><h1>Writing</h1><p>Before data, there was writing. A few things from my college years at the University of Chicago.</p></div>
+  <section>
+    <h2>The Midway Review</h2>
+    <p class="intro">A student journal of politics and culture. I wrote long book reviews for it, mostly about economics and politics.</p>
+    <div class="essay">
+      <h3>The State of Neo-Classical Economics</h3>
+      <p class="meta">Spring 2009 · on <i>Animal Spirits</i> by George Akerlof and Robert Shiller</p>
+      <p>Two famous economists argue that human psychology, not cool calculation, drives the economy. I ask how far their case really goes against mainstream economics.</p>
+      <a class="read" href="writing/Leybman-Midway-Review-2009-Animal-Spirits.pdf">Read it (PDF, 5 pages)</a>
+    </div>
+    <div class="essay">
+      <h3>Unequal Democracy</h3>
+      <p class="meta">Winter 2009 · on <i>Unequal Democracy: The Political Economy of the New Gilded Age</i> by Larry Bartels</p>
+      <p>Bartels shows that who wins elections shapes how income is shared out. A look at what his evidence means for the old argument between economists and political scientists.</p>
+      <a class="read" href="writing/Leybman-Midway-Review-2009-Bartels-Unequal-Democracy.pdf">Read it (PDF, 3 pages)</a>
+    </div>
+    <div class="essay">
+      <h3>The World According to Paul Krugman</h3>
+      <p class="meta">Winter 2008 · on <i>The Conscience of a Liberal</i> by Paul Krugman</p>
+      <p>Krugman argues that politics drove the rise in American inequality, not the other way round. Maybe, I suggest, it's economists who have been overlooking politics.</p>
+      <a class="read" href="writing/Leybman-Midway-Review-2008-Krugman.pdf">Read it (PDF, 2 pages)</a>
+    </div>
+    <div class="essay">
+      <h3>DeLillo's Literary Leaps to Tackle 9/11</h3>
+      <p class="meta">Autumn 2007 · on <i>Falling Man</i> by Don DeLillo</p>
+      <p>DeLillo's novel about a survivor of the towers, read alongside his own essay on what fiction owes to the attacks.</p>
+      <a class="read" href="writing/Leybman-Midway-Review-2007-DeLillo-Falling-Man.pdf">Read it (PDF, 3 pages)</a>
+    </div>
+  </section>
+  <section>
+    <h2>The Chicago Maroon</h2>
+    <p class="intro">The college newspaper. I reviewed albums for the arts section, from Jay-Z to Lucinda Williams.</p>
+    <ul class="reviews">
+      <li><a href="https://chicagomaroon.com/7470/artsandculture/jay-z-enters-golden-years/">Jay-Z enters golden years</a></li>
+      <li><a href="https://chicagomaroon.com/10173/artsandculture/shortcuts-jay-zs-american-gangster/">Jay-Z's <i>American Gangster</i></a></li>
+      <li><a href="https://chicagomaroon.com/10633/artsandculture/shortcuts-bruce-springsteens-magic/">Bruce Springsteen's <i>Magic</i></a></li>
+      <li><a href="https://chicagomaroon.com/3252/artsandculture/shortcut-elliott-smiths-new-moon/">Elliott Smith's <i>New Moon</i></a></li>
+      <li><a href="https://chicagomaroon.com/3465/artsandculture/shortcuts-feists-the-reminder/">Feist's <i>The Reminder</i></a></li>
+      <li><a href="https://chicagomaroon.com/8139/artsandculture/shortcuts-the-shins-wincing-the-night-away/">The Shins' <i>Wincing the Night Away</i></a></li>
+      <li><a href="https://chicagomaroon.com/11005/artsandculture/norah-joness-self-exploration-comes-just-in-time/">Norah Jones's self-exploration comes just in time</a></li>
+      <li><a href="https://chicagomaroon.com/10573/artsandculture/shortcuts-lucinda-williamss-west/">Lucinda Williams's <i>West</i></a></li>
+      <li><a href="https://chicagomaroon.com/9044/artsandculture/shortcuts-antony-and-the-johnsonss-the-crying-light/">Antony and the Johnsons' <i>The Crying Light</i></a></li>
+      <li><a href="https://chicagomaroon.com/10545/artsandculture/shortcuts-sondre-lerches-phantom-punch/">Sondre Lerche's <i>Phantom Punch</i></a></li>
+      <li><a href="https://chicagomaroon.com/3365/artsandculture/shortcuts-boyz-ii-mens-motown-a-journey-through-hitsville/">Boyz II Men's <i>Motown</i></a></li>
+      <li><a href="https://chicagomaroon.com/13253/artsandculture/game-silences-critics-with-strong-sophomore-album/">The Game silences critics with a strong second album</a></li>
+      <li><a href="https://chicagomaroon.com/1649/artsandculture/once-again-legend-is-merely-pedestrian/"><i>Once Again</i>, Legend is merely pedestrian</a></li>
+      <li><a href="https://chicagomaroon.com/11464/artsandculture/xzibits-struggle-to-gain-fame-comes-full-circle/">Xzibit's struggle comes <i>Full Circle</i></a></li>
+    </ul>
+    <p style="margin-top:14px">And my very first piece, a <a href="https://chicagomaroon.com/12715/viewpoints/letters/letter-to-the-editor-24/">letter to the editor about Hurricane Katrina</a>, written in my first month of college in 2005.</p>
+  </section>
+  <section>
+    <h2>Theses</h2>
+    <p><b>"The Partisan Political Economy in the Time of Political Polarization"</b>, my B.A. honors thesis in political science, and a master's thesis on the economics of supplementary education services. Both received perfect scores; happy to share either on request.</p>
+  </section>
+</div>
+
+<!-- ABOUT -->
+<div class="page" id="about">
+  <div class="pagehead"><h1>About me</h1><p>The short version of how I got here.</p></div>
+  <section>
+    <p class="role" style="margin:0 0 14px">I'm a <b>data engineer</b> in Brooklyn. I like taking messy data, making it something people can trust, and then explaining it so they actually use it.</p>
+    <div class="status" style="margin:0 0 22px"><span class="dot" aria-hidden="true"></span>Working in health-care data these days, and enjoying it. Always happy to talk shop.</div>
+    <p class="lede">I came to data sideways, and I think that's why I like it.</p>
+    <p>I studied political science and English at the University of Chicago, then taught high-school science in Indianapolis through Teach For America. Using data to figure out which of my students were stuck got me hooked.</p>
+    <p>I spent the next eight years at New Visions for Public Schools in New York: first helping schools make sense of their numbers, then building the pipelines behind them, for more than 800,000 students.</p>
+    <p>Since 2024 I've been at MetroPlusHealth, looking after the provider data behind the directories members use to find a doctor. A lot of my work is helping the monthly process run more smoothly: automating the repetitive steps so people can spend their time on the judgment calls, and building in checks so the details that matter get a careful second look.</p>
+  </section>
+  <section>
+    <h2>Outside work</h2>
+    <p>I build things for fun, usually around books, reading and New York. A couple of them are on the <a href="#projects">Projects</a> page.</p>
+  </section>
+  <section>
+    <h2>Say hi</h2>
+    <p>The easiest way to reach me is <a href="https://www.linkedin.com/in/dleybman">LinkedIn</a>. My code lives on <a href="https://github.com/data-dl">GitHub</a>.</p>
+  </section>
+</div>
+
+<!-- CV -->
+<div class="page" id="cv">
+  <div class="pagehead"><h1>CV</h1><p>The highlights. The full version is a click away.</p></div>
+  <section>
+  <p><a class="cvbtn" href="cv/Dmitri_Leybman_CV.pdf" download>Download my CV (PDF)</a></p>
+
+  <div class="job">
+    <div class="top"><span class="t">Provider Maintenance Data Analyst</span><span class="yr">2024 – now</span></div>
+    <p class="org">MetroPlusHealth · New York</p>
+    <ul>
+      <li>Help produce and check 12 member-facing provider directories every month.</li>
+      <li>Built three Python workflows that put the PDF directories together and compare each month with the last.</li>
+      <li>Added backups and safety checks so a half-finished run can never overwrite reviewed files.</li>
+    </ul>
+  </div>
+  <div class="job">
+    <div class="top"><span class="t">Data Manager</span><span class="yr">2019 – 2023</span></div>
+    <p class="org">New Visions for Public Schools · New York</p>
+    <ul>
+      <li>Built and ran the R and SQL pipelines behind data for 800,000+ students.</li>
+      <li>Wrote Airflow DAGs, dbt models and Slack alerts, and cut processing time by about 10%.</li>
+      <li>Built quality checks in so supplier problems got caught before they reached anyone.</li>
+    </ul>
+  </div>
+  <div class="job">
+    <div class="top"><span class="t">Strategic Data Facilitator</span><span class="yr">2015 – 2019</span></div>
+    <p class="org">New Visions for Public Schools · New York</p>
+    <ul>
+      <li>Data partner to 13 schools: 100+ check-ins with school leaders, plus dashboards in Tableau and Google Sheets.</li>
+      <li>Taught staff to do their own analysis with filters, pivot tables and charts.</li>
+    </ul>
+  </div>
+  <div class="job">
+    <div class="top"><span class="t">Science Teacher</span><span class="yr">2012 – 2015</span></div>
+    <p class="org">Arsenal Technical High School · Indianapolis (Teach For America)</p>
+    <ul>
+      <li>Picked for Teach For America's 2012 corps, one of about 5,000 chosen from 47,000 applicants.</li>
+      <li>Used data to guide teaching. Chemistry and physics results went up more than 40% on the year before, biology more than 30%.</li>
+      <li>Built an Excel tracker of each student's strengths and gaps, and put the whole curriculum online.</li>
+    </ul>
+  </div>
+  <div class="job">
+    <div class="top"><span class="t">Junior Consultant Intern</span><span class="yr">2009 – 2010</span></div>
+    <p class="org">Bayser · Skokie, Illinois</p>
+    <ul><li>Researched health-care topics and turned them into proposals, white papers and conference presentations.</li></ul>
+  </div>
+  <div class="job">
+    <div class="top"><span class="t">Research Assistant, Political Science</span><span class="yr">2006 – 2009</span></div>
+    <p class="org">University of Chicago</p>
+    <ul>
+      <li>Worked for two political science professors through college, building and cleaning datasets of 200,000 to 300,000 records.</li>
+      <li>Ran regressions in Stata, R and SPSS, and prepared the data and graphs for a paper submitted to a peer-reviewed journal.</li>
+    </ul>
+  </div>
+  </section>
+
+  <section>
+  <h2>Tools I reach for</h2>
+  <div class="stack">
+    <span>Python</span><span>SQL</span><span>R</span><span>dbt</span><span>Airflow</span><span>DuckDB</span><span>PostgreSQL</span><span>MongoDB</span><span>AWS</span><span>Tableau</span><span>Microsoft Access</span><span>Excel</span>
+  </div>
+  </section>
+
+  <section>
+  <h2>School</h2>
+  <div class="edu">
+    <p><b>M.A. in Teaching</b>, Special Education and Secondary Science · Marian University, 2014</p>
+    <p><b>B.A. with Honors</b>, Political Science and English · University of Chicago, 2009 · Dean's List all four years</p>
+  </div>
+  </section>
+</div>
+
+<footer>
+  Every project here uses invented data, never anything from an employer.
+</footer>
+
+</div>
+
+<script>
+(function(){
+  document.documentElement.classList.add("js");
+  var pages=["home","projects","writing","about","cv"];
+  function show(){
+    var id=(location.hash||"#home").slice(1);
+    if(pages.indexOf(id)<0) id="home";
+    pages.forEach(function(p){document.getElementById(p).classList.toggle("on",p===id);});
+    document.querySelectorAll(".tabs a").forEach(function(a){
+      if(a.getAttribute("href")==="#"+id) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+    });
+    document.title = id==="home" ? "Dmitri Leybman" : ({cv:"CV",about:"About me",projects:"Projects",writing:"Writing"}[id])+" · Dmitri Leybman";
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange",show);
+  show();
+})();
+</script>
+</body>
+</html>

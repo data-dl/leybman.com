@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Why a Name Is Not a Description</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column; a sticky scoreboard of the old theory's five promises fills in as each test breaks one.
+   Two visual "materials": the NAME TAG (blue, the chain) and the WANTED POSTER (ochre, the description).
+   Deliberately light-only (his preference); every colour is set explicitly. */
+:root{
+  color-scheme: light;
+  --bg:#edf1f6; --surface:#ffffff; --ink:#172131; --muted:#4f5d70; --line:#cdd6e2;
+  --tag:#1d5bcc; --tag-soft:#e2ebfb; --tag-ink:#123b86;
+  --poster:#9a5800; --poster-soft:#fbeed6; --poster-ink:#6b3d00;
+  --broken:#b8332a; --broken-soft:#fbe3e0;
+  --ok:#1b7447; --ok-soft:#dcf1e4;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:5.5rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.08rem/1.62 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:46rem;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.3rem,7vw,3.9rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(1.6rem,4.4vw,2.2rem);font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0}
+.flow{display:flex;flex-direction:column;gap:1rem}
+.label{font:500 .74rem/1.3 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+a{color:var(--tag-ink);text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--tag);outline-offset:3px;border-radius:4px}
+em.k{font-style:normal;font-weight:700}
+.tagword{color:var(--tag-ink);background:var(--tag-soft);padding:0 .3em;border-radius:.25em;font-weight:700;white-space:nowrap}
+.posterword{color:var(--poster-ink);background:var(--poster-soft);padding:0 .3em;border-radius:.25em;font-weight:700}
+
+/* hero */
+header.hero{padding-block:3rem 2rem;display:flex;flex-direction:column;gap:1.1rem}
+.hero .lede{font-size:clamp(1.15rem,3vw,1.35rem);max-width:40rem}
+.hero .meta{color:var(--muted);font-size:.95rem}
+.toc{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.95rem}
+
+/* scoreboard */
+.score{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:.55rem;border-bottom:1px solid var(--line)}
+.score .row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.score .title{font:500 .72rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:.2rem}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font-size:.84rem;font-weight:700;padding:.22rem .6rem;border-radius:99px;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);text-decoration:none;transition:background .3s,color .3s}
+.chip .n{font-family:var(--mono);font-size:.78rem}
+.chip.broken{background:var(--broken-soft);border-color:var(--broken);color:var(--broken)}
+.chip.broken::after{content:"✕";font-size:.8rem}
+.score .tally{margin-left:auto;font-size:.84rem;color:var(--muted);font-weight:700}
+@media (max-width:860px){.chip .t{display:none}}
+@media (max-width:420px){.score .title{display:none}}
+
+section{padding-block:2.6rem;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:1rem}
+section > .label{color:var(--tag-ink)}
+
+/* cards & labs */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:.8rem;padding:1.2rem 1.25rem;display:flex;flex-direction:column;gap:.85rem}
+.lab{border:2px solid var(--ink)}
+.lab > .label{color:var(--ink)}
+.note{background:var(--tag-soft);border-radius:.6rem;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.6rem}
+.note.warm{background:var(--poster-soft)}
+.big{font-size:1.18rem;font-weight:700}
+
+button{font:inherit;font-weight:700;font-size:.98rem;cursor:pointer;border-radius:.5rem;padding:.55rem .9rem;
+  border:2px solid var(--ink);background:var(--surface);color:var(--ink);text-align:left}
+button:hover{background:var(--tag-soft)}
+button[aria-pressed="true"]{background:var(--ink);color:#fff}
+button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+button.wrong{background:var(--broken-soft);border-color:var(--broken);color:var(--broken)}
+button:disabled{cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:.5rem}
+.feedback{border-left:4px solid var(--ok);padding:.2rem 0 .2rem .9rem}
+.feedback.miss{border-left-color:var(--broken)}
+.verdict{display:flex;gap:.7rem;align-items:flex-start;background:var(--broken-soft);color:#5d1712;border-radius:.6rem;padding:.85rem 1rem;font-weight:700}
+.verdict .stamp{font:500 .72rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;background:var(--broken);color:#fff;padding:.35rem .5rem;border-radius:.3rem;white-space:nowrap}
+
+/* poster vs tag picture */
+.twopics{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.poster{background:var(--poster-soft);border:2px dashed var(--poster);border-radius:.4rem;padding:1rem;display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.poster .head{font:800 1.35rem/1 var(--display);letter-spacing:.12em;color:var(--poster-ink);text-align:center}
+.poster ul{margin:0;padding-left:1.1rem}
+.tagpic{background:var(--tag-soft);border:2px solid var(--tag);border-radius:.4rem;padding:1rem;display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.tagpic .head{font:800 1.35rem/1 var(--display);color:var(--tag-ink);text-align:center}
+@media (max-width:600px){.twopics{grid-template-columns:1fr}}
+
+/* promises list */
+ol.promises{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.6rem}
+ol.promises li{display:grid;grid-template-columns:2.2rem 1fr;gap:.7rem;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:.6rem;padding:.75rem .9rem;transition:background .3s,border-color .3s}
+ol.promises li .num{font:800 1.4rem/1 var(--display);color:var(--poster)}
+ol.promises li .src{font:500 .72rem/1.3 var(--mono);color:var(--muted)}
+ol.promises li.broken{background:var(--broken-soft);border-color:var(--broken)}
+ol.promises li.broken .num{color:var(--broken)}
+ol.promises li.broken strong::after{content:"  ✕ broken";color:var(--broken);font-size:.85rem}
+
+/* crowd */
+.crowd{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:.45rem}
+.person{border:1px solid var(--line);border-radius:.5rem;padding:.45rem .6rem;background:var(--surface);font-size:.92rem;transition:background .3s,border-color .3s}
+.person small{display:block;color:var(--muted);font-size:.78rem}
+.person.hit{background:var(--poster-soft);border-color:var(--poster)}
+.person.target{outline:3px solid var(--tag);outline-offset:1px}
+
+/* pointer diagrams */
+.pointers{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.ptr{border-radius:.6rem;padding:.85rem 1rem;display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.ptr.name{background:var(--tag-soft)}
+.ptr.desc{background:var(--poster-soft)}
+.ptr .who{font:800 1.35rem/1.15 var(--display)}
+.ptr.name .who{color:var(--tag-ink)}
+.ptr.desc .who{color:var(--poster-ink)}
+.ptr .why{font-size:.92rem;color:var(--muted)}
+.ptr .changed{animation:flash .6s}
+@keyframes flash{from{background:rgba(255,230,120,.9)}to{background:transparent}}
+@media (max-width:560px){.pointers{grid-template-columns:1fr}}
+.scene{font-size:1.02rem;min-height:3.2em}
+
+/* sorting */
+.sort{display:flex;flex-direction:column;gap:.6rem}
+.sortrow{display:grid;grid-template-columns:1fr auto;gap:.6rem;align-items:center;background:var(--bg);border-radius:.5rem;padding:.6rem .7rem}
+.sortrow .btns button{font-size:.86rem;padding:.35rem .6rem}
+@media (max-width:560px){.sortrow{grid-template-columns:1fr}}
+
+/* chain */
+.chainbox{overflow-x:auto}
+.chain{display:flex;flex-direction:column;gap:0}
+.link{display:grid;grid-template-columns:2.4rem 1fr;gap:.7rem;align-items:stretch}
+.link .rail{display:flex;flex-direction:column;align-items:center}
+.link .dot{width:1.3rem;height:1.3rem;border-radius:50%;background:var(--tag);border:3px solid var(--tag-soft);flex:none;margin-top:.7rem}
+.link .line{flex:1;width:3px;background:var(--tag)}
+.link:last-child .line{display:none}
+.link .body{padding:.5rem 0 1rem;display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.link .who{font-weight:700}
+.link .when{font:500 .72rem/1 var(--mono);color:var(--muted);letter-spacing:.05em}
+.link .pic{font-size:.94rem;background:var(--poster-soft);color:var(--poster-ink);border-radius:.4rem;padding:.3rem .55rem;align-self:flex-start}
+.link.new{animation:rise .45s ease-out}
+@keyframes rise{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+@media (max-width:560px){.readout{grid-template-columns:1fr}}
+
+/* tables */
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:.6rem;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:34rem;font-size:.95rem}
+th,td{padding:.6rem .7rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font:500 .74rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:none}
+td.x{color:var(--broken);font-weight:700}
+td.v{color:var(--ok);font-weight:700}
+tr.hl td{background:var(--tag-soft)}
+
+details{background:var(--surface);border:1px solid var(--line);border-radius:.6rem;padding:.75rem 1rem}
+details summary{cursor:pointer;font-weight:700;color:var(--tag-ink)}
+details[open] summary{margin-bottom:.6rem}
+details .flow{gap:.7rem}
+
+blockquote{margin:0;padding:.6rem 1rem;border-left:4px solid var(--poster);background:var(--surface);border-radius:0 .5rem .5rem 0;font-size:1.12rem}
+blockquote cite{display:block;font-style:normal;font-size:.85rem;color:var(--muted);margin-top:.3rem}
+
+.sources li{margin-bottom:.55rem}
+.sources{padding-left:1.2rem;margin:0}
+footer{padding-block:2rem 3rem;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header class="hero" id="start">
+  <span class="label">Saul Kripke · <i>Naming and Necessity</i> · lectures given in 1970</span>
+  <h1>Why a Name Is Not a Description</h1>
+  <p class="lede">You know very little about Aristotle, and some of what you "know" may be wrong. Yet when you say <span class="tagword">Aristotle</span>, you are talking about him and nobody else. This page shows, one step at a time, why that plain fact sank a theory philosophers had trusted for most of a century.</p>
+  <p class="meta">About 35 minutes. Every test has a question for you to answer. Answer it before you read on. The bar at the top keeps score.</p>
+  <nav class="toc" aria-label="Contents">
+    <a href="#old">1 · The old theory</a><a href="#history">History</a><a href="#promises">2 · Its five promises</a><a href="#tests">3 · Five tests</a>
+    <a href="#patches">4 · Can it be patched?</a><a href="#chain">5 · What really happens</a><a href="#fine">6 · The fine print</a><a href="#chomsky">Chomsky</a><a href="#quiz">7 · Check yourself</a>
+  </nav>
+</header>
+</div>
+
+<div class="score" role="region" aria-label="Scoreboard">
+  <div class="wrap row">
+    <span class="title">Old theory's promises</span>
+    <a class="chip" href="#p1" data-chip="1"><span class="n">1</span><span class="t">Picks one</span></a>
+    <a class="chip" href="#p2" data-chip="2"><span class="n">2</span><span class="t">Best match wins</span></a>
+    <a class="chip" href="#p3" data-chip="3"><span class="n">3</span><span class="t">No match, nobody</span></a>
+    <a class="chip" href="#p4" data-chip="4"><span class="n">4</span><span class="t">Known from the word</span></a>
+    <a class="chip" href="#p5" data-chip="5"><span class="n">5</span><span class="t">Couldn't be otherwise</span></a>
+    <span class="tally" id="tally" aria-live="polite">0 of 5 broken</span>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="words">
+  <span class="label">Before we start</span>
+  <h2>One question, not two</h2>
+  <p>Two questions are easy to mix up:</p>
+  <div class="pointers">
+    <div class="ptr name"><span class="label">Reference</span><span class="who">Who is this word about?</span><span class="why">"Aristotle" is about a man born in Stagira, Greece, in 384 BC.</span></div>
+    <div class="ptr desc"><span class="label">Truth</span><span class="who">Is what I said about him right?</span><span class="why">"Aristotle taught Alexander the Great" is true. "Aristotle drank hemlock" is false. That was Socrates.</span></div>
+  </div>
+  <p>This page is about the first question only. Kripke's idea is often called the "causal theory of reference," because it is about how a word hooks onto a thing. (Kripke did write a separate paper about truth in 1975, on puzzles like "This sentence is false." That's a different topic.)</p>
+</section>
+
+<section id="old">
+  <span class="label">Part 1</span>
+  <h2>The old theory: a name is a wanted poster</h2>
+  <p>For most of a century, from Gottlob Frege (1892) and Bertrand Russell (1905) to John Searle (1958), the leading answer went like this. A name is a short way of saying a description. In your head, the word comes with a list of features, like a wanted poster. The name is about <em class="k">whoever matches the poster.</em></p>
+  <div class="twopics">
+    <div class="poster" aria-label="Wanted poster for Aristotle">
+      <span class="head">WANTED</span>
+      <span class="label" style="text-align:center">the person called "Aristotle"</span>
+      <ul>
+        <li>Greek philosopher</li>
+        <li>student of Plato</li>
+        <li>teacher of Alexander the Great</li>
+        <li>wrote about logic and biology</li>
+      </ul>
+      <p style="font-size:.92rem"><b>Rule:</b> find whoever matches. That's who "Aristotle" means.</p>
+    </div>
+    <div class="note warm" style="justify-content:center">
+      <p><b>The simple version</b> (Frege, Russell): the name means one description, such as "the teacher of Alexander."</p>
+      <p><b>The bundle version</b> (Searle, Strawson): the name goes with the whole poster, and you only need to match <i>most</i> of it. So one wrong line doesn't spoil it.</p>
+      <p>Kripke attacked the bundle version, because it's the stronger one. Anything that sinks it sinks the simple version too.</p>
+    </div>
+  </div>
+  <p>Notice how natural this sounds. How else could a word in <i>your</i> head reach a man who died 2,300 years ago, unless something in your head describes him?</p>
+</section>
+
+<section id="history">
+  <span class="label">Part 1½ · how we got here</span>
+  <h2>A short history of the fight</h2>
+  <p>The poster theory wasn't a silly idea. It won because it solved two real puzzles that the simplest view of names couldn't.</p>
+  <div class="twopics">
+    <div class="tagpic"><span class="head">The tag view</span>
+      <p><b>John Stuart Mill, 1843.</b> A name is just a tag. It points at its owner and carries no description at all. Mill's example: the town of Dartmouth sits at the mouth of the river Dart. If the river moved, the town would still be called Dartmouth, because the name never <i>meant</i> "mouth of the Dart."</p></div>
+    <div class="poster"><span class="head">TWO PUZZLES</span>
+      <p><b>1. Morning star, evening star.</b> If names are bare tags, "Hesperus is Hesperus" and "Hesperus is Phosphorus" say the same thing, since both names tag Venus. But the first is boring and the second was a discovery.</p>
+      <p><b>2. Names for nothing.</b> "Santa Claus doesn't exist" is true. But if a name is a tag, what is that sentence about?</p></div>
+  </div>
+  <div class="tablebox"><table>
+    <thead><tr><th>When</th><th>Who</th><th>What they said</th></tr></thead>
+    <tbody>
+      <tr><td>1892</td><td><b>Gottlob Frege</b>, "On Sense and Reference"</td><td>A name has a <i>sense</i>, a way of presenting its object, as well as the object itself. "Hesperus" presents Venus as the evening star, and "Phosphorus" as the morning star. That explains puzzle 1.</td></tr>
+      <tr><td>1905–1918</td><td><b>Bertrand Russell</b></td><td>Ordinary names are "disguised descriptions." "Santa Claus doesn't exist" means "nobody fits the Santa poster." That explains puzzle 2.</td></tr>
+      <tr><td>1953</td><td><b>Ludwig Wittgenstein</b></td><td>"Moses" doesn't hang on one description. If some of the Moses stories turn out false, we don't give up the name. This is the seed of the bundle idea.</td></tr>
+      <tr><td>1958–59</td><td><b>John Searle, P. F. Strawson</b></td><td>The bundle (cluster) theory: a name goes with a weighted bundle of descriptions, and you only need to match most of it. This is the version Kripke attacked.</td></tr>
+      <tr><td>1966–70</td><td><b>Keith Donnellan</b></td><td>Showed that people can use a description to talk about someone it doesn't fit ("the man drinking a martini," who is actually drinking water). He reached a historical-chain idea about names at about the same time as Kripke.</td></tr>
+      <tr class="hl"><td>Jan 1970</td><td><b>Saul Kripke</b>, three lectures at Princeton</td><td>Gave them at 29, without a written text. They were printed in 1972 and as the book <i>Naming and Necessity</i> in 1980. This is everything in Parts 2–5.</td></tr>
+      <tr><td>1973–75</td><td><b>Hilary Putnam</b></td><td>Extended it from names to words for kinds of stuff, like "water" and "gold." Twin Earth. "Meanings just ain't in the head."</td></tr>
+      <tr><td>1973</td><td><b>Gareth Evans</b></td><td>The Madagascar problem: the chain alone can't be the whole story (Part 6).</td></tr>
+      <tr><td>1973 (printed 2013)</td><td><b>Kripke</b>, <i>Reference and Existence</i></td><td>His John Locke Lectures at Oxford took on puzzle 2: names like "Santa Claus" and "Vulcan" that name nothing.</td></tr>
+      <tr><td>1979</td><td><b>Tyler Burge</b></td><td>Even your <i>thoughts</i> depend on your community's words, as in the arthritis case.</td></tr>
+      <tr><td>1986–2000</td><td><b>Noam Chomsky</b></td><td>Words don't refer at all. People do. See Part 6½.</td></tr>
+      <tr><td>1990s on</td><td><b>David Chalmers, Frank Jackson</b></td><td>"Two-dimensional" theories that bring descriptions back in a new, more careful form.</td></tr>
+    </tbody>
+  </table></div>
+  <p>So the story has three acts. Mill's tags couldn't solve the two puzzles. Frege and Russell's posters solved them, and won for about 80 years. Kripke showed the posters get the basic facts about who we're talking about wrong. He then answered puzzle 1 another way: "Hesperus is Phosphorus" is a necessary truth that has to be discovered (Part 6). In effect he brought back Mill's tags, with a history attached that explains how the tag got onto its owner.</p>
+</section>
+
+<section id="promises">
+  <span class="label">Part 2 · the key to the whole argument</span>
+  <h2>The theory makes five promises</h2>
+  <p>Kripke was careful here. He didn't wave at the theory. He wrote it out as a numbered list of claims (pages 64–65 of the book). Here they are in plain words. You'll see them in the bar at the top.</p>
+  <ol class="promises">
+    <li id="p1" data-promise="1"><span class="num">1</span><div><strong>Your poster picks one.</strong> For any name you use, you can say something you think fits only its owner.<div class="src">Kripke's thesis (2)</div></div></li>
+    <li id="p2" data-promise="2"><span class="num">2</span><div><strong>Best match wins.</strong> If one person fits most of your poster, the name is about that person.<div class="src">Thesis (3)</div></div></li>
+    <li id="p3" data-promise="3"><span class="num">3</span><div><strong>No match, nobody.</strong> If nobody fits your poster, the name is about nobody.<div class="src">Thesis (4)</div></div></li>
+    <li id="p4" data-promise="4"><span class="num">4</span><div><strong>Known from the word.</strong> Just by knowing what the name means, you know its owner (if he existed) fits the poster. No evidence needed.<div class="src">Thesis (5)</div></div></li>
+    <li id="p5" data-promise="5"><span class="num">5</span><div><strong>Couldn't be otherwise.</strong> The owner couldn't have failed to fit the poster. That's built into the name.<div class="src">Thesis (6)</div></div></li>
+  </ol>
+  <p style="font-size:.95rem;color:var(--muted)">Kripke's thesis (1) just says you have beliefs about the person. That's true, and nobody disputes it.</p>
+
+  <div class="note">
+    <p class="big">Why breaking these promises is a demolition, not a dent</p>
+    <p><b>The theory is a rule for every name, for everyone.</b> It doesn't say "names sometimes work like posters." It says this is <i>how</i> names work. A rule for everything is broken by one clear case where it gives the wrong answer, the way "all swans are white" is broken by one black swan.</p>
+    <p><b>The cases are ordinary.</b> Kripke's speakers are regular people talking normally: someone who knows little about Feynman, or someone with a false belief about Columbus. If the theory fails for them, it fails for most people most of the time.</p>
+    <p><b>A made-up case still counts.</b> The theory claims to say what a name <i>means</i>. A meaning has to give the right answer in any situation that could happen, not only the one we're in. So a possible story is a fair test.</p>
+    <p><b>Every promise breaks.</b> You can't save the theory by giving up one promise, because Kripke has a separate test for each. That's what you're about to see.</p>
+  </div>
+</section>
+
+<section id="tests">
+  <span class="label">Part 3</span>
+  <h2>Five tests, one for each promise</h2>
+  <p>Each test is a short story and a question. Pick an answer. The result tells you which promise broke.</p>
+
+  <!-- TEST 1 -->
+  <div class="card lab" id="t1">
+    <span class="label">Test 1 · against promise 1 · Kripke pp. 80–83</span>
+    <h3>The person who barely knows Feynman</h3>
+    <p>Richard Feynman was a famous American physicist. Ask a random person who he was and most will say "a famous physicist, I think," and stop. That one line is their whole poster.</p>
+    <p>Let's use their poster to search a crowd.</p>
+    <div class="crowd" id="crowd"></div>
+    <div class="btns"><button type="button" id="crowdBtn">Find everyone who matches "a famous physicist"</button></div>
+    <p id="crowdOut" class="scene" aria-live="polite"></p>
+    <div class="flow" id="t1q" hidden>
+      <p><b>Question.</b> This person says, "Feynman played the bongos." (He really did.) What is their sentence?</p>
+      <div class="btns" data-q="t1">
+        <button type="button" data-right="1">True. It's about Feynman, and he did play them.</button>
+        <button type="button">About nobody. Their poster fits ten people, so it picks no one.</button>
+      </div>
+      <div class="feedback" hidden data-why="t1"><p>It's <b>true</b>, and only Feynman's bongo-playing makes it true. A sentence about nobody couldn't be true. So their word reached Feynman with a poster that fits ten people. Kripke's other example: most people know Cicero only as "a famous Roman orator."</p></div>
+      <div class="verdict" hidden data-verdict="1"><span class="stamp">Promise 1 broken</span><span>You can use a name correctly without being able to pick its owner out from a crowd.</span></div>
+      <details><summary>For the curious: the circle problem</summary><div class="flow">
+        <p>Some people have a poster that does single someone out: "Einstein is the man who discovered relativity." But ask them what relativity is and they say "Einstein's theory." So the poster for "Einstein" uses relativity, and the poster for relativity uses "Einstein." That's a circle. It can't be what connects the word to the man, because it never gets outside the words (pp. 82–83).</p>
+      </div></details>
+    </div>
+  </div>
+
+  <!-- TEST 2 -->
+  <div class="card lab" id="t2">
+    <span class="label">Test 2 · against promise 2 · Kripke pp. 83–85</span>
+    <h3>The secret of Gödel</h3>
+    <p>Kurt Gödel was a logician. Most people who know his name know one thing about him. He proved the <i>incompleteness theorem</i> (1931), which shows that any reasonable set of rules for arithmetic leaves some true statements it can never prove. So their poster says: <span class="posterword">the man who proved the incompleteness theorem</span>.</p>
+    <p>Now flip the switch to Kripke's made-up story.</p>
+    <div class="btns" role="group" aria-label="Which story">
+      <button type="button" data-world="real" aria-pressed="true">What really happened</button>
+      <button type="button" data-world="secret" aria-pressed="false">Kripke's secret story</button>
+    </div>
+    <p class="scene" id="godelScene" aria-live="polite"></p>
+    <div class="pointers">
+      <div class="ptr name"><span class="label">The name "Gödel" points to</span><span class="who" id="gName">Gödel</span><span class="why">the man the name was passed down from</span></div>
+      <div class="ptr desc"><span class="label">The poster points to</span><span class="who" id="gDesc">Gödel</span><span class="why">whoever proved the theorem</span></div>
+    </div>
+    <div class="flow" id="t2q" hidden>
+      <p><b>Question.</b> In the secret story, you've been saying "Gödel was a genius" for years. When the truth comes out, what do you say?</p>
+      <div class="btns" data-q="t2">
+        <button type="button" data-right="1">"I was wrong about Gödel. He was a thief."</button>
+        <button type="button">"It turns out I was talking about Schmidt all along."</button>
+      </div>
+      <div class="feedback" hidden data-why="t2"><p>Everyone says the first. You had a <b>false belief about Gödel</b>. But promise 2 says the name is about whoever fits the poster, and only Schmidt fits it. So the theory says you were praising Schmidt all along. That's the wrong answer.</p></div>
+      <div class="verdict" hidden data-verdict="2"><span class="stamp">Promise 2 broken</span><span>Someone can fit your whole poster and still not be the person your name is about.</span></div>
+      <div class="note warm">
+        <p><b>This isn't only a made-up story.</b> Kripke gives real cases (pp. 84–85):</p>
+        <p>Many people know Columbus as "the first European to reach the Americas." Norse sailors got there about 500 years earlier. Yet "Columbus" doesn't name a Viking.</p>
+        <p>Many people knew Einstein as "the man who invented the atomic bomb." He didn't. Yet "Einstein" still names Einstein.</p>
+        <p>The "Peano axioms" of arithmetic were, Kripke was told, first found by Dedekind. People who know Peano only for those axioms still mean Peano.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEST 3 -->
+  <div class="card lab" id="t3">
+    <span class="label">Test 3 · against promise 3 · Kripke pp. 67–68, 86–87</span>
+    <h3>Jonah and the fish</h3>
+    <p>In the Bible, the prophet Jonah is swallowed by a great fish and preaches in the city of Nineveh. Many Bible scholars think a real prophet named Jonah lived, but that <i>none</i> of the story actually happened to him. No fish, and no trip to Nineveh.</p>
+    <p>So nobody at all fits the poster for "Jonah."</p>
+    <div class="flow">
+      <p><b>Question.</b> A scholar says: "Jonah existed, but nothing in the story is true of him." Is that a contradiction, like "a square with three sides"?</p>
+      <div class="btns" data-q="t3">
+        <button type="button" data-right="1">No. It makes sense, and it might be true.</button>
+        <button type="button">Yes. If nobody fits the story, there's no Jonah to talk about.</button>
+      </div>
+      <div class="feedback" hidden data-why="t3"><p>It makes perfect sense. The scholar is talking about a real man and saying the stories about him are legends. Promise 3 says that if nobody fits the poster, the name is about nobody, so the scholar's sentence would contradict itself. It doesn't.</p></div>
+      <div class="verdict" hidden data-verdict="3"><span class="stamp">Promise 3 broken</span><span>A name can be about someone even when nothing on its poster is true of anyone.</span></div>
+    </div>
+  </div>
+
+  <!-- TEST 4 -->
+  <div class="card lab" id="t4">
+    <span class="label">Test 4 · against promise 4 · Kripke pp. 63, 87</span>
+    <h3>How do you know?</h3>
+    <p>Some sentences you know are true just from what the words mean. You don't need to look anything up. Others you only know because of evidence. Sort these four.</p>
+    <div class="sort" id="sorter"></div>
+    <div class="flow" id="t4q" hidden>
+      <div class="note"><p>Now suppose "Gödel" <i>means</i> "the man who proved the incompleteness theorem." Then the last sentence really says <span class="posterword">The man who proved the theorem proved the theorem</span>. That's true just from the words, like the bachelor sentence.</p>
+      <p>But you didn't learn it that way. You learned it from a book, and the secret-Schmidt story shows that evidence could still overturn it. Kripke adds a sharper point: even in the real world, where it is true, you don't know it from the words alone.</p></div>
+      <div class="verdict" hidden data-verdict="4"><span class="stamp">Promise 4 broken</span><span>What you believe about a name's owner is learned from evidence. It isn't built into the word's meaning.</span></div>
+    </div>
+  </div>
+
+  <!-- TEST 5 -->
+  <div class="card lab" id="t5">
+    <span class="label">Test 5 · against promise 5 · Kripke pp. 48–49, 61–63</span>
+    <h3>The what-if machine</h3>
+    <p>Imagine Aristotle's life going differently. Pick a story and watch what each expression points to <i>inside that story</i>.</p>
+    <div class="btns" role="group" aria-label="Imagined history">
+      <button type="button" data-life="real" aria-pressed="true">What happened</button>
+      <button type="button" data-life="fish" aria-pressed="false">He becomes a fisherman</button>
+      <button type="button" data-life="baby" aria-pressed="false">He dies at age two</button>
+    </div>
+    <p class="scene" id="lifeScene" aria-live="polite"></p>
+    <div class="pointers">
+      <div class="ptr name"><span class="label">"Aristotle" points to</span><span class="who" id="aName">Aristotle</span><span class="why" id="aNameWhy"></span></div>
+      <div class="ptr desc"><span class="label">"The teacher of Alexander" points to</span><span class="who" id="aDesc">Aristotle</span><span class="why" id="aDescWhy"></span></div>
+    </div>
+    <div class="flow" id="t5q" hidden>
+      <p><b>Question.</b> Does this sentence make sense: "Aristotle might have died at age two"?</p>
+      <div class="btns" data-q="t5">
+        <button type="button" data-right="1">Yes. It's sad, but it could have happened.</button>
+        <button type="button">No. Then he wouldn't have been Aristotle.</button>
+      </div>
+      <div class="feedback" hidden data-why="t5"><p>It makes sense. When you imagine that story, you're imagining <b>that very boy</b> dying young. The name follows the person into every what-if. The poster doesn't: in the fisherman story, "the teacher of Alexander" lands on somebody else. If the name meant the poster, it would jump to the other tutor too. It doesn't. Promise 5 says the owner couldn't have failed to fit the poster, but he could easily have failed to fit all of it at once.</p></div>
+      <div class="verdict" hidden data-verdict="5"><span class="stamp">Promise 5 broken</span><span>Names stay fixed on one person across every "what if." Descriptions don't.</span></div>
+      <div class="note">
+        <p><b>Kripke's word for this: rigid designator.</b> An expression is <i>rigid</i> if it picks out the same thing in every possible situation where that thing exists. Names are rigid. Most descriptions aren't.</p>
+        <p>His own example (p. 49): someone other than Nixon could have been U.S. president in 1970 (Humphrey nearly was). But no one other than Nixon could have been Nixon. He might have been <i>called</i> something else. That's a fact about the label, not about the man.</p>
+      </div>
+      <details><summary>For the curious: the "word order" escape, and why it fails</summary><div class="flow">
+        <p>Russell had a trick for single descriptions. "The teacher of Alexander might not have taught Alexander" can be read sensibly as "<i>the man who in fact</i> taught Alexander might not have." So maybe names are descriptions read that way?</p>
+        <p>Kripke's answer (p. 62): we use "Aristotle" to imagine him doing <i>none</i> of the things on the whole poster, and we still say it's Aristotle. The name isn't a description read in a clever order. It simply names the man. The "actually" patch is tried properly in Part 4.</p>
+      </div></details>
+    </div>
+  </div>
+</section>
+
+<section id="patches">
+  <span class="label">Part 4</span>
+  <h2>Can the old theory be patched?</h2>
+  <p>Defenders tried. Each patch fixes one test and fails another. That's the pattern to look for.</p>
+  <div class="tablebox"><table>
+    <thead><tr><th>Patch</th><th>What it fixes</th><th>Why it still fails</th></tr></thead>
+    <tbody>
+      <tr><td><b>A bigger poster.</b> Use many features and require only most of them.</td><td>One wrong line no longer spoils it.</td><td>The ordinary speaker's poster is small (Feynman). And in the Gödel story <i>every</i> line on the poster points to Schmidt.</td></tr>
+      <tr><td><b>"The man people call Gödel."</b> Or "the man the experts credit."</td><td>Avoids the single wrong fact.</td><td>It's circular. To know who people mean by "Gödel," you already need the name to reach someone. And the experts may have learned the truth about Schmidt while you haven't, yet you still mean Gödel (pp. 88–90).</td></tr>
+      <tr><td><b>"The man who <i>actually</i> taught Alexander."</b> Lock the poster to the real world.</td><td>Test 5. Now it stays put in what-ifs.</td><td>Tests 1–3 are untouched. "The man who actually proved the theorem" is still Schmidt in the secret story. Locking a wrong poster just locks onto the wrong man.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Kripke's own summary, right after listing the theses:</p>
+  <blockquote>"It really is a nice theory. … It's wrong."<cite>Naming and Necessity, p. 64</cite></blockquote>
+</section>
+
+<section id="chain">
+  <span class="label">Part 5</span>
+  <h2>What really happens: a name is a tag passed hand to hand</h2>
+  <p>If the poster in your head doesn't connect your word to Aristotle, what does? Kripke's answer is <b>history</b>. A baby is born, and his parents name him. They talk about him, and other people pick up the name from them, and so on, link by link, down to you (p. 91). Your word reaches Aristotle because it is the end of a chain that starts with him.</p>
+  <p>Press the button to pass the name along. Watch what each person <i>pictures</i> get vaguer and finally wrong, while the chain still ends at the same man.</p>
+  <div class="card">
+    <div class="chainbox"><div class="chain" id="chainList"></div></div>
+    <div class="btns">
+      <button type="button" id="chainNext">Pass the name to the next person</button>
+      <button type="button" id="chainReset">Start over</button>
+    </div>
+    <div class="readout">
+      <div class="ptr desc"><span class="label">This person's poster points to</span><span class="who" id="cDesc">Aristotle</span></div>
+      <div class="ptr name"><span class="label">The chain points to</span><span class="who" id="cName">Aristotle</span></div>
+    </div>
+  </div>
+
+  <h3>The three rules of the picture</h3>
+  <div class="flow">
+    <p><b>1. A naming moment.</b> Someone names the thing, usually by pointing at it ("we'll call him Aristotle"). Sometimes they use a description. Kripke's example is the planet Neptune, named as "the planet causing these wobbles in Uranus's orbit" before anyone had seen it. But that description only <i>aims</i> the name. It doesn't become its meaning. Neptune could have been knocked off course and caused no wobbles, and it would still be Neptune (p. 79 note, p. 96).</p>
+    <p><b>2. Passing it on, meaning the same thing.</b> Each person who learns the name has to intend to use it for whoever the person they learned it from meant. If you hear "Napoleon" and decide it's a nice name for your pet aardvark, you've started a new chain. You haven't joined the old one (p. 96).</p>
+    <p><b>3. Your poster can be thin or wrong.</b> The chain does the work, so you don't have to.</p>
+  </div>
+  <p>Kripke was careful not to oversell this. He called it "a better picture" than the old one, not a finished theory with every condition spelled out (pp. 93–97).</p>
+
+  <h3>The final scoreboard</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Test</th><th>Poster theory says</th><th>Chain picture says</th><th>What we actually think</th></tr></thead>
+    <tbody>
+      <tr><td>1 · Feynman, poster fits ten people</td><td class="x">about nobody</td><td class="v">Feynman, through the chain</td><td>Feynman</td></tr>
+      <tr><td>2 · Gödel, Schmidt did the work</td><td class="x">Schmidt</td><td class="v">Gödel, the chain runs back to him</td><td>Gödel</td></tr>
+      <tr><td>3 · Jonah, nobody fits the story</td><td class="x">nobody</td><td class="v">the real prophet</td><td>the real prophet</td></tr>
+      <tr><td>4 · "Gödel proved it"</td><td class="x">known from the words</td><td class="v">learned from evidence</td><td>learned from evidence</td></tr>
+      <tr><td>5 · Aristotle dies at two</td><td class="x">"impossible"</td><td class="v">possible, still him</td><td>possible</td></tr>
+    </tbody>
+  </table></div>
+  <p class="big">That's the whole case. The old theory gets every test wrong. The chain picture gets every test right, and it gets them right for one reason: who a name is about depends on its history, not on what the speaker believes.</p>
+</section>
+
+<section id="fine">
+  <span class="label">Part 6</span>
+  <h2>The fine print</h2>
+  <p>To be accurate: "demolished" is right for the classic theory. It isn't the end of the whole debate.</p>
+  <div class="flow">
+    <div class="card"><h3>The chain isn't everything: Madagascar</h3>
+    <p>Gareth Evans (1973) pointed out that "Madagascar" was once a local name for part of the African mainland. Marco Polo misunderstood his sources and applied it to the island. Today it names the island, even though the chain runs back to the mainland. So a raw causal chain can't be the whole story. What a community now uses the name for matters too. Kripke accepted the example and agreed that today's widespread use overrides the old link (p. 163). He just denied it helps the poster theory.</p></div>
+    <div class="card"><h3>Descriptions still have jobs</h3>
+    <p>They can aim a name at the start (Neptune). They help you recognise things. And they explain why some discoveries are news. "Hesperus is Phosphorus" (the evening star is the morning star; both are Venus) was a real discovery, even though both names point to the same planet.</p></div>
+    <div class="card"><h3>Smarter descriptivists are still around</h3>
+    <p>Some philosophers, such as David Chalmers and Frank Jackson ("two-dimensional semantics"), build more complicated theories that give descriptions a role again. Most philosophers think the classic poster theory is finished. Whether a much cleverer relative of it can work is still argued about.</p></div>
+  </div>
+</section>
+
+<section id="chomsky">
+  <span class="label">Part 6½ · a third view</span>
+  <h2>Chomsky: words don't point at things. People do.</h2>
+  <p>Kripke and the poster theorists disagree about <i>how</i> a word hooks onto a thing. Noam Chomsky, the linguist, doubts that words hook onto things at all. In his picture a word is a set of instructions inside your head's language system. <b>People</b> use words to refer, on particular occasions and for particular purposes. As he puts it, people refer to things with words "in various ways" (<i>New Horizons</i>, p. 188).</p>
+  <div class="card">
+    <span class="label">Chomsky's three cups · New Horizons, p. 128</span>
+    <svg viewBox="0 0 640 250" role="img" aria-labelledby="cupsT" style="width:100%;height:auto;max-width:640px">
+      <title id="cupsT">Three cups: tap water through a tea filter is water; tap water with a tea bag is tea; pure H2O with a tea bag is tea.</title>
+      <g font-family="Atkinson Hyperlegible, Segoe UI, sans-serif" font-size="15" text-anchor="middle">
+        <g transform="translate(110,0)">
+          <path d="M-55 60 L-45 175 Q0 190 45 175 L55 60 Z" fill="#ffffff" stroke="#172131" stroke-width="3"/>
+          <path d="M-51 85 L-44 172 Q0 186 44 172 L51 85 Z" fill="#b9d4f5"/>
+          <text y="30" font-weight="700" fill="#172131">Cup 1</text>
+          <text y="212" fill="#4f5d70">From a tap whose reservoir</text><text y="230" fill="#4f5d70">uses a tea filter</text>
+          <text y="130" font-weight="700" fill="#123b86">WATER</text>
+        </g>
+        <g transform="translate(320,0)">
+          <path d="M-55 60 L-45 175 Q0 190 45 175 L55 60 Z" fill="#ffffff" stroke="#172131" stroke-width="3"/>
+          <path d="M-51 85 L-44 172 Q0 186 44 172 L51 85 Z" fill="#d9b98a"/>
+          <line x1="34" y1="44" x2="20" y2="100" stroke="#6b3d00" stroke-width="2"/><rect x="8" y="98" width="24" height="28" rx="3" fill="#9a5800"/>
+          <text y="30" font-weight="700" fill="#172131">Cup 2</text>
+          <text y="212" fill="#4f5d70">Same tap water,</text><text y="230" fill="#4f5d70">tea bag dipped in</text>
+          <text x="-8" y="150" font-weight="700" fill="#6b3d00">TEA</text>
+        </g>
+        <g transform="translate(530,0)">
+          <path d="M-55 60 L-45 175 Q0 190 45 175 L55 60 Z" fill="#ffffff" stroke="#172131" stroke-width="3"/>
+          <path d="M-51 85 L-44 172 Q0 186 44 172 L51 85 Z" fill="#d9b98a"/>
+          <line x1="34" y1="44" x2="20" y2="100" stroke="#6b3d00" stroke-width="2"/><rect x="8" y="98" width="24" height="28" rx="3" fill="#9a5800"/>
+          <text y="30" font-weight="700" fill="#172131">Cup 3</text>
+          <text y="212" fill="#4f5d70">Pure H₂O,</text><text y="230" fill="#4f5d70">tea bag dipped in</text>
+          <text x="-8" y="150" font-weight="700" fill="#6b3d00">TEA</text>
+        </g>
+        <path d="M168 120 Q215 95 262 120" fill="none" stroke="#b8332a" stroke-width="2.5" stroke-dasharray="6 5"/>
+        <text x="215" y="148" fill="#b8332a" font-weight="700" font-size="13">chemically</text><text x="215" y="164" fill="#b8332a" font-weight="700" font-size="13">the same</text>
+      </g>
+    </svg>
+    <p>Cups 1 and 2 can hold chemically identical liquid, yet we call one water and the other tea. Cup 3 has <i>more</i> H₂O than your tap, and it's still tea. So, Chomsky argues, what counts as "water" depends on what we're doing with the stuff (drinking it, brewing it, where it came from), not just on chemistry. That's a problem for Putnam's claim that "water" simply names H₂O.</p>
+  </div>
+  <div class="flow">
+    <p><b>The London example</b> (p. 37). "London is so polluted it should be torn down and rebuilt 100 miles away" makes sense, and the rebuilt city would still be London. "London voted Labour" is about its people. "London is under the clouds" is about its location. No single object in the world is a place, a crowd of people <i>and</i> something movable all at once. The word gives you a bundle of perspectives. You pick which one you mean when you use it.</p>
+    <p><b>Twin Earth turned around</b> (pp. 148–49). Twin-Oscar visits Earth, is thirsty and points at a glass of Sprite, or at tap water full of chlorine, and asks for "water." Is he making a mistake? Chomsky says our everyday sense of the word gives no clear answer. "Reference" in the philosopher's sense is a technical term that people invented. We have no gut feelings about it to test, any more than about "tensors."</p>
+  </div>
+  <div class="note">
+    <p class="big">Where this leaves Kripke</p>
+    <p>Chomsky isn't defending the poster theory. He agrees that a name is not a disguised description. His complaint goes against <i>both</i> sides: each one assumes a fixed word-to-thing relation that the science of language doesn't need. On his view, referring is something a person does with a word, in a situation (p. 150).</p>
+    <p>So Kripke's tests still work against the posters. If Chomsky is right, what they show is how <i>people</i> manage to talk about Aristotle, not a permanent link between the word and the man. Most philosophers of language still use Kripke's picture. Chomsky's view is the main challenge from linguistics.</p>
+  </div>
+</section>
+
+<section id="matters">
+  <span class="label">Why anyone cares</span>
+  <h2>What fell along with it</h2>
+  <div class="flow">
+    <p><b>Words for kinds of stuff work the same way.</b> Hilary Putnam (1975) argued that "water" names whatever the stuff in our lakes really is (H₂O), even for people who know no chemistry. His "Twin Earth" story describes a planet where identical-looking stuff is a different chemical, so "water" there means something else even though the speakers' heads are the same. Tyler Burge (1979) argued the same about words you half-understand, like "arthritis." Meaning, as Putnam put it, "ain't in the head."</p>
+    <p><b>Some necessary truths are discovered.</b> If names are rigid, then "Hesperus is Phosphorus" couldn't have been false, since it's one planet being itself. Yet astronomers had to find it out. Kripke used this to show that "necessary" and "known without evidence" are different ideas. Before him, many philosophers treated them as the same.</p>
+    <p><b>Science can stay about the same things.</b> If words for things kept changing what they referred to whenever theories changed, scientists using old and new theories would be talking past each other. Kripke and Putnam's picture lets "electron" keep naming electrons while our beliefs about them change.</p>
+    <div class="card"><h3>The way Errol Morris tells it</h3>
+    <p>The filmmaker Errol Morris was a graduate student of Thomas Kuhn's at Princeton in 1972, two years after Kripke's lectures there. They argued, and Kuhn threw an ashtray at him. His book <i>The Ashtray</i> (2018) is about that argument.</p>
+    <p>Kuhn held that when science changes its big theory, the words change meaning too. Newton's "mass" and Einstein's "mass" are then about different things, and the two theories can't be compared ("incommensurable"). That's a poster theory of scientific words: what "mass" means is whatever the theory says about it.</p>
+    <p>Morris uses Kripke and Putnam against Kuhn. If words reach things through history rather than through the descriptions in our heads, then Newton and Einstein were talking about the same stuff and disagreeing about it. One of them could be more right. For Morris, that's what was at stake: whether science makes progress toward the truth or just changes the subject.</p>
+    <p style="font-size:.92rem;color:var(--muted)">This box summarizes the book's main argument. Its wording isn't checked against Morris's text, since that book wasn't among the files used for this page.</p></div>
+  </div>
+</section>
+
+<section id="quiz">
+  <span class="label">Part 7</span>
+  <h2>Check yourself</h2>
+  <p>New cases. If you can answer these, you've got it.</p>
+
+  <div class="card"><p><b>1.</b> Suppose historians proved that someone else wrote all of Shakespeare's plays. Your friend has been saying "Shakespeare was the greatest writer." Who was your friend talking about?</p>
+    <div class="btns" data-q="q1"><button type="button" data-right="1">The man from Stratford. The claim was false.</button><button type="button">The real author. That's who fits the poster.</button></div>
+    <div class="feedback" hidden data-why="q1"><p>The man from Stratford. This is the Gödel test with real names. The chain runs back to him, so your friend said something false about him.</p></div></div>
+
+  <div class="card"><p><b>2.</b> Which sentence can you know from the words alone?</p>
+    <div class="btns" data-q="q2"><button type="button">"Marie Curie won two Nobel Prizes."</button><button type="button" data-right="1">"Every mother has a child."</button><button type="button">"Neptune is the eighth planet."</button></div>
+    <div class="feedback" hidden data-why="q2"><p>"Every mother has a child" follows from what "mother" means. The other two need evidence, because names (Curie, Neptune) carry no facts in their meaning. That's promise 4 failing.</p></div></div>
+
+  <div class="card"><p><b>3.</b> "The tallest student in your class" and "Maya" are the same person today. Next year a taller student joins. Who does each point to then?</p>
+    <div class="btns" data-q="q3"><button type="button" data-right="1">"Maya" is still Maya. The description moves to the new student.</button><button type="button">Both move to the new student.</button></div>
+    <div class="feedback" hidden data-why="q3"><p>Right. The name is rigid and stays with Maya. The description goes to whoever fits it in that situation. That's test 5 in a classroom.</p></div></div>
+
+  <div class="card"><p><b>4.</b> You name your goldfish "Einstein." When you say "Einstein needs feeding," who is "Einstein"?</p>
+    <div class="btns" data-q="q4"><button type="button">The physicist, since the name came from him.</button><button type="button" data-right="1">The goldfish. You started a new chain.</button></div>
+    <div class="feedback" hidden data-why="q4"><p>The goldfish. Rule 2: you didn't intend to use the name for whoever your source meant, so this is a new naming moment (Kripke's aardvark).</p></div></div>
+
+  <div class="card"><p><b>5.</b> Why is one good counterexample enough to sink the old theory?</p>
+    <div class="btns" data-q="q5"><button type="button">Because Kripke was famous.</button><button type="button" data-right="1">Because the theory claims to explain how every name works.</button><button type="button">Because the examples are made up.</button></div>
+    <div class="feedback" hidden data-why="q5"><p>A rule about every name is broken by one name it gets wrong. And Kripke didn't find just one. He found a separate failure for each of the five promises.</p></div></div>
+
+  <p id="quizScore" class="big" aria-live="polite"></p>
+</section>
+
+<section id="sources">
+  <span class="label">Where it comes from</span>
+  <h2>Sources and page numbers</h2>
+  <p>Page numbers are from <i>Naming and Necessity</i> (Harvard University Press, 1980). The lectures were given at Princeton in January 1970 and first printed in 1972.</p>
+  <ul class="sources">
+    <li>Rigid designators, Nixon: pp. 48–49. Aristotle in what-ifs: pp. 61–63.</li>
+    <li>The theses of the bundle theory, and "It's wrong": pp. 64–65.</li>
+    <li>Jonah: pp. 67–68, 87. Cicero and Feynman: pp. 80–82. The relativity circle: pp. 82–83.</li>
+    <li>Gödel and Schmidt: pp. 83–85. Peano, Einstein, Columbus: pp. 84–85.</li>
+    <li>"The man people call…", the circularity problem: pp. 88–90.</li>
+    <li>The chain, the aardvark, baptism, "a better picture": pp. 91–97. Neptune: p. 79 note 33.</li>
+    <li>Madagascar (Evans): p. 163. Gareth Evans, "The Causal Theory of Names," 1973.</li>
+    <li>John Searle, "Proper Names," <i>Mind</i>, 1958. P. F. Strawson, <i>Individuals</i>, 1959.</li>
+    <li>Hilary Putnam, "Meaning and Reference," 1973, and "The Meaning of 'Meaning'," 1975. Tyler Burge, "Individualism and the Mental," 1979.</li>
+    <li>Noam Chomsky, <i>New Horizons in the Study of Language and Mind</i> (Cambridge, 2000): London p. 37; the three cups p. 128; Twin-Oscar and Sprite pp. 148–49; reference as something people do pp. 150, 188. See also <i>Knowledge of Language</i> (1986).</li>
+    <li>Gottlob Frege, "On Sense and Reference," 1892. Bertrand Russell, "On Denoting," 1905. J. S. Mill, <i>A System of Logic</i>, 1843. Keith Donnellan, "Reference and Definite Descriptions," 1966. Kripke, <i>Reference and Existence</i> (lectures 1973, published 2013). Errol Morris, <i>The Ashtray</i>, 2018.</li>
+  </ul>
+</section>
+</main>
+<footer class="wrap">Made with Claude, November 2026. The Gödel–Schmidt story is Kripke's invention. The other examples are his real ones.</footer>
+
+<script>
+(function(){
+  /* ---------- scoreboard ---------- */
+  const broken = new Set();
+  function breakPromise(n){
+    n = String(n);
+    if(broken.has(n)) return;
+    broken.add(n);
+    document.querySelectorAll('[data-chip="'+n+'"]').forEach(c=>c.classList.add('broken'));
+    document.querySelectorAll('[data-promise="'+n+'"]').forEach(c=>c.classList.add('broken'));
+    document.querySelectorAll('[data-verdict="'+n+'"]').forEach(v=>v.hidden=false);
+    document.getElementById('tally').textContent = broken.size + ' of 5 broken' + (broken.size===5 ? ' · theory sunk' : '');
+  }
+
+  /* ---------- generic multiple-choice ---------- */
+  const qBreaks = {t1:1,t2:2,t3:3,t5:5};
+  let quizRight = 0, quizDone = 0;
+  document.querySelectorAll('[data-q]').forEach(group=>{
+    const id = group.dataset.q;
+    const btns = group.querySelectorAll('button');
+    btns.forEach(b=>b.addEventListener('click',()=>{
+      if(group.dataset.done) return;
+      group.dataset.done = '1';
+      const right = b.hasAttribute('data-right');
+      btns.forEach(x=>{ x.disabled = true; if(x.hasAttribute('data-right')) x.classList.add('right'); });
+      if(!right) b.classList.add('wrong');
+      const fb = document.querySelector('[data-why="'+id+'"]');
+      if(fb){ fb.hidden = false; fb.classList.toggle('miss', !right);
+        if(!right){ fb.insertAdjacentHTML('afterbegin','<p><b>Not quite.</b></p>'); } }
+      if(qBreaks[id]) breakPromise(qBreaks[id]);
+      if(id[0]==='q'){ quizDone++; if(right) quizRight++;
+        if(quizDone===5) document.getElementById('quizScore').textContent = 'You got '+quizRight+' of 5.' + (quizRight>=4 ? ' You understand why the poster theory fell.' : ' Re-read the test each one points to, then try the page again.'); }
+    }));
+  });
+
+  /* ---------- test 1: crowd ---------- */
+  const crowd = [
+    ['Richard Feynman','physicist',1,1],['Murray Gell-Mann','physicist',1],['Niels Bohr','physicist',1],['Marie Curie','physicist & chemist',1],
+    ['Enrico Fermi','physicist',1],['Paul Dirac','physicist',1],['Lise Meitner','physicist',1],['Werner Heisenberg','physicist',1],
+    ['Erwin Schrödinger','physicist',1],['Wolfgang Pauli','physicist',1],['Frida Kahlo','painter'],['Cleopatra','queen'],
+    ['Serena Williams','tennis player'],['Toni Morrison','novelist']
+  ];
+  const crowdEl = document.getElementById('crowd');
+  crowd.forEach(([n,j,phys,target])=>{
+    const d = document.createElement('div'); d.className='person'; d.dataset.phys = phys?'1':'';
+    if(target) d.dataset.target='1';
+    d.innerHTML = n+'<small>'+j+'</small>'; crowdEl.appendChild(d);
+  });
+  document.getElementById('crowdBtn').addEventListener('click',e=>{
+    let hits=0;
+    crowdEl.querySelectorAll('.person').forEach(p=>{ if(p.dataset.phys){p.classList.add('hit'); hits++;} });
+    document.getElementById('crowdOut').innerHTML = '<b>'+hits+' people match.</b> The poster can\'t tell Feynman from Gell-Mann, Bohr or Curie. And this is a tiny crowd. In the real world, thousands of people match.';
+    e.currentTarget.disabled = true;
+    document.getElementById('t1q').hidden = false;
+  });
+
+  /* ---------- test 2: Gödel switch ---------- */
+  const worlds = {
+    real:{scene:'Gödel proved the theorem in 1931. Name and poster land on the same man, so you can\'t tell which one is doing the work.',name:'Gödel',desc:'Gödel'},
+    secret:{scene:'Kripke\'s story (p. 84): a man named Schmidt did the work. He died mysteriously in Vienna, and his friend Gödel got hold of the manuscript and took the credit.',name:'Gödel',desc:'Schmidt'}
+  };
+  function setWorld(w){
+    const s = worlds[w];
+    document.getElementById('godelScene').textContent = s.scene;
+    const gd = document.getElementById('gDesc');
+    if(gd.textContent!==s.desc){ gd.textContent = s.desc; gd.classList.remove('changed'); void gd.offsetWidth; gd.classList.add('changed'); }
+    document.getElementById('gName').textContent = s.name;
+    document.querySelectorAll('[data-world]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.world===w)));
+    if(w==='secret') document.getElementById('t2q').hidden = false;
+  }
+  document.querySelectorAll('[data-world]').forEach(b=>b.addEventListener('click',()=>setWorld(b.dataset.world)));
+  setWorld('real');
+
+  /* ---------- test 4: sorting ---------- */
+  const sents = [
+    ['A triangle has three sides.','words'],
+    ['Every bachelor is unmarried.','words'],
+    ['Aristotle taught Alexander the Great.','evidence'],
+    ['Gödel proved the incompleteness theorem.','evidence']
+  ];
+  const sorter = document.getElementById('sorter'); let sorted = 0;
+  sents.forEach(([s,ans])=>{
+    const row = document.createElement('div'); row.className='sortrow';
+    row.innerHTML = '<span>'+s+'</span><div class="btns"><button type="button" data-a="words">From the words</button><button type="button" data-a="evidence">Need evidence</button></div>';
+    const bs = row.querySelectorAll('button');
+    bs.forEach(b=>b.addEventListener('click',()=>{
+      if(row.dataset.done) return; row.dataset.done='1';
+      bs.forEach(x=>{x.disabled=true; if(x.dataset.a===ans) x.classList.add('right');});
+      if(b.dataset.a!==ans) b.classList.add('wrong');
+      sorted++; if(sorted===sents.length){ document.getElementById('t4q').hidden=false; breakPromise(4); }
+    }));
+    sorter.appendChild(row);
+  });
+
+  /* ---------- test 5: what-if machine ---------- */
+  const lives = {
+    real:{scene:'Born in Stagira, 384 BC. Studies with Plato. Tutors the young Alexander. Writes on logic, ethics and biology.',
+      name:'Aristotle',nameWhy:'the boy born in Stagira',desc:'Aristotle',descWhy:'he got the job'},
+    fish:{scene:'Same boy, same parents. He skips philosophy and fishes off the Greek coast all his life. King Philip hires another tutor for Alexander.',
+      name:'Aristotle',nameWhy:'still that same boy, now a fisherman',desc:'the other tutor',descWhy:'whoever got the job in this story'},
+    baby:{scene:'Same boy, same parents. He catches a fever and dies at age two. He never teaches anyone or writes a word.',
+      name:'Aristotle',nameWhy:'still that same boy, who died young',desc:'another tutor',descWhy:'someone else taught Alexander'}
+  };
+  function setLife(l){
+    const s = lives[l];
+    document.getElementById('lifeScene').textContent = s.scene;
+    document.getElementById('aName').textContent = s.name;
+    document.getElementById('aNameWhy').textContent = s.nameWhy;
+    const ad = document.getElementById('aDesc');
+    if(ad.textContent!==s.desc){ ad.textContent=s.desc; ad.classList.remove('changed'); void ad.offsetWidth; ad.classList.add('changed'); }
+    document.getElementById('aDescWhy').textContent = s.descWhy;
+    document.querySelectorAll('[data-life]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.life===l)));
+    if(l!=='real') document.getElementById('t5q').hidden=false;
+  }
+  document.querySelectorAll('[data-life]').forEach(b=>b.addEventListener('click',()=>setLife(b.dataset.life)));
+  setLife('real');
+
+  /* ---------- chain ---------- */
+  const links = [
+    {when:'384 BC · Stagira',who:'His parents, Nicomachus and Phaestis',pic:'"our baby boy" (they point at him)',poster:'Aristotle',note:'The naming moment'},
+    {when:'370s BC · Stagira',who:'Neighbours and friends',pic:'"Nicomachus\'s clever son"',poster:'Aristotle'},
+    {when:'360s BC · Athens',who:'Fellow students at Plato\'s school',pic:'"the sharp one from up north"',poster:'Aristotle'},
+    {when:'3rd century AD',who:'Diogenes Laërtius, writing lives of philosophers',pic:'"the philosopher who taught Alexander"',poster:'Aristotle'},
+    {when:'1200s',who:'Medieval scholars like Thomas Aquinas',pic:'"The Philosopher" (Aquinas\'s nickname for him)',poster:'Aristotle'},
+    {when:'Last year',who:'Your teacher, half-remembering',pic:'"some Greek thinker… logic, maybe?"',poster:'thousands of people'},
+    {when:'Today',who:'You',pic:'"the Greek who drank the hemlock" (wrong: that was Socrates)',poster:'Socrates'}
+  ];
+  let shown = 0;
+  const list = document.getElementById('chainList');
+  function addLink(){
+    if(shown>=links.length) return;
+    const L = links[shown];
+    const el = document.createElement('div'); el.className='link new';
+    el.innerHTML = '<div class="rail"><span class="dot"></span><span class="line"></span></div><div class="body"><span class="when">'+L.when+(L.note?' · '+L.note:'')+'</span><span class="who">'+L.who+'</span><span class="pic">Pictures: '+L.pic+'</span></div>';
+    list.appendChild(el);
+    const cd = document.getElementById('cDesc');
+    cd.textContent = L.poster; cd.classList.remove('changed'); void cd.offsetWidth; cd.classList.add('changed');
+    shown++;
+    const btn = document.getElementById('chainNext');
+    if(shown>=links.length){ btn.disabled=true; btn.textContent='The chain reached you. Your poster says Socrates, but your word still means Aristotle.'; }
+  }
+  document.getElementById('chainNext').addEventListener('click',addLink);
+  document.getElementById('chainReset').addEventListener('click',()=>{
+    list.innerHTML=''; shown=0; const btn=document.getElementById('chainNext'); btn.disabled=false; btn.textContent='Pass the name to the next person'; addLink();
+  });
+  addLink();
+})();
+</script>
+
+</body>
+</html>

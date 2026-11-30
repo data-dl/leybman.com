@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural Experiments</title>
+<style>
+:root{
+  --bg:#fbfaf6; --card:#ffffff; --stage:#f6f4ee; --ink:#1f2328; --muted:#5b6069; --line:#dedad0;
+  --accent:#c2562f; --accent-ink:#9a3f1f; --focus:#2f6fb5;
+  --yellow:#FCD561; --green:#78AD6C; --blue:#5EAAD4; --red:#D45E5E; --grey:#b9b4a8; --stroke:#555555;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:18px/1.6 var(--serif);-webkit-text-size-adjust:100%}
+header,main>section,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:40px}
+h1{font:700 clamp(28px,5vw,42px)/1.15 var(--sans);letter-spacing:-.01em;margin:0 0 12px}
+h2{font:700 24px/1.25 var(--sans);margin:48px 0 8px}
+.lede{font-size:20px;color:var(--muted);margin:0 0 8px}
+.key{border-left:4px solid var(--accent);background:#fff7f2;padding:10px 14px;margin:20px 0;font-size:18px}
+.key b{color:var(--accent-ink)}
+p{margin:0 0 14px}
+.fig{max-width:980px;margin:18px auto 6px;padding:0;position:relative}
+main>section .fig{margin-left:calc(min(0px, (760px - 980px)/2));margin-right:calc(min(0px, (760px - 980px)/2))}
+@media (max-width:1012px){main>section .fig{margin-left:0;margin-right:0}}
+.stage{position:relative;width:100%;aspect-ratio:var(--ar,16 / 9);background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.stage canvas.grab{cursor:grab;touch-action:none}
+.stage canvas.grab:active{cursor:grabbing}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px/1 var(--sans);color:#fff;background:rgba(31,35,40,.72);padding:7px 12px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.hint.gone{opacity:0}
+.bar,.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font:14px/1.3 var(--sans);margin-top:8px}
+.ctrls{margin-top:6px}
+.btn{font:600 14px/1 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px}
+.btn:hover{border-color:#bdb6a6}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.btn.play{min-width:84px}
+.btn.rec{color:var(--accent-ink)}
+.scrub{flex:1 1 160px;min-width:120px}
+.bar select{font:14px var(--sans);padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:36px}
+.ctl{display:flex;align-items:center;gap:8px;flex:1 1 230px}
+.ctl .lab{font-weight:600;white-space:nowrap}
+.ctl input[type=range]{flex:1;min-width:90px;accent-color:var(--accent)}
+.ctl output{min-width:4.5em;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ctl.tog{flex:0 1 auto;cursor:pointer}
+.ctl.tog input{width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{font:600 14px/1 var(--sans);border:0;background:none;padding:9px 11px;cursor:pointer;color:var(--ink);min-height:36px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=range].scrub{accent-color:var(--ink)}
+.notes{font-size:16.5px;line-height:1.55;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0 8px}
+.notes p{margin:0 0 6px}.notes p:last-child{margin:0}
+.notes .tag{font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-right:6px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent-ink)}
+.clip{position:fixed;inset:0;background:rgba(31,35,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.clip>div{background:var(--card);border-radius:12px;padding:14px;max-width:min(92vw,760px);font:15px/1.4 var(--sans)}
+.clip video{width:100%;border-radius:8px;background:var(--stage);display:block;margin-bottom:10px}
+.clip a{color:var(--accent-ink);font-weight:700}
+footer{color:var(--muted);font-size:15px;padding-top:30px;padding-bottom:60px}
+.brk{display:none}
+@media (max-width:560px){body{font-size:17px}.ctl{flex-basis:100%}.notes{font-size:16px}
+  .stage{aspect-ratio:var(--ar-s,1 / 1)}.brk{display:block;flex-basis:100%;height:0}.scrub{flex:1 1 50px;min-width:50px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Nature's coin flips</h1>
+  <p class="lede">How economists find experiments that nobody meant to run. A birthday a few days before New Year, an election year, a state line: each one can separate a cause from everything that usually travels with it.</p>
+  <p class="key"><b>The key:</b> find two groups that are the same in every way except one, where an <b>accident</b> decided which group each person landed in. Then any difference between the groups must come from that one thing. Two kids born <b>three days apart</b> are the same age, but a calendar cutoff can put them a <b>whole year apart in school</b>.</p>
+  <p style="font-size:16px;color:var(--muted)">How to read the pictures: time always runs <b>left to right</b>. A taller child is an older child. A stack of books shows years of school. Red dashed lines mark the cutoff. You never have to reason about what comes "before" something in your head, because the picture puts it on the left.</p>
+</header>
+<main>
+<section>
+  <h2>1 · Two kids, three days apart</h2>
+  <p>Here's the problem. We want to know how much a year of <b>school</b> teaches, separately from what a child picks up just by <b>getting older</b>. Normally the two always come together: every second grader is a year older than every first grader. The school cutoff pulls them apart.</p>
+  <div class="fig" id="twokids"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the "Right now" box at the end. Ana and Ben are almost <b>the same height</b>, since they were born only <span class="num" data-read="twokids.gap">5 days</span> apart. But Ana has a whole extra stack of books.</p>
+    <p><span class="tag">Try</span>drag <b>Ben's birthday</b> back to before New Year (to December 2019). He lands in Ana's class and the book stacks match. Now drag it past New Year again, and he drops a whole grade. A few days of birthday makes a year of school.</p>
+    <p><span class="tag">Why</span>the rule draws a line in the calendar, and nature puts each birthday on one side or the other. Ana didn't get into school early because she's brighter or because her parents pushed. She got in early because her birthday happened to fall on the <b>near side</b> of the line. That's the "coin flip".</p>
+  </div>
+</section>
+
+<section>
+  <h2>2 · A whole class: slope and jump</h2>
+  <p>One pair of kids proves nothing, so now look at 240 of them, all taking the same test on the same spring day. Older children sit further right, and a higher mark means a better score. This is a <b>simulation</b>: you set the true effects with the sliders, then check whether the method recovers them.</p>
+  <div class="fig" id="jump"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>two things. Inside each grade the cloud <b>tilts</b> upward a little: that tilt is what getting older adds. At the red cutoff the cloud <b>jumps</b>. Just left of the line are the oldest first graders; just right are the youngest second graders. They're the same age, so the jump can only come from school.</p>
+    <p><span class="tag">Try</span>set <b>A year of school adds</b> to 0. The jump disappears but the tilt stays, so school isn't doing anything. Set <b>growing up</b> to 0 instead and the tilt goes flat while the jump stays. The method recovers what you set: jump <span class="num" data-read="jump.jump">10</span>, slope <span class="num" data-read="jump.slope">5</span>, while the naive gap is <span class="num" data-read="jump.naive">15</span>.</p>
+    <p><span class="tag">Why</span>the naive comparison (all 2nd graders minus all 1st graders) mixes <b>one year of school plus one year of age</b>, so it's too big. The jump compares children the same age, so it holds age still. This is called a <b>regression discontinuity</b>. Cahan &amp; Cohen ran it on Israeli schoolchildren in 1989 and found a year of school added about twice as much to test scores as a year of age. Carlsson, Dahl, Öckert &amp; Rooth (2015) did the same with Swedish 18-year-olds, whose military test dates were as good as random. Ten extra days of <b>school</b> raised vocabulary and knowledge scores measurably. Ten extra days of <b>age</b> did almost nothing.</p>
+  </div>
+</section>
+
+<section>
+  <h2>3 · The famous one: Angrist &amp; Krueger's age-16 gate</h2>
+  <p>A small correction first. The birthday-cutoff paper is by Joshua <b>Angrist</b> and Alan Krueger (1991). David <b>Card</b> and Krueger are the pair behind the minimum-wage study further down. Angrist and Krueger asked a harder question: <b>how much does an extra year of school raise your pay?</b> People who stay in school longer differ in a hundred ways, so you can't just compare them. Their trick combines two rules that have nothing to do with pay: when you start school, and the law that says you may quit on your 16th birthday.</p>
+  <div class="fig" id="gate"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the two flags. The classmates walk through the grades side by side, but the January-born child turns 16 earlier in their schooling, in the middle of 10th grade. The December-born child turns 16 in 11th grade. The kids who would quit the moment it's legal peel off at their flag, so the January group loses almost a year more school.</p>
+    <p><span class="tag">Try</span>move <b>Share who'd quit</b> up and down. Both gaps grow and shrink, but the <b>steepness</b> of the red ramp stays locked to the true pay-off. Then switch on <b>the critique</b>: a sliver of extra pay difference gets divided by a tiny school gap, and the measured answer goes badly wrong. It gets worse when the share is small.</p>
+    <p><span class="tag">Why</span>being born in January only changes your pay <b>through</b> the schooling it costs you. So pay gap ÷ school gap = pay per year of school. The real gaps were tiny, about <span class="num" data-read="gate.gapw">6 weeks</span> of school, which is why they needed census records on hundreds of thousands of men. They got about <b>7–8% more pay per year</b>. Later papers pushed back. Bound, Jaeger &amp; Baker (1995) showed that such a weak nudge can produce answers that look precise even from pure noise. Buckles &amp; Hungerman (2013) found that the mothers of January babies differ on average, which is exactly the "other way" the toggle switches on.</p>
+  </div>
+</section>
+
+<section>
+  <h2>4 · Levitt: do more police cut crime?</h2>
+  <p>If you just look at the data, cities with more police have <b>more</b> crime. That isn't because police cause crime. It's because cities hire police <i>after</i> crime goes up. The cause and the effect point in both directions at once. In 1997 Steven Levitt went looking for police hiring that happened for a reason unrelated to crime, and he found it in the <b>election calendar</b>: mayors and governors hire more police in election years.</p>
+  <div class="fig" id="cops"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the dashed line tilts <b>up</b>, which would mean more police go with more crime. Then the two big dots appear, one for the average election year and one for the average other year, and the red line between them tilts <b>down</b>.</p>
+    <p><span class="tag">Try</span>slide <b>Cities hire after crime waves</b> to "barely". The naive line flattens, because the reverse arrow was what tilted it. The red line doesn't move. Its slope (<span class="num" data-read="cops.iv">−0.40</span>) follows the true effect you set, while the naive slope reads <span class="num" data-read="cops.naive">+0.09</span>.</p>
+    <p><span class="tag">Why</span>election years add police for political reasons, and crime doesn't know what year the mayor's term ends. So if crime drops more in election years, the extra police caused the drop. One honest footnote: in 2002 Justin McCrary found a coding error in the original data, and after fixing it the election-year estimate was too imprecise to settle the question by itself. Later studies with other natural experiments did find that police cut crime. Examples are federal COPS hiring grants (Evans &amp; Owens 2007) and guards posted outside Jewish buildings in Buenos Aires after a 1994 bombing, where car thefts fell on the guarded blocks (Di Tella &amp; Schargrodsky 2004).</p>
+  </div>
+</section>
+
+<section>
+  <h2>5 · The recipe, and how it breaks</h2>
+  <p>Every natural experiment on this page has the same shape. A <b>nudge</b> pushes the cause around for reasons that have nothing to do with the outcome. Hidden factors (talent, family, a crime wave) push both the cause and the outcome, and they ruin naive comparisons. The nudge works only if it reaches the outcome <b>only through the cause</b>.</p>
+  <div class="fig" id="recipe"></div>
+  <div class="notes">
+    <p><span class="tag">Watch</span>the three bars. With no toggles on, the natural experiment lands exactly on the true effect and the naive comparison overshoots.</p>
+    <p><span class="tag">Try</span>turn on <b>back door</b>. The nudge now reaches the outcome another way, like birth month affecting health directly, and the natural experiment goes wrong too. Turn on <b>tied</b>, like elections that are timed around crime, and it breaks again.</p>
+    <p><span class="tag">Why</span>these are the two rules: the nudge must be <b>as good as random</b>, and it must work <b>only through the cause</b>. Most fights in this field are about whether some nudge really obeys both. The second rule can never be proven from the data. You have to argue it.</p>
+  </div>
+  <h2>More famous coin flips</h2>
+  <p><b>Card &amp; Krueger (1994), the minimum wage.</b> In April 1992 New Jersey raised its minimum wage, and neighbouring Pennsylvania didn't. They surveyed fast-food restaurants on both sides of the border before and after. Theory predicted New Jersey would lose jobs, but it didn't. The nudge was <b>which side of a state line</b> a restaurant stood on. This method is called difference-in-differences.</p>
+  <p><b>Card (1990), the Mariel boatlift.</b> In 1980 about 125,000 Cubans arrived in Miami within a few months, so Miami's workforce grew by about 7%. Wages of Miami's existing workers barely moved compared with similar cities. (Researchers still argue about this one.)</p>
+  <p><b>Angrist (1990), the Vietnam draft lottery.</b> Birthdays drawn from a drum decided who was drafted. Years later, men who were drafted earned less, and that measures the cost of military service.</p>
+  <p><b>The Oregon Medicaid lottery (2008).</b> The state had money for only some applicants, so it drew names. Winners used more health care, had less financial strain and less depression, and showed no detectable change in blood pressure within two years.</p>
+  <p><b>Lee (2008), close elections.</b> Candidates who win by 0.1% are basically coin-flip winners, which isolates the advantage of being the incumbent.</p>
+  <p>Card shared the 2021 Nobel Prize in economics with Angrist and Guido Imbens for this way of thinking. Krueger died in 2019.</p>
+</section>
+
+<section>
+  <h2>6 · New ones we could run</h2>
+  <p>The method is to look for a rule, a calendar or a line on a map that pushes some cause around for no good reason, and then check public data. Here are five ideas built on data that anyone can download. I haven't checked whether any of them is already published, so search Google Scholar before calling one new.</p>
+  <div class="notes">
+    <p><span class="tag">1 · Obituary crowd-out</span><b>Nudge:</b> dying on a heavy news day, when a much more famous person died too or a huge story broke. <b>Cause:</b> a shorter, later or missing NYT obituary. <b>Outcome:</b> how much the person is remembered a year later, measured by Wikipedia page views, library holds and reprints. <b>Data:</b> NYT Article Search API, Wikidata death dates, Wikimedia page-view API. <b>Catch:</b> check that people who die on busy days aren't less famous to begin with, using their page views <i>before</i> they died.</p>
+    <p><span class="tag">2 · The prize-eligibility cutoff</span>This is the school-cutoff design applied to books. Literary prizes only accept books published inside a window. A novel published a week after the window closes waits almost a year and competes against a different field. <b>Nudge:</b> publication date just before vs just after the cutoff. <b>Outcome:</b> shortlists, sales rank, library holdings. <b>Catch:</b> publishers may time releases on purpose. Test for that by checking whether publication dates bunch up just before the cutoff (the McCrary density test, by the same McCrary).</p>
+    <p><span class="tag">3 · Speed-camera zones</span>New York's school-zone speed cameras may only sit within a fixed distance of a school. <b>Nudge:</b> a street just inside vs just outside that radius. <b>Cause:</b> camera enforcement. <b>Outcome:</b> crashes and injuries. <b>Data:</b> NYC Open Data crash records, school locations, camera locations. This is a spatial regression discontinuity, and it bears on your own driving.</p>
+    <p><span class="tag">4 · Street-cleaning holidays</span>Alternate-side parking is suspended on a fixed list of holidays, which are set by the calendar rather than by how dirty the streets are. <b>Nudge:</b> a holiday on your block's cleaning day vs a non-cleaning day. <b>Outcome:</b> 311 litter and dirty-street complaints over the next few days, and parking tickets. <b>Catch:</b> holidays change other things too, so compare against blocks whose cleaning day isn't the holiday.</p>
+    <p><span class="tag">5 · Index-cutoff stocks (finance)</span>Each year the Russell indexes split companies by size rank at a fixed line. A company ranked just inside the Russell 2000 instead of just outside gets a flood of index-fund buying. This is a well-known design (Chang, Hong &amp; Liskovich 2015), and it's a good one to <b>reproduce</b> first, to learn the tools, before trying 1–4.</p>
+  </div>
+</section>
+</main>
+<footer>
+  <p><b>Sources.</b> Angrist &amp; Krueger, “Does Compulsory School Attendance Affect Schooling and Earnings?” <i>QJE</i> 1991. Cahan &amp; Cohen, “Age versus Schooling Effects on Intelligence Development,” <i>Child Development</i> 1989. Carlsson, Dahl, Öckert &amp; Rooth, “The Effect of Schooling on Cognitive Skills,” <i>REStat</i> 2015. Bound, Jaeger &amp; Baker, <i>JASA</i> 1995. Buckles &amp; Hungerman, “Season of Birth and Later Outcomes,” <i>REStat</i> 2013. Levitt, “Using Electoral Cycles in Police Hiring…,” <i>AER</i> 1997; McCrary, comment, <i>AER</i> 2002; Levitt, reply, <i>AER</i> 2002. Evans &amp; Owens, <i>J. Public Econ.</i> 2007. Di Tella &amp; Schargrodsky, <i>AER</i> 2004. Card &amp; Krueger, “Minimum Wages and Employment,” <i>AER</i> 1994. Card, “The Impact of the Mariel Boatlift,” <i>ILR Review</i> 1990. Angrist, “Lifetime Earnings and the Vietnam Era Draft Lottery,” <i>AER</i> 1990. Finkelstein et al., <i>QJE</i> 2012; Baicker et al., <i>NEJM</i> 2013. Lee, <i>J. Econometrics</i> 2008. Chang, Hong &amp; Liskovich, <i>RFS</i> 2015.</p>
+  <p>Figures 2–5 are simulations: you set the true effects with the sliders, and each figure runs the real estimator (fitted lines, group averages, the pay-gap ÷ school-gap ratio) on simulated data, so you can see that the method recovers what you put in. The 7–8% figure and the other published results come from the papers, not from the simulation.</p>
+</footer>
+
+<script>
+/* ===================== SHOW ENGINE (shared; don't fork per page) =====================
+ Show.figure('#id', {
+   aspect:'16 / 9', aspectPhone:'1 / 1', duration:6, loop:true, autoplay:true, hint:'Drag to rotate',
+   camera:{yaw,pitch,dist,span,spanPhone,target}, // enables 3D orbit-on-drag (s.cam); span = world units across
+   controls:[{type:'slider',key,label,min,max,step,value,fmt},
+             {type:'toggle',key,label,value},
+             {type:'choice',key,label,options:[[value,label],...],value},
+             {type:'button',label,action(s)}],
+   readouts:{name: s => '1.23'},               // fills <span data-read="id.name">
+   advance(s, dt){},                           // called with SIGNED dt on play/step/scrub: integrate angles here
+   step(s, h){},                               // fixed-step simulation (no scrubber, adds Reset)
+   reset(s){},                                 // initial state for sims
+   draw(ctx, s){},                             // pure: s.t, s.p (0..1), s.w, s.h, s.params, s.cam
+   drag:{down(x,y,s)->bool, move(x,y,s), up(s)},
+   clipName:'gears', transport:false (hide play/scrub bar for static charts),
+   set s.again = true inside draw() to request another frame while paused (camera easing)
+ })
+ Helpers: Show.gear2D, Show.label, Show.arrow, Show.C (palette), Show.mesh.*, Show.render3D, Show.shade
+ ======================================================================================*/
+const Show = (() => {
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = getComputedStyle(document.documentElement);
+  const C = {}; ['bg','stage','ink','muted','line','accent','yellow','green','blue','red','grey','stroke'].forEach(k => C[k] = css.getPropertyValue('--' + k).trim());
+  const figs = [];
+  // Inside a claude.ai artifact, files can only be handed over through the `downloads` capability
+  // (publish with capabilities: {downloads: true}). On file:// or a plain server, a normal download link works.
+  let DL = null;
+  try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => DL = d).catch(() => { }); } catch (_) { }
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const TAU = Math.PI * 2;
+
+  /* ---------- colour ---------- */
+  function rgb(hex) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function shade(hex, k, a = 1) { const [r, g, b] = rgb(hex); const f = v => Math.round(clamp(k <= 1 ? v * k : v + (255 - v) * (k - 1), 0, 255)); return a < 1 ? `rgba(${f(r)},${f(g)},${f(b)},${a})` : `rgb(${f(r)},${f(g)},${f(b)})`; }
+
+  /* ---------- 3D camera ---------- */
+  function Camera(o = {}) {
+    this.yaw = o.yaw ?? 0.6; this.pitch = o.pitch ?? 0.35; this.dist = o.dist ?? 12; this.span = o.span ?? 8; this.spanPhone = o.spanPhone ?? null;
+    this.target = o.target || [0, 0, 0]; this.s = null;
+  }
+  Camera.prototype.view = function (p) { // world (y up) -> view (x right, y up, z away from eye)
+    const x = p[0] - this.target[0], y = p[1] - this.target[1], z = p[2] - this.target[2];
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    return [x1, y * cp + z1 * sp, -y * sp + z1 * cp + this.dist];
+  };
+  Camera.prototype.toScreen = function (v) {
+    const s = this.s, span = s.w < 560 ? (this.spanPhone || this.span) : this.span, f = (Math.min(s.w, s.h) / span) * this.dist / Math.max(0.05, v[2]);
+    return [s.w / 2 + v[0] * f, s.h / 2 - v[1] * f];
+  };
+  Camera.prototype.project = function (p) { return this.toScreen(this.view(p)); };
+
+  /* ---------- tiny vector + mesh kit (painter's algorithm, flat shading) ---------- */
+  const V = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    rotX: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; },
+    rotY: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; },
+    rotZ: (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; },
+  };
+  // A local frame whose z axis is `axis`; local points are spun about z by `spin`, then placed at `origin`, then `post` (world->world).
+  function frame(origin, axis, spin = 0, post = null) {
+    const w = V.norm(axis); const up = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = V.norm(V.cross(up, w)), v = V.cross(w, u); const cs = Math.cos(spin), sn = Math.sin(spin);
+    return l => { const x = l[0] * cs - l[1] * sn, y = l[0] * sn + l[1] * cs; let p = [origin[0] + u[0] * x + v[0] * y + w[0] * l[2], origin[1] + u[1] * x + v[1] * y + w[1] * l[2], origin[2] + u[2] * x + v[2] * y + w[2] * l[2]]; return post ? post(p) : p; };
+  }
+  function gearOutline(N, r, opt = {}) { // 2D tooth outline; one point list
+    const m = 2 * r / N, ro = r + m * (opt.addendum ?? 0.9), ri = r - m * (opt.dedendum ?? 1.1), pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * TAU, q = TAU / N;
+      [[0, ri], [0.12, ri], [0.25, ro], [0.47, ro], [0.6, ri]].forEach(([f, rr]) => pts.push([Math.cos(a + f * q) * rr, Math.sin(a + f * q) * rr]));
+    }
+    return pts;
+  }
+  const mesh = {
+    // Bevel gear: pitch radius r at distance a from the cone apex (local origin), teeth spanning a±hw along local z.
+    // Set taper:false for a straight (spur) gear centred on z=a.
+    gear({ N, r, a = 0, hw = 0.3, xf, color, mark = C.red, bore = 0, taper = true, alpha = 1 }) {
+      const out = gearOutline(N, r), d0 = a - hw, d1 = a + hw, k0 = taper && a ? d0 / a : 1, k1 = taper && a ? d1 / a : 1;
+      const P0 = out.map(p => xf([p[0] * k0, p[1] * k0, d0])), P1 = out.map(p => xf([p[0] * k1, p[1] * k1, d1])), F = [], n = out.length;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; F.push({ pts: [P0[i], P0[j], P1[j], P1[i]], color, alpha }); }
+      const hole = bore ? k => Array.from({ length: 24 }, (_, i) => [Math.cos(i / 24 * TAU) * bore * k, Math.sin(i / 24 * TAU) * bore * k]) : null;
+      F.push({ pts: P1, hole: hole ? hole(k1).map(p => xf([p[0], p[1], d1])) : null, color, alpha, edge: true });
+      F.push({ pts: P0, hole: hole ? hole(k0).map(p => xf([p[0], p[1], d0])) : null, color, alpha, edge: true });
+      if (bore) { const h0 = hole(k0), h1 = hole(k1); for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; F.push({ pts: [xf([...h0[i], d0]), xf([...h0[j], d0]), xf([...h1[j], d1]), xf([...h1[i], d1])], color, alpha }); } }
+      if (mark) { const q = TAU / N, rr = r * k1, z = d1 + 0.002; // marked tooth face, outer cap
+        F.push({ pts: [[0, rr * 0.55], [0.12, rr + 0.04], [0.47, rr + 0.04], [0.6, rr * 0.55]].map(([f, R]) => xf([Math.cos(f * q) * R, Math.sin(f * q) * R, z])), color: mark, bias: -0.05, alpha }); }
+      return F;
+    },
+    // Cylinder along local z from z0 to z1. `colors` alternate around the side and as sectors on the caps, so spin is visible.
+    cylinder({ r, z0, z1, xf, color, colors = null, segs = 24, caps = true, sectors = 0, alpha = 1 }) {
+      const F = [], ring = z => Array.from({ length: segs }, (_, i) => xf([Math.cos(i / segs * TAU) * r, Math.sin(i / segs * TAU) * r, z]));
+      const A = ring(z0), B = ring(z1), cz0 = xf([0, 0, z0]), cz1 = xf([0, 0, z1]);
+      for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [A[i], A[j], B[j], B[i]], color: colors ? colors[i % colors.length] : color, alpha }); }
+      if (caps) for (const [R, c] of [[A, cz0], [B, cz1]]) {
+        if (sectors) for (let i = 0; i < segs; i++) { const j = (i + 1) % segs; F.push({ pts: [c, R[i], R[j]], color: Math.floor(i / (segs / sectors)) % 2 ? color : (colors ? colors[1] : shade(color, 0.7)), alpha, group: c }); }
+        else F.push({ pts: R, color, alpha, edge: true });
+      }
+      return F;
+    },
+    box({ size: [sx, sy, sz], xf, color, alpha = 1 }) {
+      const c = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => xf([x * sx / 2, y * sy / 2, z * sz / 2]));
+      return [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]].map(f => ({ pts: f.map(i => c[i]), color, alpha, edge: true }));
+    },
+  };
+  const LIGHT = V.norm([-0.45, 0.8, -0.55]);
+  function render3D(ctx, s, faces, opt = {}) {
+    const cam = s.cam, L = opt.light || LIGHT, list = [];
+    for (const f of faces) {
+      const vp = f.pts.map(p => cam.view(p)); let nx = 0, ny = 0, nz = 0, cx = 0, cy = 0, cz = 0;
+      for (let i = 0; i < vp.length; i++) { const a = vp[i], b = vp[(i + 1) % vp.length]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); cx += a[0]; cy += a[1]; cz += a[2]; }
+      cx /= vp.length; cy /= vp.length; cz /= vp.length; let n = V.norm([nx, ny, nz]);
+      if (n[0] * cx + n[1] * cy + n[2] * cz > 0) n = [-n[0], -n[1], -n[2]]; // face the eye
+      const lam = Math.max(0, V.dot(n, L)), spec = Math.pow(Math.max(0, V.dot(n, V.norm(V.add(L, [0, 0, -1])))), 24);
+      list.push({ vp, hv: f.hole ? f.hole.map(p => cam.view(p)) : null, z: cz + (f.bias || 0), k: 0.55 + 0.5 * lam + 0.25 * spec, f });
+    }
+    list.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const it of list) {
+      ctx.beginPath(); it.vp.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+      if (it.hv) { it.hv.forEach((v, i) => { const p = cam.toScreen(v); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+      const fill = shade(it.f.color, it.k, it.f.alpha ?? 1); ctx.fillStyle = fill; ctx.fill('evenodd');
+      ctx.strokeStyle = it.f.edge ? shade(it.f.color, 0.55, it.f.alpha ?? 1) : fill; ctx.lineWidth = it.f.edge ? 1 : 0.7; ctx.stroke();
+    }
+  }
+
+  /* ---------- 2D helpers ---------- */
+  function gear2D(ctx, cx, cy, N, r, angle, fill, opt = {}) {
+    const pts = gearOutline(N, r, opt); ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = opt.stroke || C.stroke; ctx.lineWidth = opt.lw || 1.5; ctx.stroke();
+    if (opt.mark !== false) { const q = TAU / N, m = 2 * r / N, ro = r + m * 0.9; ctx.beginPath(); ctx.moveTo(Math.cos(0.12 * q) * r * 0.8, Math.sin(0.12 * q) * r * 0.8); [[0.25, ro], [0.47, ro], [0.6, r * 0.8]].forEach(([f, R]) => ctx.lineTo(Math.cos(f * q) * R, Math.sin(f * q) * R)); ctx.closePath(); ctx.fillStyle = opt.markColor || C.red; ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(3, r * 0.12), 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function label(ctx, text, x, y, o = {}) {
+    ctx.save(); ctx.font = `${o.weight || 600} ${o.size || 13}px ${css.getPropertyValue('--sans')}`; ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
+    if (o.bg !== false) { const w = ctx.measureText(text).width + 10, hh = (o.size || 13) + 8; const x0 = o.align === 'left' ? x - 5 : o.align === 'right' ? x - w + 5 : x - w / 2; ctx.fillStyle = o.bg || 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - hh / 2, w, hh, 5) : ctx.rect(x0, y - hh / 2, w, hh); ctx.fill(); }
+    ctx.fillStyle = o.color || C.ink; ctx.fillText(text, x, y); ctx.restore();
+  }
+  function arrow(ctx, x1, y1, x2, y2, color = C.ink, w = 2) {
+    const a = Math.atan2(y2 - y1, x2 - x1), hl = 6 + w * 2; ctx.save(); ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - Math.cos(a) * hl * 0.6, y2 - Math.sin(a) * hl * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - Math.cos(a - 0.4) * hl, y2 - Math.sin(a - 0.4) * hl); ctx.lineTo(x2 - Math.cos(a + 0.4) * hl, y2 - Math.sin(a + 0.4) * hl); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  /* ---------- figure ---------- */
+  function figure(sel, o) {
+    const host = typeof sel === 'string' ? document.querySelector(sel) : sel; host.classList.add('fig');
+    const id = host.id || 'fig' + figs.length;
+    const stage = el('div', 'stage'); stage.style.setProperty('--ar', o.aspect || '16 / 9'); if (o.aspectPhone) stage.style.setProperty('--ar-s', o.aspectPhone);
+    const cv = el('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.alt || 'animated figure'); stage.appendChild(cv); host.appendChild(stage);
+    const ctx = cv.getContext('2d');
+    const s = { t: 0, p: 0, dur: o.duration || 6, speed: 1, playing: false, params: {}, w: 1, h: 1, cam: o.camera ? new Camera(o.camera) : null, id };
+    if (s.cam) s.cam.s = s;
+    let hint = null; if (o.hint) { hint = el('div', 'hint', o.hint); stage.appendChild(hint); }
+    if (s.cam || o.drag) cv.classList.add('grab');
+    let dirty = true, visible = true, acc = 0, scrubbing = false;
+
+    // transport bar
+    const bar = el('div', 'bar'); host.appendChild(bar); if (o.transport === false) bar.style.display = 'none';
+    const play = el('button', 'btn play'); play.type = 'button'; bar.appendChild(play);
+    const setPlay = v => { s.playing = v; play.textContent = v ? '❚❚ Pause' : '▶ Play'; play.setAttribute('aria-label', v ? 'Pause' : 'Play'); };
+    play.onclick = () => setPlay(!s.playing);
+    let scrub = null;
+    const stepBy = dt => { if (o.step) { for (let i = 0; i < 6; i++) { o.step(s, Math.abs(dt) / 6); s.t += Math.abs(dt) / 6; } } else moveTime(dt); dirty = true; };
+    if (!o.step) {
+      const b1 = el('button', 'btn', '‹'); b1.title = 'Step back'; b1.setAttribute('aria-label', 'Step back'); b1.onclick = () => { setPlay(false); stepBy(-s.dur / 60); };
+      scrub = el('input', 'scrub'); scrub.type = 'range'; scrub.min = 0; scrub.max = 1000; scrub.value = 0; scrub.setAttribute('aria-label', 'Scrub through time');
+      scrub.addEventListener('input', () => { scrubbing = true; setPlay(false); const nt = scrub.value / 1000 * s.dur; moveTime(nt - s.t); dirty = true; });
+      scrub.addEventListener('change', () => scrubbing = false);
+      const b2 = el('button', 'btn', '›'); b2.title = 'Step forward'; b2.setAttribute('aria-label', 'Step forward'); b2.onclick = () => { setPlay(false); stepBy(s.dur / 60); };
+      bar.append(b1, scrub, b2);
+    } else {
+      const r = el('button', 'btn', '↺ Reset'); r.type = 'button'; r.onclick = () => { s.t = 0; o.reset && o.reset(s); dirty = true; }; bar.appendChild(r);
+    }
+    bar.appendChild(el('span', 'brk'));
+    const sp = el('select'); sp.setAttribute('aria-label', 'Speed'); [[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']].forEach(([v, t]) => { const op = el('option', null, t); op.value = v; if (v === 1) op.selected = true; sp.appendChild(op); });
+    sp.onchange = () => s.speed = +sp.value; bar.appendChild(sp);
+    const rec = el('button', 'btn rec', '● Save clip'); rec.type = 'button'; rec.title = 'Record one cycle as a video you can keep'; rec.onclick = () => record(); bar.appendChild(rec);
+
+    function moveTime(dt) {
+      if (!dt) return; let nt = s.t + dt;
+      if (o.loop !== false) { nt = ((nt % s.dur) + s.dur) % s.dur; } else nt = clamp(nt, 0, s.dur);
+      o.advance && o.advance(s, dt); s.t = nt; s.p = s.t / s.dur;
+    }
+
+    // controls
+    const ctrls = el('div', 'ctrls'); host.appendChild(ctrls);
+    const changed = () => { dirty = true; o.onChange && o.onChange(s); };
+    (o.controls || []).forEach(c => {
+      if (c.type === 'slider') {
+        const w = el('label', 'ctl'), lab = el('span', 'lab', c.label), inp = el('input'), out = el('output');
+        Object.assign(inp, { type: 'range', min: c.min, max: c.max, step: c.step ?? 'any', value: c.value }); s.params[c.key] = +c.value;
+        const fmt = c.fmt || (v => (+v).toFixed(c.step && c.step >= 1 ? 0 : 2)); out.textContent = fmt(c.value);
+        inp.addEventListener('input', () => { s.params[c.key] = +inp.value; out.textContent = fmt(+inp.value); changed(); });
+        w.append(lab, inp, out); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'toggle') {
+        const w = el('label', 'ctl tog'), inp = el('input'); inp.type = 'checkbox'; inp.checked = !!c.value; s.params[c.key] = !!c.value;
+        inp.onchange = () => { s.params[c.key] = inp.checked; changed(); }; w.append(inp, el('span', 'lab', c.label)); ctrls.appendChild(w); c.el = inp;
+      } else if (c.type === 'choice') {
+        const w = el('div', 'ctl'); if (c.label) w.appendChild(el('span', 'lab', c.label)); const seg = el('div', 'seg'); seg.setAttribute('role', 'group');
+        s.params[c.key] = c.value ?? c.options[0][0];
+        c.options.forEach(([v, t]) => { const b = el('button', null, t); b.type = 'button'; b.setAttribute('aria-pressed', v === s.params[c.key]); b.onclick = () => { s.params[c.key] = v; [...seg.children].forEach(x => x.setAttribute('aria-pressed', x === b)); changed(); }; seg.appendChild(b); });
+        w.appendChild(seg); ctrls.appendChild(w);
+      } else if (c.type === 'button') {
+        const b = el('button', 'btn', c.label); b.type = 'button'; b.onclick = () => { c.action(s); changed(); }; ctrls.appendChild(b);
+      }
+    });
+
+    // pointer
+    let drag = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    cv.addEventListener('pointerdown', e => {
+      const p = pos(e); let mode = null;
+      if (o.drag && o.drag.down && o.drag.down(p.x, p.y, s)) mode = 'drag'; else if (s.cam) mode = 'orbit';
+      if (!mode) return; cv.setPointerCapture(e.pointerId); drag = { mode, x: p.x, y: p.y }; if (hint) hint.classList.add('gone'); e.preventDefault(); dirty = true;
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return; const p = pos(e);
+      if (drag.mode === 'orbit') { s.cam.yaw -= (p.x - drag.x) * 0.008; s.cam.pitch = clamp(s.cam.pitch + (p.y - drag.y) * 0.008, -1.45, 1.45); }
+      else o.drag.move(p.x, p.y, s);
+      drag.x = p.x; drag.y = p.y; dirty = true;
+    });
+    const end = () => { if (drag && drag.mode === 'drag' && o.drag.up) o.drag.up(s); drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+    // size + visibility
+    new ResizeObserver(() => { s.w = stage.clientWidth; s.h = stage.clientHeight; cv.width = Math.round(s.w * DPR); cv.height = Math.round(s.h * DPR); dirty = true; render(); }).observe(stage);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(en => visible = en.isIntersecting), { rootMargin: '100px' }).observe(stage);
+
+    function render() {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = C.stage; ctx.fillRect(0, 0, s.w, s.h);
+      o.draw(ctx, s);
+      if (s.again) { s.again = false; dirty = true; } else dirty = false;
+      if (o.readouts) for (const [k, fn] of Object.entries(o.readouts)) document.querySelectorAll(`[data-read="${id}.${k}"]`).forEach(n => { const v = String(fn(s)); if (n.textContent !== v) n.textContent = v; });
+      if (scrub && !scrubbing) scrub.value = Math.round(s.t / s.dur * 1000);
+    }
+    function tick(dt) {
+      if (!visible && !recording) return;
+      if (s.playing) {
+        const d = dt * s.speed;
+        if (o.step) { acc += d; const hstep = o.h || 1 / 120; while (acc >= hstep) { o.step(s, hstep); s.t += hstep; acc -= hstep; } s.p = (s.t % s.dur) / s.dur; }
+        else { moveTime(d); if (o.loop === false && s.t >= s.dur) setPlay(false); }
+        dirty = true;
+      }
+      if (dirty) render();
+    }
+    let recording = false;
+    async function record() {
+      if (!cv.captureStream || !window.MediaRecorder) { alert('This browser cannot record the canvas. Try Chrome or Edge.'); return; }
+      const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+      const stream = cv.captureStream(60), mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined), chunks = [];
+      mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      const secs = o.clipSeconds || (s.dur / s.speed);
+      mr.onstop = () => {
+        recording = false; rec.disabled = false; rec.textContent = '● Save clip';
+        const type = (mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type }), url = URL.createObjectURL(blob);
+        const name = (o.clipName || id) + '.' + ext, m = el('div', 'clip'), box = el('div'), v = el('video'); Object.assign(v, { src: url, autoplay: true, loop: true, muted: true, controls: true, playsInline: true });
+        const a = el('a', null, 'Download ' + name); a.href = url; a.download = name; const close = el('button', 'btn', 'Close'); close.style.float = 'right';
+        close.onclick = () => m.remove(); m.onclick = e => { if (e.target === m) m.remove(); };
+        const tip = el('p', null, ''); tip.append(a, document.createTextNode(' — or right-click the video and choose “Save video as…”. Loops seamlessly; convert to GIF anywhere if you need one.'));
+        if (DL) a.onclick = e => { e.preventDefault(); DL.save({ filename: name, data: blob }).then(() => a.textContent = 'Saved ' + name).catch(err => { a.textContent = err && err.code === 'declined' ? 'Download ' + name : 'Saving isn’t available here — right-click the video instead'; }); };
+        box.append(close, v, tip); m.appendChild(box); document.body.appendChild(m);
+        if (!DL && !window.claude) { try { a.click(); } catch (_) { } }
+      };
+      recording = true; rec.disabled = true; setPlay(true); if (!o.step) { moveTime(-s.t); } mr.start(100);
+      let left = Math.ceil(secs); rec.textContent = `● Recording ${left}s`; const iv = setInterval(() => { left--; rec.textContent = `● Recording ${Math.max(0, left)}s`; }, 1000);
+      setTimeout(() => { clearInterval(iv); mr.stop(); }, secs * 1000 + 120);
+    }
+    o.reset && o.reset(s); setPlay(!REDUCE && o.autoplay !== false);
+    const F = { s, tick, render, setPlay, el: host, opt: o, mark: () => dirty = true }; figs.push(F); return F;
+  }
+
+  /* ---------- three.js view drawn into a figure (needs three r128 <script> in content.html) ----------
+     const gl = Show.glView(s, {shadows:true, fov:35, near:5, far:30000}); gl.scene.add(...);
+     in draw(): gl.render(ctx). Orbit comes from s.cam (yaw/pitch/dist/target) — same drag as the canvas camera.
+     gl.project(new THREE.Vector3(x,y,z)) -> [sx, sy, depth] for 2D labels. */
+  function glView(s, o = {}) {
+    const T3 = window.THREE, r = new T3.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(DPR); r.outputEncoding = T3.sRGBEncoding; r.shadowMap.enabled = !!o.shadows; r.shadowMap.type = T3.PCFSoftShadowMap;
+    const scene = new T3.Scene(); scene.background = new T3.Color(o.background || C.stage).convertSRGBToLinear();
+    // NB: with sRGB output, convert every material colour too: mat.color.convertSRGBToLinear(), texture.encoding = sRGBEncoding
+    const camera = new T3.PerspectiveCamera(o.fov || 35, 1, o.near || 0.05, o.far || 500);
+    const v = {
+      renderer: r, scene, camera, THREE: T3,
+      render(ctx) {
+        if (r.__w !== s.w || r.__h !== s.h) { r.setSize(s.w, s.h, false); r.__w = s.w; r.__h = s.h; camera.aspect = s.w / Math.max(1, s.h); camera.updateProjectionMatrix(); }
+        if (s.cam) { const c = s.cam, cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), d = s.w < 560 && c.distPhone ? c.distPhone : c.dist;
+          camera.position.set(c.target[0] - d * cp * sy, c.target[1] + d * sp, c.target[2] - d * cp * cy); camera.lookAt(c.target[0], c.target[1], c.target[2]); }
+        r.render(scene, camera); ctx.drawImage(r.domElement, 0, 0, s.w, s.h);
+      },
+      project(p) { const q = p.clone().project(camera); return [(q.x + 1) / 2 * s.w, (1 - q.y) / 2 * s.h, q.z]; },
+    };
+    return v;
+  }
+  // Ease the orbit camera toward a preset; call every draw. Returns true while still moving.
+  function camTo(s, goal, k = 0.18) {
+    if (!goal) return false; const c = s.cam; let moving = false;
+    for (const key of ['yaw', 'pitch', 'dist']) { const d = goal[key] - c[key]; if (Math.abs(d) > 1e-3 * (key === 'dist' ? goal.dist : 1)) { c[key] += d * k; moving = true; } else c[key] = goal[key]; }
+    for (let i = 0; i < 3; i++) { const d = goal.target[i] - c.target[i]; if (Math.abs(d) > 0.5) { c.target[i] += d * k; moving = true; } else c.target[i] = goal.target[i]; }
+    if (moving) s.again = true; return moving;
+  }
+  // Camera preset from an eye point looking at a target.
+  function look(eye, target) { const d = [eye[0] - target[0], eye[1] - target[1], eye[2] - target[2]], dist = Math.hypot(...d), pitch = Math.asin(d[1] / dist); return { yaw: Math.atan2(-d[0], -d[2]), pitch, dist, target: target.slice() }; }
+
+  // Angle for a gear of N2 teeth placed directly to the +x side of a gear of N1 teeth turned to a1, so teeth interleave.
+  // (The outline's tooth centre sits at 0.36 of a pitch; the gap opposite must face it.) For other placements add the
+  // placement angle β: a2 = meshAngle(a1 - β, N1, N2) + β.
+  const meshAngle = (a1, N1, N2) => Math.PI - 0.22 * TAU / N2 - a1 * N1 / N2;
+
+  let last = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; for (const F of figs) F.tick(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  return { figure, figs, glView, camTo, look, meshAngle, C, V, mesh, frame, render3D, shade, gear2D, label, arrow, Camera, TAU, clamp, REDUCE };
+})();
+</script>
+
+<script>
+const C = Show.C, TAU = Show.TAU, clamp = Show.clamp, L = Show.label;
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1), ease = t => t * t * (3 - 2 * t), lerp = (a, b, t) => a + (b - a) * t;
+const K = { ana: '#c2562f', ben: '#2f6fb5', g1: '#5EAAD4', g2: '#78AD6C', soft: '#ece8dd', elec: '#e0902f', plain: '#7f8fa6' };
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2))); else ctx.rect(x, y, w, h); }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function gauss(R) { let u = 0, v = 0; while (!u) u = R(); v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); }
+function caption(ctx, s, text) {
+  const size = s.w < 560 ? 12 : 15; ctx.font = `600 ${size}px system-ui`;
+  if (ctx.measureText(text).width < s.w - 24) { L(ctx, text, s.w / 2, 20, { size, weight: 600, bg: 'rgba(255,255,255,.93)' }); return; }
+  const words = text.split(' '); let a = '', i = 0; while (i < words.length && ctx.measureText(a + words[i] + ' ').width < s.w - 24) a += words[i++] + ' ';
+  L(ctx, a.trim(), s.w / 2, 16, { size, weight: 600, bg: 'rgba(255,255,255,.93)' }); L(ctx, words.slice(i).join(' '), s.w / 2, 16 + size + 6, { size, weight: 600, bg: 'rgba(255,255,255,.93)' });
+}
+// a child: height in px, with a name tag; books stacked beside
+function kid(ctx, x, yb, ht, col, name) {
+  const head = ht * 0.1; ctx.save(); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.4; ctx.fillStyle = col;
+  rrect(ctx, x - ht * 0.11, yb - ht + head * 2, ht * 0.22, ht * 0.5, ht * 0.06); ctx.fill(); ctx.stroke();       // body
+  ctx.fillStyle = '#3b3b3b'; ctx.fillRect(x - ht * 0.09, yb - ht * 0.36, ht * 0.07, ht * 0.36); ctx.fillRect(x + ht * 0.02, yb - ht * 0.36, ht * 0.07, ht * 0.36); // legs
+  ctx.beginPath(); ctx.arc(x, yb - ht + head, head, 0, TAU); ctx.fillStyle = '#f3d9bf'; ctx.fill(); ctx.stroke(); ctx.restore();
+  if (name) L(ctx, name, x, yb + 12, { size: 13, weight: 700, color: col });
+}
+function books(ctx, x, yb, n, bw, bh) {
+  const cols = ['#c2562f', '#5EAAD4', '#78AD6C', '#e0902f', '#9b6bb3'];
+  for (let i = 0; i < Math.ceil(n); i++) { const f = Math.min(1, n - i); ctx.fillStyle = cols[i % 5]; ctx.strokeStyle = '#555'; ctx.lineWidth = 1; rrect(ctx, x - bw / 2 + (i % 2) * 3, yb - (i + 1) * bh, bw * f, bh - 1, 2); ctx.fill(); ctx.stroke(); }
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dateOf = y => { const d = new Date(Date.UTC(Math.floor(y), 0, 1) + (y - Math.floor(y)) * 365.25 * 864e5); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
+const monthOf = y => { const d = new Date(Date.UTC(Math.floor(y), 0, 1) + (y - Math.floor(y)) * 365.25 * 864e5); return `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const ageTxt = a => { const y = Math.floor(a), m = Math.floor((a - y) * 12); return `${y} yrs ${m} mo`; };
+const GR = ['K', '1st', '2nd', '3rd'];
+// school model: kindergarten starts the September of the calendar year you turn 5
+const startYear = birth => Math.floor(birth) + 5 + 0.667;   // Sep 1
+function schooling(birth, t) { const S = startYear(birth); let y = 0; for (let g = 0; g < 4; g++) { const a = S + g, b = a + 0.8; y += clamp((Math.min(t, b) - a) / 0.8, 0, 1); } return y; }
+function gradeAt(birth, t) { const S = startYear(birth); if (t < S) return 'not in school yet'; const g = Math.floor(t - S); return (t - S - g) > 0.8 ? 'summer break' : GR[g] + (g ? ' grade' : ''); }
+
+/* ---------- 1 · two kids, two days apart ---------- */
+Show.figure('#twokids', {
+  aspect: '16 / 8', aspectPhone: '3 / 4', duration: 18, clipName: 'two-kids-cutoff',
+  alt: 'Two children born days apart on either side of New Year; one starts school a full year earlier.',
+  controls: [{ type: 'slider', key: 'bd', label: 'Ben’s birthday', min: -150, max: 150, step: 1, value: 3, fmt: v => dateOf(2020 + v / 365.25) }],
+  readouts: { gap: s => { const d = Math.abs(s.params.bd + 2); return d + (d === 1 ? ' day' : ' days'); } },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, ana = 2020 - 2 / 365.25, ben = 2020 + s.params.bd / 365.25;
+    const T0 = 2019.55, T1 = 2027.38, today = lerp(T0, T1, ease(seg(p, 0.02, 0.85)));
+    const R = phone ? { x: 40, y: 48, w: w - 52, h: h * 0.42 } : { x: 56, y: 52, w: w * 0.62, h: h - 96 };
+    const P = phone ? { x: 16, y: h * 0.56, w: w - 32, h: h * 0.4 } : { x: w * 0.7, y: 52, w: w * 0.28, h: h - 80 };
+    const X = t => R.x + (t - T0) / (T1 - T0) * R.w;
+    // years and cutoffs
+    for (let y = 2020; y <= 2027; y++) {
+      const x = X(y); ctx.strokeStyle = '#c95b4a'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, R.y + 8); ctx.lineTo(x, R.y + R.h); ctx.stroke(); ctx.setLineDash([]);
+      if (!phone || y % 2 === 0) L(ctx, String(y), x, R.y + R.h + 12, { size: 11, bg: false, color: C.muted });
+    }
+    L(ctx, 'red dashes = New Year = the cutoff', X(2020) + 6, R.y + 6, { size: 11, align: 'left', bg: false, color: '#a8402f' });
+    const lanes = [['Ana', ana, K.ana, R.y + R.h * 0.33], ['Ben', ben, K.ben, R.y + R.h * 0.76]];
+    for (const [nm, b, col, y] of lanes) {
+      ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(R.x, y); ctx.lineTo(R.x + R.w, y); ctx.stroke();
+      L(ctx, nm, R.x - 6, y, { size: 13, weight: 700, color: col, align: 'right', bg: false });
+      const S = startYear(b), bh = R.h * 0.16;
+      for (let g = 0; g < 3; g++) { const a = S + g, e = a + 0.8; if (a > T1) break; const x0 = X(a), x1 = X(Math.min(e, T1)), xd = X(clamp(today, a, Math.min(e, T1)));
+        ctx.fillStyle = K.soft; rrect(ctx, x0, y - bh, x1 - x0, bh, 4); ctx.fill(); if (xd > x0) { ctx.fillStyle = col; ctx.globalAlpha = 0.75; rrect(ctx, x0, y - bh, xd - x0, bh, 4); ctx.fill(); ctx.globalAlpha = 1; }
+        ctx.strokeStyle = '#999'; ctx.lineWidth = 1; rrect(ctx, x0, y - bh, x1 - x0, bh, 4); ctx.stroke(); L(ctx, GR[g], (x0 + x1) / 2, y - bh / 2, { size: 11, bg: false, weight: 700 }); }
+      if (b >= T0) { ctx.beginPath(); ctx.arc(X(b), y, 6, 0, TAU); ctx.fillStyle = col; ctx.fill(); L(ctx, 'born', X(b), y + 13, { size: 10, bg: false, color: col }); }
+      else L(ctx, '← born earlier', R.x + 4, y + 13, { size: 10, bg: false, color: col, align: 'left' });
+    }
+    // today line
+    const xt = X(today); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xt, R.y + 18); ctx.lineTo(xt, R.y + R.h); ctx.stroke();
+    L(ctx, 'today: ' + monthOf(today), xt, R.y + R.h + (phone ? 26 : 28), { size: 12, weight: 700, color: '#fff', bg: 'rgba(31,35,40,.85)' });
+    // snapshot: the two kids standing side by side
+    const base = P.y + P.h - 22, unit = P.h * 0.06;
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = C.line; rrect(ctx, P.x, P.y, P.w, P.h, 10); ctx.fill(); ctx.stroke();
+    L(ctx, 'Right now', P.x + P.w / 2, P.y + 14, { size: 12, weight: 700, bg: false });
+    const kids = [['Ana', ana, K.ana, P.x + P.w * 0.24], ['Ben', ben, K.ben, P.x + P.w * 0.64]];
+    let tallest = 0;
+    for (const [nm, b, col, x] of kids) {
+      const age = Math.max(0, today - b), ht = Math.max(unit * 1.2, unit * (age + 1.4)) * 0.9; tallest = Math.max(tallest, ht);
+      if (today > b) kid(ctx, x, base, ht, col, nm); else L(ctx, `${nm}: not born yet`, x, base - 20, { size: 11, bg: false, color: col });
+      books(ctx, x + P.w * 0.17, base, schooling(b, today), P.w * 0.14, Math.max(8, P.h * 0.08));
+      const g = today > b ? gradeAt(b, today) : '';
+      L(ctx, today > b ? ageTxt(age) : '', x + P.w * 0.07, P.y + 34, { size: 11, bg: false, color: col, weight: 700 });
+      L(ctx, g, x + P.w * 0.07, P.y + 50, { size: 11, bg: false, color: col });
+    }
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = '#888'; ctx.beginPath(); ctx.moveTo(P.x + 8, base - tallest); ctx.lineTo(P.x + P.w - 8, base - tallest); ctx.stroke(); ctx.setLineDash([]);
+    L(ctx, 'books = years of school', P.x + P.w / 2, P.y + P.h - 8, { size: 10, bg: false, color: C.muted });
+    const sameGrade = Math.floor(ben) === Math.floor(ana);
+    caption(ctx, s, p > 0.86 ? (sameGrade ? 'Same side of the cutoff: same grade, so any gap is just age.' : 'Almost the same height (age). A whole extra pile of books (school).') :
+      'Rule: you start kindergarten in the September of the year you turn 5.');
+  }
+});
+
+/* ---------- 2 · a whole class: the jump at the cutoff ---------- */
+function classData(A, B) {
+  const R = rng(7), out = [];
+  for (let i = 0; i < 240; i++) { const birth = 2019 + R() * 2, age = 2027.35 - birth, g2 = birth < 2020 ? 1 : 0, e = gauss(R) * 5; out.push({ age, g2, sc: 40 + A * (age - 6.35) + B * g2 + e, ord: R() }); }
+  return out;
+}
+function fit(pts) { const n = pts.length, mx = pts.reduce((a, q) => a + q.age, 0) / n, my = pts.reduce((a, q) => a + q.sc, 0) / n; let sxy = 0, sxx = 0; pts.forEach(q => { sxy += (q.age - mx) * (q.sc - my); sxx += (q.age - mx) ** 2; }); const b = sxy / sxx; return { b, a: my - b * mx, my }; }
+function classStats(s) {
+  const d = classData(s.params.age, s.params.sch), g1 = d.filter(q => !q.g2), g2 = d.filter(q => q.g2), f1 = fit(g1), f2 = fit(g2), cut = 7.35;
+  return { d, f1, f2, cut, jump: (f2.a + f2.b * cut) - (f1.a + f1.b * cut), naive: f2.my - f1.my, slope: (f1.b + f2.b) / 2 };
+}
+Show.figure('#jump', {
+  aspect: '16 / 9', aspectPhone: '4 / 5', duration: 16, loop: false, clipName: 'age-vs-school-jump',
+  alt: 'Test scores of 240 children by age. Scores rise gently with age inside each grade and jump at the cutoff.',
+  controls: [
+    { type: 'slider', key: 'sch', label: 'A year of school adds', min: 0, max: 20, step: 1, value: 10, fmt: v => v + ' pts' },
+    { type: 'slider', key: 'age', label: 'A year of growing up adds', min: 0, max: 15, step: 1, value: 5, fmt: v => v + ' pts' },
+  ],
+  readouts: { jump: s => classStats(s).jump.toFixed(1), naive: s => classStats(s).naive.toFixed(1), slope: s => classStats(s).slope.toFixed(1) },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, st = classStats(s), cut = st.cut;
+    const R = { x: phone ? 44 : 70, y: 50, w: w - (phone ? 60 : 110), h: h - (phone ? 120 : 112) };
+    const ymin = 25, ymax = 100, X = a => R.x + (a - 6.35) / 2 * R.w, Y = v => R.y + R.h - (v - ymin) / (ymax - ymin) * R.h;
+    // shaded grades
+    ctx.fillStyle = 'rgba(94,170,212,.10)'; ctx.fillRect(R.x, R.y, X(cut) - R.x, R.h); ctx.fillStyle = 'rgba(120,173,108,.12)'; ctx.fillRect(X(cut), R.y, R.x + R.w - X(cut), R.h);
+    L(ctx, '1st graders', (R.x + X(cut)) / 2, R.y + 12, { size: 13, weight: 700, color: '#2f6f99', bg: false }); L(ctx, '2nd graders', (X(cut) + R.x + R.w) / 2, R.y + 12, { size: 13, weight: 700, color: '#4a7d3f', bg: false });
+    ctx.strokeStyle = '#c95b4a'; ctx.setLineDash([6, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(cut), R.y); ctx.lineTo(X(cut), R.y + R.h); ctx.stroke(); ctx.setLineDash([]);
+    L(ctx, 'cutoff', X(cut), R.y + R.h + 12, { size: 11, color: '#a8402f', bg: false, weight: 700 });
+    // axis with growing kids instead of numbers
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(R.x, R.y + R.h); ctx.lineTo(R.x + R.w, R.y + R.h); ctx.moveTo(R.x, R.y); ctx.lineTo(R.x, R.y + R.h); ctx.stroke();
+    L(ctx, '← younger (born later)', R.x, R.y + R.h + 30, { size: 11, align: 'left', bg: false, color: C.muted }); L(ctx, 'older (born earlier) →', R.x + R.w, R.y + R.h + 30, { size: 11, align: 'right', bg: false, color: C.muted });
+    if (!phone) for (const a of [6.6, 7.1, 7.6, 8.1]) kid(ctx, X(a), R.y + R.h + 52, 18 + (a - 6) * 8, '#bbb', '');
+    ctx.save(); ctx.translate(R.x - (phone ? 26 : 40), R.y + R.h / 2); ctx.rotate(-Math.PI / 2); L(ctx, 'test score → higher', 0, 0, { size: 12, bg: false, color: C.muted }); ctx.restore();
+    // dots appear
+    const shown = seg(p, 0.02, 0.42);
+    for (const q of st.d) { if (q.ord > shown) continue; const x = X(q.age), y = Y(q.sc); ctx.fillStyle = q.g2 ? K.g2 : K.g1; ctx.strokeStyle = '#555'; ctx.lineWidth = 0.8;
+      if (q.g2) { ctx.fillRect(x - 3.5, y - 3.5, 7, 7); ctx.strokeRect(x - 3.5, y - 3.5, 7, 7); } else { ctx.beginPath(); ctx.arc(x, y, 3.8, 0, TAU); ctx.fill(); ctx.stroke(); } }
+    // naive comparison: two averages
+    const nA = ease(seg(p, 0.46, 0.58));
+    if (nA > 0) { ctx.globalAlpha = p > 0.66 ? 0.35 : nA; ctx.lineWidth = 3; ctx.strokeStyle = '#2f6f99'; ctx.beginPath(); ctx.moveTo(R.x, Y(st.f1.my)); ctx.lineTo(X(cut), Y(st.f1.my)); ctx.stroke();
+      ctx.strokeStyle = '#4a7d3f'; ctx.beginPath(); ctx.moveTo(X(cut), Y(st.f2.my)); ctx.lineTo(R.x + R.w, Y(st.f2.my)); ctx.stroke();
+      const bx = R.x + R.w - 8; Show.arrow(ctx, bx, Y(st.f1.my), bx, Y(st.f2.my), '#666', 2);
+      ctx.strokeStyle = '#666'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(cut), Y(st.f1.my)); ctx.lineTo(bx, Y(st.f1.my)); ctx.stroke(); ctx.setLineDash([]);
+      L(ctx, `naive gap ${st.naive.toFixed(0)}`, bx - 6, (Y(st.f1.my) + Y(st.f2.my)) / 2, { size: 12, align: 'right', weight: 700 }); ctx.globalAlpha = 1; }
+    // the trend lines and the jump
+    const tA = ease(seg(p, 0.66, 0.8));
+    if (tA > 0) {
+      ctx.lineWidth = 3.5; ctx.strokeStyle = '#1f4f73'; ctx.beginPath(); ctx.moveTo(X(6.35), Y(st.f1.a + st.f1.b * 6.35)); ctx.lineTo(lerp(X(6.35), X(cut), tA), Y(st.f1.a + st.f1.b * lerp(6.35, cut, tA))); ctx.stroke();
+      ctx.strokeStyle = '#2e5f26'; ctx.beginPath(); ctx.moveTo(X(8.35), Y(st.f2.a + st.f2.b * 8.35)); ctx.lineTo(lerp(X(8.35), X(cut), tA), Y(st.f2.a + st.f2.b * lerp(8.35, cut, tA))); ctx.stroke();
+    }
+    const jA = ease(seg(p, 0.82, 0.92));
+    if (jA > 0) { const y1 = Y(st.f1.a + st.f1.b * cut), y2 = Y(st.f2.a + st.f2.b * cut); ctx.globalAlpha = jA; Show.arrow(ctx, X(cut), y1, X(cut), lerp(y1, y2, jA), '#a8402f', 3.5);
+      L(ctx, `jump ${st.jump.toFixed(0)} = one year of school`, X(cut) + 10, (y1 + y2) / 2 - 2, { size: phone ? 11 : 13, align: 'left', weight: 800, color: '#a8402f' });
+      L(ctx, `slope = growing up`, X(6.85), Y(st.f1.a + st.f1.b * 6.85) + 20, { size: 11, weight: 700, color: '#1f4f73' }); ctx.globalAlpha = 1; }
+    caption(ctx, s, p < 0.44 ? 'Each mark is one child: circles are 1st grade, squares 2nd grade.' : p < 0.64 ? 'Naive: compare the two grade averages. That mixes school AND a year of age.' :
+      p < 0.82 ? 'Better: follow the trend inside each grade right up to the cutoff…' : '…and measure the jump where kids are the same age but a year apart in school.');
+  }
+});
+
+/* ---------- 3 · Angrist & Krueger: the age-16 gate ---------- */
+function akStats(s) {
+  const sh = s.params.share, beta = s.params.beta / 100, d = s.params.direct ? 0.004 : 0;
+  const schJ = 13 - sh * (13 - 10.33), schD = 13 - sh * (13 - 11.25), gap = schD - schJ, pay = beta * gap + d;
+  return { schJ, schD, gap, pay, wald: pay / gap, beta };
+}
+Show.figure('#gate', {
+  aspect: '16 / 9', aspectPhone: '3 / 4', duration: 16, loop: false, clipName: 'quarter-of-birth',
+  alt: 'Two classmates walk through school; the one born in January reaches the may-quit-at-16 gate almost a year earlier.',
+  controls: [
+    { type: 'slider', key: 'share', label: 'Share who’d quit the day they’re allowed', min: 0.04, max: 0.4, step: 0.01, value: 0.12, fmt: v => Math.round(v * 100) + '%' },
+    { type: 'slider', key: 'beta', label: 'True pay-off of a year of school', min: 0, max: 15, step: 1, value: 7, fmt: v => '+' + v + '% pay' },
+    { type: 'toggle', key: 'direct', label: 'Birth month also affects pay some other way (the critique)', value: false },
+  ],
+  readouts: { gapw: s => Math.round(akStats(s).gap * 52) + ' weeks', wald: s => (akStats(s).wald * 100).toFixed(1) + '%', truth: s => s.params.beta + '%' },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, st = akStats(s);
+    const R = { x: phone ? 80 : 120, y: 52, w: w - (phone ? 96 : 150), h: h * (phone ? 0.42 : 0.5) };
+    const X = yrs => R.x + yrs / 13 * R.w;
+    for (let g = 0; g <= 12; g++) { ctx.fillStyle = g % 2 ? '#f1ede3' : '#e8e3d6'; ctx.fillRect(X(g), R.y, X(g + 1) - X(g), R.h); if (!phone || g % 2 === 0) L(ctx, g ? String(g) : 'K', (X(g) + X(g + 1)) / 2, R.y - 8, { size: 11, bg: false, color: C.muted }); }
+    L(ctx, 'grade →', R.x - 8, R.y - 8, { size: 11, bg: false, color: C.muted, align: 'right' });
+    const lanes = [[phone ? 'Jan-born' : 'Born in January', 10.33, K.ana, R.y + R.h * 0.3, 11], [phone ? 'Dec-born' : 'Born in December', 11.25, K.ben, R.y + R.h * 0.75, 23]];
+    const walk = seg(p, 0.03, 0.62) * 13;
+    for (const [nm, gate, col, y, seed] of lanes) {
+      L(ctx, nm, R.x - 8, y, { size: phone ? 11 : 13, weight: 700, color: col, align: 'right', bg: false });
+      const gx = X(gate); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx, y - R.h * 0.2); ctx.lineTo(gx, y + R.h * 0.2); ctx.stroke();
+      L(ctx, 'turns 16: may quit', gx, y - R.h * 0.2 - 2, { size: 10, weight: 700, color: col });
+      const Rr = rng(seed), n = 20, nq = Math.round(st.schJ ? s.params.share * n : 0);
+      for (let i = 0; i < n; i++) { const jx = (Rr() - 0.5) * 0.5, jy = (Rr() - 0.5) * R.h * 0.22, quit = i < nq; let x = X(Math.min(walk, 13) + jx * 0), yy = y + jy;
+        if (quit && walk > gate) { x = X(gate); yy = y + R.h * 0.22 + (i % 4) * 7; ctx.globalAlpha = 0.55; }
+        ctx.beginPath(); ctx.arc(x + jx * 18, yy, 4, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; }
+    }
+    // result panel
+    const P = { x: 16, y: R.y + R.h + (phone ? 26 : 22), w: w - 32, h: h - R.y - R.h - (phone ? 34 : 30) }, rA = ease(seg(p, 0.66, 0.8));
+    if (rA > 0) {
+      ctx.globalAlpha = rA;
+      const lines = [[`Average schooling gap: ${(st.gap).toFixed(2)} years (about ${Math.round(st.gap * 52)} weeks)`, K.ben], [`Average pay gap: ${(st.pay * 100).toFixed(2)}%`, '#555']];
+      lines.forEach(([t, c], i) => L(ctx, t, P.x + 4, P.y + 12 + i * 20, { size: phone ? 11 : 13, align: 'left', bg: false, color: c, weight: 700 }));
+      // the ramp: run = school gap, rise = pay gap; steepness = pay-off per year
+      const ox = phone ? P.x + 30 : P.x + P.w * 0.42, oy = P.y + P.h - 10, run = phone ? P.w * 0.45 : P.w * 0.3, k = (P.h - 40) / 0.15 / run * run;
+      const ang = v => Math.atan(clamp(v, -0.05, 0.3) / 0.15 * (P.h - 40) / run);
+      const tip = (v) => [ox + run, oy - Math.tan(ang(v)) * run];
+      const pT = tip(st.beta), pW = tip(st.wald * ease(seg(p, 0.8, 0.92)));
+      ctx.strokeStyle = '#999'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pT[0], pT[1]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + run, oy); ctx.stroke();
+      ctx.fillStyle = 'rgba(194,86,47,.22)'; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + run, oy); ctx.lineTo(pW[0], pW[1]); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#a8402f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pW[0], pW[1]); ctx.stroke();
+      if (!phone || true) { L(ctx, 'steepness = pay gap ÷ school gap', ox + run / 2, oy + 2 - (phone ? 0 : 0) + 10, { size: 10, bg: false, color: C.muted });
+        L(ctx, `measured: +${(st.wald * 100).toFixed(1)}% per year`, pW[0] + 6, Math.max(P.y + 50, pW[1]), { size: 12, align: 'left', weight: 800, color: '#a8402f' });
+        L(ctx, `true: +${s.params.beta}%`, pT[0] + 6, Math.max(P.y + 66, pT[1]) + 16, { size: 11, align: 'left', color: '#777' }); }
+      ctx.globalAlpha = 1;
+    }
+    caption(ctx, s, p < 0.64 ? 'Same class, same day in September. The quit-at-16 gate comes at different places.' :
+      s.params.direct ? 'A tiny extra difference, divided by a tiny school gap, becomes a big error.' : 'Tiny gaps, but their ratio is the pay-off of a year of school.');
+  }
+});
+
+/* ---------- 4 · Levitt: cops, crime, and the election calendar ---------- */
+function levData(a, g) {
+  const R = rng(97), d = [];
+  const raw = []; for (let i = 0; i < 600; i++) raw.push({ e: gauss(R) * 4, E: R() < 0.33 ? 1 : 0, n1: gauss(R) * 1.5, n2: gauss(R) * 1.5, ord: R() });
+  // keep the election calendar exactly unrelated to crime shocks in this sample (it is unrelated by design)
+  for (const k of [0, 1]) { const grp = raw.filter(q => q.E === k), me = grp.reduce((s, q) => s + q.e, 0) / grp.length, m2 = grp.reduce((s, q) => s + q.n2, 0) / grp.length; grp.forEach(q => { q.e -= me; q.n2 -= m2; }); }
+  for (const q of raw) { const dP = a * q.e + 7 * q.E + q.n1, dC = q.e - g * dP + q.n2; d.push({ dP, dC, E: q.E, ord: q.ord }); }
+  const n = d.length, mx = d.reduce((s, q) => s + q.dP, 0) / n, my = d.reduce((s, q) => s + q.dC, 0) / n; let sxy = 0, sxx = 0; d.forEach(q => { sxy += (q.dP - mx) * (q.dC - my); sxx += (q.dP - mx) ** 2; });
+  const m = (arr, k) => arr.reduce((s, q) => s + q[k], 0) / arr.length, el = d.filter(q => q.E), ne = d.filter(q => !q.E);
+  const M1 = [m(el, 'dP'), m(el, 'dC')], M0 = [m(ne, 'dP'), m(ne, 'dC')];
+  return { d, naive: sxy / sxx, mx, my, M1, M0, iv: (M1[1] - M0[1]) / (M1[0] - M0[0]) };
+}
+Show.figure('#cops', {
+  aspect: '16 / 9', aspectPhone: '4 / 5', duration: 16, loop: false, clipName: 'levitt-elections',
+  alt: 'City-years plotted by police growth and crime growth; the naive line slopes up, the election-year comparison slopes down.',
+  controls: [
+    { type: 'slider', key: 'g', label: 'True effect: 1% more police cuts crime by', min: 0, max: 0.8, step: 0.05, value: 0.4, fmt: v => v.toFixed(2) + '%' },
+    { type: 'slider', key: 'a', label: 'Cities hire after crime waves', min: 0, max: 1, step: 0.05, value: 0.6, fmt: v => v < 0.2 ? 'barely' : v < 0.6 ? 'some' : 'a lot' },
+  ],
+  readouts: { naive: s => { const v = levData(s.params.a, s.params.g).naive; return (v > 0 ? '+' : '') + v.toFixed(2); }, iv: s => levData(s.params.a, s.params.g).iv.toFixed(2) },
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, st = levData(s.params.a, s.params.g);
+    const R = { x: phone ? 40 : 64, y: 46, w: w - (phone ? 52 : 90), h: h - (phone ? 96 : 96) }, xr = [-14, 18], yr = [-16, 16];
+    const X = v => R.x + (v - xr[0]) / (xr[1] - xr[0]) * R.w, Y = v => R.y + R.h - (v - yr[0]) / (yr[1] - yr[0]) * R.h;
+    ctx.strokeStyle = '#cfc9bb'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(0), R.y); ctx.lineTo(X(0), R.y + R.h); ctx.moveTo(R.x, Y(0)); ctx.lineTo(R.x + R.w, Y(0)); ctx.stroke();
+    L(ctx, 'fewer police ←   police force change   → more police', R.x + R.w / 2, R.y + R.h + 16, { size: phone ? 10 : 12, bg: false, color: C.muted });
+    ctx.save(); ctx.translate(R.x - (phone ? 22 : 34), R.y + R.h / 2); ctx.rotate(-Math.PI / 2); L(ctx, 'crime fell ←  crime change  → crime rose', 0, 0, { size: phone ? 10 : 12, bg: false, color: C.muted }); ctx.restore();
+    const shown = seg(p, 0.02, 0.4);
+    for (const q of st.d) { if (q.ord > shown) continue; const x = X(clamp(q.dP, xr[0], xr[1])), y = Y(clamp(q.dC, yr[0], yr[1]));
+      if (q.E) { ctx.fillStyle = K.elec; ctx.fillRect(x - 3.5, y - 3.5, 7, 7); ctx.strokeStyle = '#7a4a10'; ctx.lineWidth = 0.8; ctx.strokeRect(x - 3.5, y - 3.5, 7, 7); }
+      else { ctx.beginPath(); ctx.arc(x, y, 3.3, 0, TAU); ctx.fillStyle = 'rgba(127,143,166,.75)'; ctx.fill(); } }
+    if (p < 0.45) { L(ctx, '■ election year', R.x + R.w - 6, R.y + 10, { size: 12, align: 'right', color: '#9a5a10', weight: 700 }); L(ctx, '● other year', R.x + R.w - 6, R.y + 30, { size: 12, align: 'right', color: '#55657a', weight: 700 }); }
+    // naive line
+    const nA = ease(seg(p, 0.44, 0.56));
+    if (nA > 0) { const f = v => st.my + st.naive * (v - st.mx); ctx.strokeStyle = '#444'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2.5; ctx.globalAlpha = nA; ctx.beginPath(); ctx.moveTo(X(xr[0]), Y(f(xr[0]))); ctx.lineTo(X(xr[1]), Y(f(xr[1]))); ctx.stroke(); ctx.setLineDash([]);
+      L(ctx, st.naive > 0 ? 'naive: more police, MORE crime?' : 'naive line', X(xr[1]) - 4, Y(f(xr[1])) - 14, { size: 12, align: 'right', weight: 700 }); ctx.globalAlpha = 1; }
+    // the two averages and the line between them
+    const mA = ease(seg(p, 0.6, 0.72)), lA = ease(seg(p, 0.76, 0.9));
+    if (mA > 0) { ctx.globalAlpha = mA;
+      const pt = (M, col, lab, dy) => { ctx.beginPath(); ctx.arc(X(M[0]), Y(M[1]), 9, 0, TAU); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.stroke(); L(ctx, lab, X(M[0]), Y(M[1]) + dy, { size: 12, weight: 800 }); };
+      pt(st.M0, K.plain, 'average other year', 22); pt(st.M1, K.elec, 'average election year', -22); ctx.globalAlpha = 1; }
+    if (lA > 0) { const f = v => st.M0[1] + st.iv * (v - st.M0[0]); ctx.strokeStyle = '#a8402f'; ctx.lineWidth = 4; ctx.globalAlpha = lA; ctx.beginPath(); ctx.moveTo(X(-6), Y(f(-6))); ctx.lineTo(X(12), Y(f(12))); ctx.stroke();
+      L(ctx, `election comparison: slope ${st.iv.toFixed(2)}`, X(12), Y(f(12)) + 18, { size: 12, align: 'right', weight: 800, color: '#a8402f' }); ctx.globalAlpha = 1; }
+    caption(ctx, s, p < 0.42 ? 'Each mark is one city in one year.' : p < 0.58 ? 'Cities hire police AFTER crime jumps, so the raw cloud tilts the wrong way.' :
+      p < 0.74 ? 'Election years add police for political reasons, not because of crime.' : 'Compare only those two averages: the line between them is the causal effect.');
+  }
+});
+
+/* ---------- 5 · the recipe (sandbox) ---------- */
+const EX = {
+  school: { Z: 'Birthday vs cutoff', X: 'Years of school', Y: 'Test score / pay', U: 'Talent, family' },
+  cops: { Z: 'Election year', X: 'Police hired', Y: 'Crime', U: 'Crime wave' },
+  wage: { Z: 'Which side of the state line', X: 'Minimum wage', Y: 'Fast-food jobs', U: 'Local economy' },
+};
+Show.figure('#recipe', {
+  aspect: '16 / 9', aspectPhone: '4 / 5', duration: 6, clipName: 'natural-experiment-recipe',
+  alt: 'A causal diagram: a lucky nudge pushes the cause; a hidden factor pushes both cause and outcome.',
+  controls: [
+    { type: 'choice', key: 'ex', label: 'Example', options: [['school', 'Schooling'], ['cops', 'Police'], ['wage', 'Minimum wage']], value: 'school' },
+    { type: 'toggle', key: 'direct', label: 'The nudge also touches the outcome directly', value: false },
+    { type: 'toggle', key: 'tied', label: 'The nudge is tied to the hidden stuff', value: false },
+  ],
+  draw(ctx, s) {
+    const { w, h, p } = s, phone = w < 560, ex = EX[s.params.ex], dl = s.params.direct ? 0.5 : 0, rho = s.params.tied ? 0.5 : 0;
+    const naive = 1 + (1 + dl) / 2, nat = 1 + (rho + dl) / (1 + rho);
+    const yN = phone ? h * 0.36 : h * 0.44, nodes = { Z: [w * 0.13, yN], X: [w * 0.47, yN], Y: [w * 0.84, yN], U: [w * 0.655, yN - h * (phone ? 0.2 : 0.27)] };
+    const edge = (a, b, col, dash, bend = 0, label) => {
+      const [x1, y1] = nodes[a], [x2, y2] = nodes[b], mx = (x1 + x2) / 2, my = (y1 + y2) / 2 + bend;
+      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash(dash ? [7, 6] : []); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke(); ctx.setLineDash([]);
+      if (!dash) for (let k = 0; k < 2; k++) { const t = ((p * 1 + k * 0.5) % 1), bx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2, by = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2; ctx.beginPath(); ctx.arc(bx, by, 5, 0, TAU); ctx.fillStyle = col; ctx.fill(); }
+      if (label) L(ctx, label, mx, (y1 + y2) / 2 + bend * 0.55, { size: 11, color: col, weight: 700 });
+    };
+    edge('Z', 'X', '#2f6fb5', false, 0, 'nudge'); edge('X', 'Y', '#1f2328', false, 0, 'the effect we want');
+    edge('U', 'X', '#9a9384', false, 0); edge('U', 'Y', '#9a9384', false, 0);
+    if (dl) edge('Z', 'Y', '#c0392b', false, h * 0.32, 'back door!');
+    if (rho) edge('U', 'Z', '#c0392b', true, -h * 0.05, 'tied');
+    const box = (k, txt, col) => { const [x, y] = nodes[k]; ctx.font = `700 ${phone ? 11 : 13}px system-ui`; const tw = Math.min(phone ? 92 : 170, ctx.measureText(txt).width + 18); rrect(ctx, x - tw / 2, y - 18, tw, 36, 8); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); L(ctx, txt, x, y, { size: phone ? 10 : 13, weight: 700, bg: false }); };
+    box('Z', ex.Z, '#2f6fb5'); box('X', ex.X, '#1f2328'); box('Y', ex.Y, '#1f2328'); box('U', 'Hidden: ' + ex.U, '#9a9384');
+    // estimates as bars
+    const bx = phone ? 110 : w * 0.3, by = h * (phone ? 0.62 : 0.74), bh = phone ? 22 : 18, S = (w - bx - 70) / 2;
+    const rows = [['True effect', 1, '#1f2328'], ['Naive comparison', naive, '#9a9384'], ['Natural experiment', nat, Math.abs(nat - 1) < 0.01 ? '#2e7d32' : '#c0392b']];
+    rows.forEach(([n, v, col], i) => { const y = by + i * (bh + 10); L(ctx, n, bx - 8, y + bh / 2, { size: 12, align: 'right', weight: 700, bg: false }); rrect(ctx, bx, y, v * S, bh, 4); ctx.fillStyle = col; ctx.fill(); L(ctx, v.toFixed(2) + (i && Math.abs(v - 1) < 0.01 ? '  ✓ right' : i ? '  ✗ off' : ''), bx + v * S + 6, y + bh / 2, { size: 12, align: 'left', bg: false, weight: 700, color: col }); });
+    ctx.strokeStyle = '#1f2328'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(bx + S, by - 6); ctx.lineTo(bx + S, by + 3 * (bh + 10)); ctx.stroke(); ctx.setLineDash([]);
+    caption(ctx, s, dl || rho ? 'Break either rule and the natural experiment misleads too.' : 'The nudge only reaches the outcome THROUGH the cause, so it reads the true effect.');
+  }
+});
+// end figures
+</script>
+</body>
+</html>
