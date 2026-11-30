@@ -139,7 +139,19 @@ body{border-top:6px solid var(--accent)}
 .pagehead{padding:44px 0 6px}
 .pagehead h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(32px,5vw,42px);margin:0 0 6px;line-height:1.1}
 .pagehead p{color:var(--soft);margin:0}
-@media (max-width:640px){.doors{grid-template-columns:1fr}.topbar .wrap{padding-top:8px;padding-bottom:8px}}
+@media (max-width:640px){
+  .doors{grid-template-columns:1fr}
+  .topbar .wrap{min-height:0;padding-top:6px;padding-bottom:6px}
+  .brand{display:none}
+  .tabs{flex-wrap:nowrap;width:100%;justify-content:space-between;gap:0;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs a{white-space:nowrap;padding:10px 9px;font-size:15px}
+  .pagehead{padding-top:28px}
+  .reviews li{margin-bottom:12px}
+  .reviews a,.essay a.read,.go a,.links a{display:inline-block;padding:4px 0}
+  .card{padding:18px 16px 14px}
+  .essay h3{font-size:19px}
+}
 </style>
 
 <div class="topbar"><div class="wrap">
@@ -221,7 +233,7 @@ body{border-top:6px solid var(--accent)}
   <h2>Look around</h2>
   <div class="doors">
     <a class="door" href="#projects"><b>Projects</b><span>Data projects and explainers.</span><i>Have a look →</i></a>
-    <a class="door" href="#writing"><b>Writing</b><span>Essays and reviews from college.</span><i>Read some →</i></a>
+    <a class="door" href="#writing"><b>Writing</b><span>Essays, reviews and a Freakonomics guest post.</span><i>Read some →</i></a>
     <a class="door" href="#about"><b>About me</b><span>A bit about me.</span><i>Say hello →</i></a>
     <a class="door" href="#cv"><b>CV</b><span>The work history.</span><i>Open it →</i></a>
   </div>
@@ -319,6 +331,16 @@ body{border-top:6px solid var(--accent)}
 <div class="page" id="writing">
   <div class="pagehead"><h1>Writing</h1><p>Before data, there was writing. A few things from my college years at the University of Chicago.</p></div>
   <section>
+    <h2>Freakonomics</h2>
+    <div class="essay">
+      <h3>What Does the President's Party Have to Do With the Economy?</h3>
+      <p class="meta">June 2009 · guest post on the Freakonomics blog, introduced by Stephen J. Dubner</p>
+      <p>Right after graduating, I wrote a guest post for Freakonomics on three ways a president's party seems to shape the economy, from income inequality to a "partisan presidential economic cycle." Kottke.org picked it up too.</p>
+      <a class="read" href="https://freakonomics.com/2009/06/the-presidents-party-and-the-economy-a-guest-post/">Read it on Freakonomics</a>
+      <span class="muted" style="font-size:15px"> · <a href="https://kottke.org/09/06/the-president-and-the-economy">kottke.org's link</a></span>
+    </div>
+  </section>
+  <section>
     <h2>The Midway Review</h2>
     <p class="intro">A student journal of politics and culture. I wrote long book reviews for it, mostly about economics and politics.</p>
     <div class="essay">
@@ -368,8 +390,10 @@ body{border-top:6px solid var(--accent)}
     <p style="margin-top:14px">And my very first piece, a <a href="https://chicagomaroon.com/12715/viewpoints/letters/letter-to-the-editor-24/">letter to the editor about Hurricane Katrina</a>, written in my first month of college in 2005.</p>
   </section>
   <section>
-    <h2>Theses</h2>
-    <p><b>"The Partisan Political Economy in the Time of Political Polarization"</b>, my B.A. honors thesis in political science, and a master's thesis on the economics of supplementary education services. Both received perfect scores; happy to share either on request.</p>
+    <h2>Theses and talks</h2>
+    <p><b>"The Partisan Political Economy in the Age of Political Polarization"</b>, my B.A. honors thesis in political science, and a master's thesis on the economics of supplementary education services. Both received perfect scores; happy to share either on request.</p>
+    <p>In April 2009 I presented my research at the Chicago Area Undergraduate Research Symposium, including a talk at Northwestern on whether presidents and Congress influence income inequality.</p>
+    <p class="muted">Also: "On Uncertainty," an essay in the literary magazine <i>Limerence</i>, Spring 2011.</p>
   </section>
 </div>
 
@@ -455,6 +479,11 @@ body{border-top:6px solid var(--accent)}
   <div class="stack">
     <span>Python</span><span>SQL</span><span>R</span><span>dbt</span><span>Airflow</span><span>DuckDB</span><span>PostgreSQL</span><span>MongoDB</span><span>AWS</span><span>Tableau</span><span>Microsoft Access</span><span>Excel</span>
   </div>
+  </section>
+
+  <section>
+  <h2>Languages</h2>
+  <p>English and Russian (native), French (conversational; I taught English in Normandy for a school year).</p>
   </section>
 
   <section>
