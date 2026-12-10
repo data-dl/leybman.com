@@ -262,13 +262,23 @@ body{border-top:6px solid var(--accent)}
       </div>
     </article>
 
+    <article class="card">
+      <h3>Provider Directory QA</h3>
+      <p class="kicker">A monthly check before a health-plan directory goes out · Python, SQL, YAML rules</p>
+      <ul class="facts"><li>22 rules</li><li>243 duplicates removed</li><li>69 tests</li></ul>
+      <p>A made-up provider directory with 20 kinds of planted mistakes. The pipeline works on a copy, checks it against 22 written rules, removes the duplicates it can prove and sends the uncertain ones to a person, then says whether the directory is ready to publish. It removed 243 duplicates without deleting a single real listing.</p>
+      <div class="go">
+        <a href="https://github.com/data-dl/directory-qa-pipeline/blob/main/docs/sample_run/summary.md">See a sample run</a>
+        <a href="https://github.com/data-dl/directory-qa-pipeline">Code</a>
+      </div>
+    </article>
+
   </div>
   <h2 style="margin-top:30px">More data projects</h2>
   <div class="tiles">
     <a class="tile" href="things/law-and-order-on-your-block.html"><b>Law &amp; Order on Your Block</b><span>6,700 scene cards from the shows, placed on a map of New York. Type a ZIP code to see every scene set there.</span><em>Geocoding · NYC open data</em></a>
     <a class="tile" href="https://data-dl.github.io/season-ahead/"><b>The Season Ahead</b><span>What the university presses are publishing next season, gathered from their own catalogs.</span><em>Web data · books</em></a>
     <a class="tile" href="https://data-dl.github.io/journal-analytics-pipeline/"><b>Journal Radar</b><span>New papers from journals I read, pulled from OpenAlex and PubMed and summed up in plain English.</span><em>APIs · reading</em></a>
-    <a class="tile" href="https://github.com/data-dl/directory-qa-pipeline/blob/main/docs/guidebook.md"><b>Directory QA Pipeline</b><span>A careful monthly clean-up for a directory kept in an old single-file database. Works on a copy and explains every change.</span><em>Data quality · Python</em></a>
   </div>
   </section>
   <section>
@@ -282,9 +292,6 @@ body{border-top:6px solid var(--accent)}
       <a class="tile" href="things/money-multiplier.html"><b>The Money Multiplier</b><span>How one deposit turns into many loans, and where that story breaks.</span><em>Economics</em></a>
       <a class="tile" href="things/natural-experiments.html"><b>Natural Experiments</b><span>How economists find cause and effect when they can't run a trial.</span><em>Economics</em></a>
       <a class="tile" href="things/bayes.html"><b>How Bayes' Theorem Works</b><span>Updating a belief when new evidence comes in, step by step.</span><em>Probability</em></a>
-      <a class="tile" href="things/borrowing-and-negatives.html"><b>Borrowing and Negatives</b><span>Why subtraction borrows, and why a negative times a negative is positive.</span><em>Math</em></a>
-      <a class="tile" href="things/differential.html"><b>How a Differential Works</b><span>The gears that let a car's wheels turn at different speeds.</span><em>Machines</em></a>
-      <a class="tile" href="things/bike-gears.html"><b>How Bike Gears Work</b><span>What actually changes when you shift.</span><em>Machines</em></a>
       <a class="tile" href="things/two-ways-to-make-an-r.html"><b>Two Ways to Make an R</b><span>The French R and the Russian Р, with a real MRI of a French speaker.</span><em>Language</em></a>
     </div>
   </section>
@@ -292,7 +299,7 @@ body{border-top:6px solid var(--accent)}
 
 <!-- WRITING -->
 <div class="page" id="writing">
-  <div class="pagehead"><h1>Writing</h1><p>Before data, there was writing. A few things from my college years at the University of Chicago.</p></div>
+  <div class="pagehead"><h1>Writing</h1><p>A few things I wrote at the University of Chicago, from a Freakonomics guest post to long book reviews.</p></div>
   <section>
     <h2>Freakonomics</h2>
     <div class="essay">
@@ -333,30 +340,17 @@ body{border-top:6px solid var(--accent)}
   </section>
   <section>
     <h2>The Chicago Maroon</h2>
-    <p class="intro">The college newspaper. I reviewed albums for the arts section, from Jay-Z to Lucinda Williams.</p>
+    <p class="intro">The college newspaper. I reviewed albums for the arts section. Three of them:</p>
     <ul class="reviews">
       <li><a href="https://chicagomaroon.com/7470/artsandculture/jay-z-enters-golden-years/">Jay-Z enters golden years</a></li>
-      <li><a href="https://chicagomaroon.com/10173/artsandculture/shortcuts-jay-zs-american-gangster/">Jay-Z's <i>American Gangster</i></a></li>
       <li><a href="https://chicagomaroon.com/10633/artsandculture/shortcuts-bruce-springsteens-magic/">Bruce Springsteen's <i>Magic</i></a></li>
-      <li><a href="https://chicagomaroon.com/3252/artsandculture/shortcut-elliott-smiths-new-moon/">Elliott Smith's <i>New Moon</i></a></li>
-      <li><a href="https://chicagomaroon.com/3465/artsandculture/shortcuts-feists-the-reminder/">Feist's <i>The Reminder</i></a></li>
-      <li><a href="https://chicagomaroon.com/8139/artsandculture/shortcuts-the-shins-wincing-the-night-away/">The Shins' <i>Wincing the Night Away</i></a></li>
-      <li><a href="https://chicagomaroon.com/11005/artsandculture/norah-joness-self-exploration-comes-just-in-time/">Norah Jones's self-exploration comes just in time</a></li>
       <li><a href="https://chicagomaroon.com/10573/artsandculture/shortcuts-lucinda-williamss-west/">Lucinda Williams's <i>West</i></a></li>
-      <li><a href="https://chicagomaroon.com/9044/artsandculture/shortcuts-antony-and-the-johnsonss-the-crying-light/">Antony and the Johnsons' <i>The Crying Light</i></a></li>
-      <li><a href="https://chicagomaroon.com/10545/artsandculture/shortcuts-sondre-lerches-phantom-punch/">Sondre Lerche's <i>Phantom Punch</i></a></li>
-      <li><a href="https://chicagomaroon.com/3365/artsandculture/shortcuts-boyz-ii-mens-motown-a-journey-through-hitsville/">Boyz II Men's <i>Motown</i></a></li>
-      <li><a href="https://chicagomaroon.com/13253/artsandculture/game-silences-critics-with-strong-sophomore-album/">The Game silences critics with a strong second album</a></li>
-      <li><a href="https://chicagomaroon.com/1649/artsandculture/once-again-legend-is-merely-pedestrian/"><i>Once Again</i>, Legend is merely pedestrian</a></li>
-      <li><a href="https://chicagomaroon.com/11464/artsandculture/xzibits-struggle-to-gain-fame-comes-full-circle/">Xzibit's struggle comes <i>Full Circle</i></a></li>
     </ul>
-    <p style="margin-top:14px">And my very first piece, a <a href="https://chicagomaroon.com/12715/viewpoints/letters/letter-to-the-editor-24/">letter to the editor about Hurricane Katrina</a>, written in my first month of college in 2005.</p>
   </section>
   <section>
     <h2>Theses and talks</h2>
-    <p><b>"The Partisan Political Economy in the Age of Political Polarization"</b>, my B.A. honors thesis in political science, and a master's thesis on the economics of supplementary education services. Both received perfect scores; happy to share either on request.</p>
-    <p>In April 2009 I presented my research at the Chicago Area Undergraduate Research Symposium, including a talk at Northwestern on whether presidents and Congress influence income inequality.</p>
-    <p class="muted">Also: "On Uncertainty," an essay in the literary magazine <i>Limerence</i>, Spring 2011.</p>
+    <p><b>"The Partisan Political Economy in the Age of Political Polarization"</b>, my B.A. honors thesis in political science, and a master's thesis on the economics of supplementary education services. Happy to share either on request.</p>
+    <p>In 2009 I presented that research at an undergraduate research symposium at Northwestern.</p>
   </section>
 </div>
 
@@ -419,22 +413,15 @@ body{border-top:6px solid var(--accent)}
     <div class="top"><span class="t">Science Teacher</span><span class="yr">2012 – 2015</span></div>
     <p class="org">Arsenal Technical High School · Indianapolis (Teach For America)</p>
     <ul>
-      <li>Picked for Teach For America's 2012 corps, one of about 5,000 chosen from 47,000 applicants.</li>
       <li>Used data to guide teaching. Chemistry and physics results went up more than 40% on the year before, biology more than 30%.</li>
       <li>Built an Excel tracker of each student's strengths and gaps, and put the whole curriculum online.</li>
     </ul>
   </div>
   <div class="job">
-    <div class="top"><span class="t">Junior Consultant Intern</span><span class="yr">2009 – 2010</span></div>
-    <p class="org">Bayser · Skokie, Illinois</p>
-    <ul><li>Researched health-care topics and turned them into proposals, white papers and conference presentations.</li></ul>
-  </div>
-  <div class="job">
-    <div class="top"><span class="t">Research Assistant, Political Science</span><span class="yr">2006 – 2009</span></div>
-    <p class="org">University of Chicago</p>
+    <div class="top"><span class="t">Earlier</span><span class="yr">2006 – 2010</span></div>
     <ul>
-      <li>Worked for two political science professors through college, building and cleaning datasets of 200,000 to 300,000 records.</li>
-      <li>Ran regressions in Stata, R and SPSS, and prepared the data and graphs for a paper submitted to a peer-reviewed journal.</li>
+      <li>Junior consultant intern at Bayser, Skokie, Illinois (2009–10): researched health-care topics for proposals and white papers.</li>
+      <li>Research assistant in political science at the University of Chicago (2006–09): built datasets of 200,000+ records and ran regressions in Stata, R and SPSS.</li>
     </ul>
   </div>
   </section>
@@ -442,7 +429,7 @@ body{border-top:6px solid var(--accent)}
   <section>
   <h2>Tools I reach for</h2>
   <div class="stack">
-    <span>Python</span><span>SQL</span><span>R</span><span>dbt</span><span>Airflow</span><span>DuckDB</span><span>PostgreSQL</span><span>MongoDB</span><span>AWS</span><span>Tableau</span><span>Microsoft Access</span><span>Excel</span>
+    <span>Python</span><span>SQL</span><span>R</span><span>dbt</span><span>Airflow</span><span>DuckDB</span><span>PostgreSQL</span><span>MongoDB</span><span>AWS</span><span>Tableau</span><span>Power BI</span><span>SQL Server</span><span>Microsoft Access</span><span>Excel</span>
   </div>
   </section>
 
@@ -455,13 +442,13 @@ body{border-top:6px solid var(--accent)}
   <h2>School</h2>
   <div class="edu">
     <p><b>M.A. in Teaching</b>, Special Education and Secondary Science · Marian University, 2014</p>
-    <p><b>B.A. with Honors</b>, Political Science and English · University of Chicago, 2009 · Dean's List all four years</p>
+    <p><b>B.A. with Honors</b>, Political Science and English · University of Chicago, 2009</p>
   </div>
   </section>
 </div>
 
 <footer>
-  Every project here uses invented data, never anything from an employer.
+  Nothing here uses data from an employer.
 </footer>
 
 </div>
